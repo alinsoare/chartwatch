@@ -40,11 +40,17 @@ node tests/js/run_reports_xlsx.mjs      # XTB report unzip/parse (dev-time only)
 node tests/js/run_reports_ladder.mjs    # ladder projection rules (dev-time only)
 node tests/js/run_reports_screener_check.mjs  # auto screener fetch dedupe (dev-time only)
 node tests/js/run_ladder_portfolio_backtest.mjs  # shared-cash ladder backtest (dev-time only)
+node tests/js/run_instrument_scorecard.mjs  # instrument scorecard (dev-time only)
+node tests/js/run_candles.mjs  # candlestick reversal patterns
 ```
 
 `tools/ladder_portfolio_backtest.mjs` replays ladders across a universe from
 `data/market.db` with one cash pool, comparing static rung amounts with
 %-of-basis sizing (see ADR 0001). Options are in its header comment.
+`tools/instrument_scorecard.mjs` ranks instruments on data before `--as-of`
+only, then backtests the pick after that date against the catalog, the
+watchlist and random sets of the same size, so the ranking is tested out of
+sample.
 
 ## XTB report analysis (`web/reports/`)
 

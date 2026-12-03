@@ -1,3 +1,4 @@
+import { detectCandlePatterns } from "../indicators/candles.js";
 import { columnarToBars, currentPrice } from "./bars.js";
 import { computeRange } from "./range.js";
 import {
@@ -16,6 +17,7 @@ export const DISTANCE_BANDS = [0.03, 0.05, 0.08];
 export const SOURCE_FVG_D1 = "FVG D1";
 export const SOURCE_OB_D1 = "OB D1";
 export const SOURCE_MACD = "MACD";
+export const SOURCE_CANDLE = "Candle D1";
 export const SOURCE_DISTANCE = "distance";
 
 export function scoreDistance(distance) {
@@ -62,6 +64,8 @@ export function scoreInstrument({
   seriesByTimeframe,
   pointSize,
   signalOverrides = {},
+  // Off by default: the accumulation-screener spec defines exactly three triggers. Backtests opt in.
+  candleTrigger = false,
 }) {
   if (!enabled) return emptyResult("not-screened");
 
@@ -109,6 +113,15 @@ export function scoreInstrument({
       points: WEIGHT_TRIGGER,
       source: SOURCE_MACD,
     });
+  }
+
+  if (candleTrigger) {
+    const pattern = signalOverrides.candleD1 ?? detectCandlePatterns(bars.d1).bullish[bars.d1.length - 1];
+    if (pattern) {
+      triggerFired = true;
+      score += WEIGHT_TRIGGER;
+      reasons.push({ rule: `Bullish D1 candle (${pattern})`, points: WEIGHT_TRIGGER, source: SOURCE_CANDLE });
+    }
   }
 
   if (triggerFired) {

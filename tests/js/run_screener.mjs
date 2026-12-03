@@ -25,6 +25,7 @@ import {
   scoreInstrument,
   SOURCE_DISTANCE,
   SOURCE_FVG_D1,
+  SOURCE_CANDLE,
   SOURCE_MACD,
   SOURCE_OB_D1,
   WEIGHT_TRIGGER,
@@ -411,6 +412,14 @@ const noTriggerFar = scoreInstrument({
 check("no trigger means score 0 regardless of distance", noTriggerFar.score, 0);
 check("no trigger records no distance", noTriggerFar.reasons.length, 0);
 check("no trigger carries no mark", noTriggerFar.marks, 0);
+
+const noTriggers = { fvgD1: { ok: false, insufficient: false }, obD1: { ok: false, insufficient: false }, macd: { ok: false, insufficient: false }, distance: { target: 140, branch: "window", insufficient: false } };
+const candleOnly = scoreInstrument({ enabled: true, pointSize: 0.01, seriesByTimeframe: makeScanSeries(400), signalOverrides: { ...noTriggers, candleD1: "hammer" }, candleTrigger: true });
+checkTrue("candle trigger adds a point and unlocks distance", candleOnly.score === 4 && candleOnly.reasons[0].source === SOURCE_CANDLE && candleOnly.reasons[0].rule === "Bullish D1 candle (hammer)");
+const candleOff = scoreInstrument({ enabled: true, pointSize: 0.01, seriesByTimeframe: makeScanSeries(400), signalOverrides: { ...noTriggers, candleD1: "hammer" } });
+check("candle trigger is off by default", candleOff.score, 0);
+const noCandle = scoreInstrument({ enabled: true, pointSize: 0.01, seriesByTimeframe: makeScanSeries(400), signalOverrides: { ...noTriggers, candleD1: null }, candleTrigger: true });
+check("no bullish candle adds nothing", noCandle.score, 0);
 checkTrue(
   "no trigger still reports three figures",
   noTriggerFar.rangePct != null &&
