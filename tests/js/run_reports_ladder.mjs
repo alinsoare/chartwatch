@@ -17,7 +17,7 @@ if (Math.abs(gross5 - 0.05555555555555556) > 1e-12) {
 
 for (let i = 0; i < RUNG_NET_TP_PCT.length; i++) {
   const expected = RUNG_CUMULATIVE_EUR[i] * (RUNG_NET_TP_PCT[i] / 100);
-  if (Math.abs(expected - [15, 32, 48, 58, 50][i]) > 0.01) {
+  if (Math.abs(expected - [24, 40, 48, 58][i]) > 0.01) {
     fail(`plan net R${i + 1}: ${expected}`);
   }
 }
@@ -45,7 +45,7 @@ const parsed = {
 const rankings = computeRankings(parsed);
 const ladders = computeLadders(parsed, rankings);
 const lad = ladders.find((l) => l.ticker === "PLAN.DE");
-if (!lad || lad.levels.length !== 5) fail("five projected levels");
+if (!lad || lad.levels.length !== 4) fail("four projected levels");
 
 const mockLevels = [1, 2, 3, 4, 5].map((rung) => ({ rung }));
 function visibleRungs(active) {
@@ -97,11 +97,11 @@ function sameTriggers(actual, expected) {
   );
 }
 
-const IDEAL_TRIGGERS = [null, -8, -13, -21, -34];
+const IDEAL_TRIGGERS = [null, -23.6, -38.2, -61.8];
 const baseLeg = [30, 10, "2026-08-01T00:00:00Z"];
 const r2Leg = [500 / 8.6, 8.6, "2026-08-10T00:00:00Z"];
 
-const beforeBuy = ladderFor([baseLeg], 8.6);
+const beforeBuy = ladderFor([baseLeg], 7.6);
 if (beforeBuy.recommendation?.tier !== 2 || !near(beforeBuy.recommendation?.shortfallEur, 500)) {
   fail(`before buy should recommend R2 shortfall 500: ${JSON.stringify(beforeBuy.recommendation)}`);
 }
@@ -112,7 +112,7 @@ if (beforeBuy.anchorDrawdown != null || !sameTriggers(beforeBuy.effectiveTrigger
 const afterBuy = ladderFor([baseLeg, r2Leg], 8.6);
 if (afterBuy.activeRung !== 2) fail(`after buy active rung: ${afterBuy.activeRung}`);
 if (!near(afterBuy.anchorDrawdown, -14)) fail(`after buy anchor: ${afterBuy.anchorDrawdown}`);
-if (!sameTriggers(afterBuy.effectiveTriggers, [null, -8, -19, -27, -40])) {
+if (!sameTriggers(afterBuy.effectiveTriggers, IDEAL_TRIGGERS)) {
   fail(`after buy effective triggers: ${JSON.stringify(afterBuy.effectiveTriggers)}`);
 }
 if (afterBuy.recommendation != null) {
@@ -124,29 +124,29 @@ if (shallower.recommendation != null) {
   fail(`at 8.2 should not recommend: ${JSON.stringify(shallower.recommendation)}`);
 }
 
-const deeper = ladderFor([baseLeg, r2Leg], 8.0);
+const deeper = ladderFor([baseLeg, r2Leg], 6.1);
 if (deeper.recommendation?.tier !== 3 || !near(deeper.recommendation?.shortfallEur, 800)) {
-  fail(`at 8.0 should recommend R3 shortfall 800: ${JSON.stringify(deeper.recommendation)}`);
+  fail(`at 6.1 should recommend R3 shortfall 800: ${JSON.stringify(deeper.recommendation)}`);
 }
 
 const wholeShares = ladderFor([baseLeg, [58, 8.6, "2026-08-10T00:00:00Z"]], 8.6);
 if (wholeShares.activeRung !== 2 || !near(wholeShares.anchorDrawdown, -14)) {
   fail(`58 sh @ 8.6 reaches R2 anchored at -14: ${wholeShares.activeRung} ${wholeShares.anchorDrawdown}`);
 }
-if (!sameTriggers(wholeShares.effectiveTriggers, [null, -8, -19, -27, -40])) {
+if (!sameTriggers(wholeShares.effectiveTriggers, IDEAL_TRIGGERS)) {
   fail(`58 sh @ 8.6 effective triggers: ${JSON.stringify(wholeShares.effectiveTriggers)}`);
 }
 if (wholeShares.recommendation != null || wholeShares.flags.includes("trigger-hit-R3")) {
   fail(`58 sh @ 8.6 should not recommend: ${JSON.stringify(wholeShares.recommendation)} ${wholeShares.flags}`);
 }
 
-for (const [volume, shortfall] of [[61.5, 8], [60, 20]]) {
-  const short = ladderFor([baseLeg, [volume, 8, "2026-08-10T00:00:00Z"]], 8);
+for (const [volume, shortfall] of [[61.5, 32.6], [60, 44]]) {
+  const short = ladderFor([baseLeg, [volume, 7.6, "2026-08-10T00:00:00Z"]], 7.6);
   if (short.activeRung !== 1 || short.levels[1].planState !== "due") {
-    fail(`shortfall ${shortfall} at price 8 stays on R1: ${short.activeRung} ${short.levels[1].planState}`);
+    fail(`shortfall ${shortfall} at price 7.6 stays on R1: ${short.activeRung} ${short.levels[1].planState}`);
   }
   if (short.recommendation?.tier !== 2 || !near(short.recommendation?.shortfallEur, shortfall)) {
-    fail(`shortfall ${shortfall} at price 8 recommends R2: ${JSON.stringify(short.recommendation)}`);
+    fail(`shortfall ${shortfall} at price 7.6 recommends R2: ${JSON.stringify(short.recommendation)}`);
   }
 }
 
@@ -171,13 +171,13 @@ const ftgaLegs = [
   [10, 27.255, "2026-11-06T00:00:00Z"],
 ];
 const pastIdeal = ladderFor(ftgaLegs, 27.365);
-if (pastIdeal.activeRung !== 2 || !near(pastIdeal.effectiveTriggers[2], -19.008518693800287)) {
-  fail(`FTGA-like ladder on R2 re-anchored: ${pastIdeal.activeRung} ${JSON.stringify(pastIdeal.effectiveTriggers)}`);
+if (pastIdeal.activeRung !== 2 || !near(pastIdeal.effectiveTriggers[2], -38.2)) {
+  fail(`FTGA-like ladder on R2 not re-anchored (funded shallower than ideal): ${pastIdeal.activeRung} ${JSON.stringify(pastIdeal.effectiveTriggers)}`);
 }
 if (pastIdeal.levels[2].planState !== "awaiting trigger" || pastIdeal.recommendation != null) {
   fail(`R3 past ideal but not effective trigger is awaiting: ${pastIdeal.levels[2].planState} ${JSON.stringify(pastIdeal.recommendation)}`);
 }
-const pastEffective = ladderFor(ftgaLegs, 25.6);
+const pastEffective = ladderFor(ftgaLegs, 18);
 if (pastEffective.levels[2].planState !== "due") {
   fail(`R3 past effective trigger is due: ${pastEffective.levels[2].planState}`);
 }

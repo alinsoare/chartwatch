@@ -160,9 +160,53 @@ export function screenerStatusForTicker(resolution, screenerPayload, settings = 
   };
 }
 
+/**
+ * Exit status of a TP-reached ladder from the screener snapshot's MACD exit
+ * event. Returns null unless the active rung's level is reached.
+ */
+export function exitStatusForLadder(lad, catalog, screenerPayload, settings = defaultSettings()) {
+  if (lad?.levels?.[lad.activeRung - 1]?.reached !== true) return null;
+
+  const generatedUtc = screenerPayload?.generated_utc;
+  // Accepted edge: staleness is only "older than screenerStaleHours". A missing
+  // or unparseable generated_utc is never stale here, so it can yield "sell".
+  // The shipped pipeline always stamps generated_utc (src/chartwatch/contract.py),
+  // and screenerStatusForTicker uses the same age test.
+  if (generatedUtc) {
+    const ageMs = Date.now() - Date.parse(generatedUtc);
+    const staleMs = settings.screenerStaleHours * 3600 * 1000;
+    if (ageMs > staleMs) return { status: "stale", generatedUtc };
+  }
+
+  const resolution = resolveTicker(lad.ticker, lad.name, catalog, screenerPayload, settings);
+  if (resolution.status !== "resolved") {
+    return {
+      status: "unconfirmed",
+      reason: resolution.reason ?? resolution.status,
+      generatedUtc,
+    };
+  }
+
+  const resolved = {
+    generatedUtc,
+    screenerKey: resolution.screenerKey,
+    matchedName: resolution.matchedName,
+  };
+  const entry = screenerPayload?.symbols?.[resolution.screenerKey];
+  if (!entry) return { status: "unconfirmed", reason: "no-data", ...resolved };
+  if (entry.status !== "screened") {
+    return { status: "unconfirmed", reason: entry.status ?? "not-screened", ...resolved };
+  }
+  if (typeof entry.macdExit !== "boolean") {
+    return { status: "unconfirmed", reason: "no-exit-data", ...resolved };
+  }
+  return { status: entry.macdExit ? "sell" : "holding", ...resolved };
+}
+
 export function attachScreenerToLadders(ladders, catalog, screenerPayload, settings) {
   return ladders.map((lad) => {
-    if (!lad.recommendation) return { ...lad, screener: null };
+    const exit = exitStatusForLadder(lad, catalog, screenerPayload, settings);
+    if (!lad.recommendation) return { ...lad, screener: null, exit };
     const resolution = resolveTicker(
       lad.ticker,
       lad.name,
@@ -175,7 +219,7 @@ export function attachScreenerToLadders(ladders, catalog, screenerPayload, setti
     if (screener.status === "confirmed" && screener.score >= 1) {
       recommendedBadge = screener.marks ?? 1;
     }
-    return { ...lad, screener, recommendedBadge };
+    return { ...lad, screener, recommendedBadge, exit };
   });
 }
 

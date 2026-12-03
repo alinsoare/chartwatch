@@ -339,6 +339,16 @@ body.reports-page .badge-recommended {
   color: var(--up);
 }
 
+body.reports-page .badge-sell {
+  background: color-mix(in srgb, var(--down) 22%, var(--bg-raised));
+  color: var(--down);
+}
+
+body.reports-page .badge-holding {
+  background: color-mix(in srgb, var(--muted) 18%, var(--bg-raised));
+  color: var(--muted);
+}
+
 body.reports-page .badge-dir,
 body.reports-page .badge-strategy {
   background: var(--bg);

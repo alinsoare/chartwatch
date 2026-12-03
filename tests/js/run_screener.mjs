@@ -8,9 +8,14 @@ import {
   lastCompletedIndex,
 } from "../../web/screener/bars.js";
 import { computeRange } from "../../web/screener/range.js";
+import { macdArrays } from "../../web/indicators/macd.js";
 import {
+  FVG_MIN_BARS,
+  isMacdPositivePeak,
   isMacdRedMorningStarTrough,
   macdNegativeTrough,
+  macdPositivePeak,
+  macdPositivePeakInHistogram,
   selectDistanceTarget,
 } from "../../web/screener/signals.js";
 import {
@@ -158,6 +163,99 @@ for (let i = 0; i < flatMacdBars.length; i++) {
   flatMacdBars[i] = bar(flatMacdBars[i].time, 50, 50.5, 49.5, 50);
 }
 check("flat histogram does not count as negative trough", macdNegativeTrough(flatMacdBars).ok, false);
+
+/* ---------- MACD exit event (positive peak) ---------- */
+
+check("positive peak is an exit event", isMacdPositivePeak(0.35, 0.61, 0.42), true);
+check("zero newest bar is not an exit event", isMacdPositivePeak(0.2, 0.4, 0), false);
+check("flat pair is not an exit event", isMacdPositivePeak(0.3, 0.3, 0.2), false);
+check("negative trough is not an exit event", isMacdPositivePeak(-0.35, -0.61, -0.42), false);
+check("zero oldest bar is not an exit event", isMacdPositivePeak(0, 0.4, 0.2), false);
+check("falling right flat pair is not an exit event", isMacdPositivePeak(0.2, 0.3, 0.3), false);
+
+check(
+  "exit event fires on the forming-bar window",
+  macdPositivePeakInHistogram([0.05, 0.1, 0.2, 0.3, 0.25], 3),
+  true,
+);
+check(
+  "still-rising forming bar is not an exit event",
+  macdPositivePeakInHistogram([0.05, 0.1, 0.2, 0.3, 0.35], 3),
+  false,
+);
+check(
+  "exit event fires on the completed-bar window",
+  macdPositivePeakInHistogram([0.1, 0.35, 0.61, 0.42], 3),
+  true,
+);
+check(
+  "missing forming bar window is skipped",
+  macdPositivePeakInHistogram([0.35, 0.61, 0.42], 2),
+  true,
+);
+check(
+  "NaN window is skipped",
+  macdPositivePeakInHistogram([Number.NaN, 0.61, 0.42, 0.5], 2),
+  false,
+);
+
+check("short exit series is insufficient", macdPositivePeak(makeBars(10)).insufficient, true);
+check("short exit series is not an event", macdPositivePeak(makeBars(10)).ok, false);
+const exitResult = macdPositivePeak(macdBars);
+check("macd positive peak is boolean", typeof exitResult.ok, "boolean");
+check("macd positive peak on enough bars is sufficient", exitResult.insufficient, false);
+check("flat histogram does not count as exit event", macdPositivePeak(flatMacdBars).ok, false);
+
+// Real-bars coverage of the production entry point. The expectation reads the
+// histogram from macdArrays and applies the peak rule directly, so it does not
+// go through macdPositivePeak; the series is searched deterministically.
+function expectedExitOnBars(histogram, k) {
+  const peak = (a, b, c) =>
+    histogram[a] > 0 &&
+    histogram[b] > 0 &&
+    histogram[c] > 0 &&
+    histogram[a] < histogram[b] &&
+    histogram[b] > histogram[c];
+  return peak(k - 2, k - 1, k) || peak(k - 1, k, k + 1);
+}
+
+function macdExitSeries(count) {
+  return Array.from({ length: count }, (_, i) => {
+    const mid = 100 + 0.5 * i + 8 * Math.sin(i / 5);
+    return bar(1_700_000_000 + i * 86400, mid, mid + 2, mid - 2, mid + 0.5);
+  });
+}
+
+let exitSeries = null;
+// Start at FVG_MIN_BARS so scoreInstrument does not return insufficient-history.
+for (let n = FVG_MIN_BARS; n <= FVG_MIN_BARS + 300 && exitSeries === null; n++) {
+  const candidate = macdExitSeries(n);
+  if (expectedExitOnBars(macdArrays(candidate).histogram, n - 2)) exitSeries = candidate;
+}
+checkTrue("found a D1 series with a MACD positive peak on its completed bar", exitSeries !== null);
+
+if (exitSeries) {
+  const truncated = exitSeries.slice(0, -1);
+  const h1 = makeScanSeries(0).h1;
+  check("macd positive peak on real bars is sufficient", macdPositivePeak(exitSeries).insufficient, false);
+  check(
+    "macd positive peak on real bars matches histogram read",
+    macdPositivePeak(exitSeries).ok,
+    expectedExitOnBars(macdArrays(exitSeries).histogram, exitSeries.length - 2),
+  );
+  check("macd positive peak on real bars fires", macdPositivePeak(exitSeries).ok, true);
+  check(
+    "forming-bar truncation matches histogram read",
+    macdPositivePeak(truncated).ok,
+    expectedExitOnBars(macdArrays(truncated).histogram, truncated.length - 2),
+  );
+  check(
+    "scoreInstrument without overrides reports macdExit true on real bars",
+    scoreInstrument({ enabled: true, pointSize: 0.01, seriesByTimeframe: { h1, d1: exitSeries } })
+      .macdExit,
+    true,
+  );
+}
 
 /* ---------- distance bands ---------- */
 
@@ -409,6 +507,75 @@ checkDeep(
     seriesByTimeframe: { d1: makeBars(5), h1: makeBars(5) },
   }).status,
   "insufficient-history",
+);
+
+/* ---------- macdExit field ---------- */
+
+const exitBaseOverrides = {
+  fvgD1: { ok: true, insufficient: false },
+  obD1: { ok: false, insufficient: false },
+  macd: { ok: true, insufficient: false },
+  distance: { target: 125, branch: "window", insufficient: false },
+};
+const exitFires = scoreInstrument({
+  enabled: true,
+  pointSize: 0.01,
+  seriesByTimeframe: makeScanSeries(400),
+  signalOverrides: { ...exitBaseOverrides, macdExit: { ok: true, insufficient: false } },
+});
+const exitQuiet = scoreInstrument({
+  enabled: true,
+  pointSize: 0.01,
+  seriesByTimeframe: makeScanSeries(400),
+  signalOverrides: { ...exitBaseOverrides, macdExit: { ok: false, insufficient: false } },
+});
+check("exit override fires gives macdExit true", exitFires.macdExit, true);
+check("exit override quiet gives macdExit false", exitQuiet.macdExit, false);
+check("exit event leaves score untouched", exitFires.score, exitQuiet.score);
+check("exit event leaves marks untouched", exitFires.marks, exitQuiet.marks);
+checkDeep("exit event leaves reasons untouched", exitFires.reasons, exitQuiet.reasons);
+check("exit event adds no reason", exitFires.reasons.length, 3);
+
+const exitNoTrigger = scoreInstrument({
+  enabled: true,
+  pointSize: 0.01,
+  seriesByTimeframe: makeScanSeries(400),
+  signalOverrides: { ...sharedOverrides, macdExit: { ok: true, insufficient: false } },
+});
+check("exit event evaluated without entry trigger", exitNoTrigger.macdExit, true);
+check("exit event without trigger scores 0", exitNoTrigger.score, 0);
+check("exit event without trigger has no marks", exitNoTrigger.marks, 0);
+
+const exitInsufficient = scoreInstrument({
+  enabled: true,
+  pointSize: 0.01,
+  seriesByTimeframe: makeScanSeries(400),
+  signalOverrides: { ...exitBaseOverrides, macdExit: { ok: false, insufficient: true } },
+});
+check("insufficient exit detector maps to macdExit null", exitInsufficient.macdExit, null);
+check("insufficient exit detector keeps result screened", exitInsufficient.status, "screened");
+check("insufficient exit detector leaves score untouched", exitInsufficient.score, exitQuiet.score);
+
+check("screened result carries boolean macdExit", typeof quietInstrument.macdExit, "boolean");
+check(
+  "not-screened result carries macdExit null",
+  scoreInstrument({ enabled: false, seriesByTimeframe: {}, pointSize: 0.01 }).macdExit,
+  null,
+);
+check("insufficient-history result carries macdExit null", insufficient.macdExit, null);
+check(
+  "insufficient-history from a signal carries macdExit null",
+  scoreInstrument({
+    enabled: true,
+    pointSize: 0.01,
+    seriesByTimeframe: makeScanSeries(400),
+    signalOverrides: {
+      ...exitBaseOverrides,
+      fvgD1: { ok: false, insufficient: true },
+      macdExit: { ok: true, insufficient: false },
+    },
+  }).macdExit,
+  null,
 );
 
 check("trigger weight constant", WEIGHT_TRIGGER, 1);

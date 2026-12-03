@@ -4,6 +4,7 @@ import {
   FVG_MIN_BARS,
   MACD_MIN_BARS,
   macdNegativeTrough,
+  macdPositivePeak,
   PIVOT_MIN_BARS,
   selectDistanceTarget,
   touchBullishD1Fvg,
@@ -41,6 +42,7 @@ function emptyResult(status, rangePct = null, positionPct = null, headroomPct = 
     rangePct,
     positionPct,
     headroomPct,
+    macdExit: null,
   };
 }
 
@@ -128,6 +130,8 @@ export function scoreInstrument({
     }
   }
 
+  const exit = signalOverrides.macdExit ?? macdPositivePeak(bars.d1);
+
   return {
     status: "screened",
     score,
@@ -136,5 +140,6 @@ export function scoreInstrument({
     rangePct,
     positionPct,
     headroomPct,
+    macdExit: exit.insufficient ? null : exit.ok,
   };
 }

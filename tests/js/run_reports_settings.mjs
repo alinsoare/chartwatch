@@ -13,8 +13,8 @@ function check(name, actual, expected) {
   }
 }
 
-check("cumulative rungs", RUNG_CUMULATIVE_EUR, [300, 800, 1600, 2900, 5000]);
-check("five rung amounts", RUNG_AMOUNTS_EUR.length, 5);
+check("cumulative rungs", RUNG_CUMULATIVE_EUR, [300, 800, 1600, 2900]);
+check("four rung amounts", RUNG_AMOUNTS_EUR.length, 4);
 check("defaultSettings round trip", defaultSettings().minNetProfitEur, 15);
 
 if (failures) {

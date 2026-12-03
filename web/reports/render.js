@@ -269,6 +269,26 @@ export function volumeCellHtml(legs) {
     : fmtVolume(total);
 }
 
+/**
+ * Entry size as a percentage of the account's current balance + profit
+ * (equity = free cash + open position value, per parse.js). Returns null
+ * when either the invested amount or equity is unavailable/non-positive, so
+ * callers render "n/a" rather than a misleading 0%/Infinity%.
+ */
+export function entryPct(invested, equity) {
+  if (!Number.isFinite(invested) || !Number.isFinite(equity) || equity <= 0) {
+    return null;
+  }
+  return (invested / equity) * 100;
+}
+
+export function entryPctCellHtml(invested, equity) {
+  const pct = entryPct(invested, equity);
+  return pct == null
+    ? naCell("Entry % needs both invested amount and account equity")
+    : fmtPct(pct);
+}
+
 export const LADDER_COLUMNS = [
   ["name", "Instrument"],
   ["ticker", "Ticker"],
@@ -277,6 +297,7 @@ export const LADDER_COLUMNS = [
   ["legCount", "Legs"],
   ["volume", "Volume"],
   ["invested", "Invested"],
+  ["entryPct", "Entry %"],
   ["blendedAverage", "Avg price"],
   ["currentPrice", "Current"],
   ["unrealized", "P/L"],
@@ -284,17 +305,20 @@ export const LADDER_COLUMNS = [
   ["flags", "Compliance"],
 ];
 
-export function ladderSortMeta(lad) {
+export function ladderSortMeta(lad, equity) {
   const legCount = lad.legs?.length ?? 0;
   const volume = ladderVolume(lad.legs);
   const flagsText = ladderFlagsText(lad);
   const strategy = ladderStrategyLabel(lad);
+  const invested = lad.invested ?? lad.held?.invested ?? null;
+  const entryPctValue = entryPct(invested, equity);
   return {
     ...lad,
     name: lad.name || lad.legs?.[0]?.name || "",
     category: lad.category || lad.legs?.[0]?.category || "",
     legCount,
     volume,
+    entryPct: entryPctValue,
     flagsText,
     _strategySort: lad.unsupported ? `z-${strategy}` : strategy,
     _sort: {
@@ -304,7 +328,8 @@ export function ladderSortMeta(lad) {
       strategy,
       legCount,
       volume,
-      invested: lad.invested ?? lad.held?.invested ?? null,
+      invested,
+      entryPct: entryPctValue,
       blendedAverage: lad.blendedAverage ?? lad.held?.avg ?? null,
       currentPrice: lad.currentPrice ?? null,
       unrealized: lad.unrealized ?? null,
@@ -370,6 +395,28 @@ function renderRecommendationCallout(lad) {
   }
   const shortfall = esc(fmtEur(rec.shortfallEur));
   return `<div class="ladder-callout"${tip}>Next R${esc(String(rec.tier))}: shortfall ${shortfall} ${badgeHtml}</div>`;
+}
+
+export function renderExitCallout(lad) {
+  if (lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
+  const exit = lad.exit;
+  const status = exit?.status;
+  const tip = screenerTooltipAttrs(exit, lad.ticker);
+  let inner;
+  if (status === "sell") {
+    inner = `<span class="badge badge-sell"${tip}>SELL SIGNAL</span>`;
+  } else if (status === "holding") {
+    inner = `<span class="badge badge-holding"${tip}>HOLDING FOR EXIT</span> <span class="callout-note">No MACD exit event yet.</span>`;
+  } else if (status === "stale") {
+    const stamp = exit.generatedUtc ?? "unknown time";
+    inner = `<span class="callout-note">Exit unconfirmed: screener snapshot stale (${esc(stamp)})</span>`;
+  } else if (status === "unconfirmed") {
+    const reason = exit.reason ?? "unknown";
+    inner = `<span class="callout-note"${tip}>Exit unconfirmed: ${esc(reason)}</span>`;
+  } else {
+    inner = `<span class="callout-note">Exit unconfirmed: screener not checked</span>`;
+  }
+  return `<div class="ladder-callout ladder-exit-callout">${inner}</div>`;
 }
 
 export function createRenderer(root) {
@@ -475,6 +522,7 @@ export function createRenderer(root) {
     "legCount",
     "volume",
     "invested",
+    "entryPct",
     "blendedAverage",
     "currentPrice",
     "unrealized",
@@ -693,7 +741,7 @@ export function createRenderer(root) {
     return `<span class="badge badge-strategy">${esc(label)}</span>`;
   }
 
-  function renderLaddersPanel(rows, refresh) {
+  function renderLaddersPanel(rows, refresh, equity) {
     const wrap = document.createElement("div");
     wrap.className = "section-panel";
     if (!rows.length) {
@@ -724,6 +772,7 @@ export function createRenderer(root) {
         <td class="num">${lad.legCount}</td>
         <td class="num">${volumeCellHtml(lad.legs)}</td>
         <td class="num">${lad.invested != null ? fmtEurAmount(lad.invested) : "—"}</td>
+        <td class="num">${entryPctCellHtml(lad.invested, equity)}</td>
         <td class="num">${lad.blendedAverage != null ? lad.blendedAverage.toFixed(4) : "—"}</td>
         <td class="num">${lad.currentPrice != null ? lad.currentPrice.toFixed(4) : "—"}</td>
         <td class="num ${unrealCls}">${plCell(lad)}</td>
@@ -736,11 +785,12 @@ export function createRenderer(root) {
         const levels = visibleTpLevels(lad.levels, active);
         const cards = levels.map((lvl) => renderTpCardHtml(lvl, lad)).join("");
         const callout = renderRecommendationCallout(lad);
+        const exitCallout = renderExitCallout(lad);
         const detail = document.createElement("tr");
         detail.className = "projections-row";
         const td = document.createElement("td");
         td.colSpan = colCount;
-        td.innerHTML = `<div class="tp-cards">${cards}</div>${callout}`;
+        td.innerHTML = `<div class="tp-cards">${cards}</div>${callout}${exitCallout}`;
         detail.append(td);
         tbody.append(detail);
       }
@@ -769,11 +819,12 @@ export function createRenderer(root) {
     const rankRows = rankings.ranking.filter((r) =>
       categoryAllowed(r.category, filterSet),
     );
+    const equity = parsed.metadata?.equity ?? null;
     const ladderRows = ladders
       .filter((l) =>
         categoryAllowed(l.category || l.legs?.[0]?.category, filterSet),
       )
-      .map(ladderSortMeta);
+      .map((l) => ladderSortMeta(l, equity));
     const watchRows = rankings.watchList.filter((r) =>
       categoryAllowed(r.category, filterSet),
     );
@@ -830,7 +881,7 @@ export function createRenderer(root) {
       const sorted = sortRows(ladderRows, s.column, s.dir, {
         ladderSort: true,
       });
-      panel.append(renderLaddersPanel(sorted, refresh));
+      panel.append(renderLaddersPanel(sorted, refresh, equity));
     } else if (activeTab === "watch") {
       const s = tabSort.watch;
       const sorted = sortRows(watchRows, s.column, s.dir);

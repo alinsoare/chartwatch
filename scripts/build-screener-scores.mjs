@@ -83,6 +83,7 @@ export function buildScreenerScores(catalog, scanBars) {
         rangePct: null,
         positionPct: null,
         headroomPct: null,
+        macdExit: null,
       };
     }
     scores[entry.ticker] = result;

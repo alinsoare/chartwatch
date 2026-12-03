@@ -1,6 +1,6 @@
 /** Strategy and ranking constants (shipped values; no settings UI in v1). */
 
-export const RUNG_AMOUNTS_EUR = [300, 500, 800, 1300, 2100];
+export const RUNG_AMOUNTS_EUR = [300, 500, 800, 1300];
 
 /** Cumulative invested through each rung (derived from RUNG_AMOUNTS_EUR). */
 export const RUNG_CUMULATIVE_EUR = RUNG_AMOUNTS_EUR.reduce((acc, amt, i) => {
@@ -8,21 +8,21 @@ export const RUNG_CUMULATIVE_EUR = RUNG_AMOUNTS_EUR.reduce((acc, amt, i) => {
   return acc;
 }, []);
 
-export const RUNG_TRIGGERS_PCT = [null, -8, -13, -21, -34];
+export const RUNG_TRIGGERS_PCT = [null, -23.6, -38.2, -61.8];
 
-export const RUNG_NET_TP_PCT = [5, 4, 3, 2, 1];
+export const RUNG_NET_TP_PCT = [8, 5, 3, 2];
 
 export const TAX_RATE = 0.1;
 
 export const MIN_NET_PROFIT_EUR = 15;
 
-export const MAX_LADDER_BUDGET_EUR = 5000;
+export const MAX_LADDER_BUDGET_EUR = 2900;
 
 export const ESCALATION_STEP_PCT = 1;
 
 export const ESCALATION_PERIOD_DAYS = 30;
 
-export const EQUITY_CAP_PCT = 20;
+export const EQUITY_CAP_PCT = 33;
 
 /** Per-day profit velocity reference by category (CFD omitted = uncalibrated). */
 export const VELOCITY_REFERENCE_BY_CATEGORY = {

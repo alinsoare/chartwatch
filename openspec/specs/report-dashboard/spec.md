@@ -160,17 +160,17 @@ Each open long ladder with projections SHALL be rendered with its summary facts 
 #### Scenario: Basis is on every line
 
 - **WHEN** a ladder on R2 is rendered
-- **THEN** exactly two take-profit lines are shown: R2 reads as current position on the amount held, and R3 reads as staged plan on 1600 EUR; R4 and R5 are not listed
+- **THEN** exactly two take-profit lines are shown: R2 reads as current position on the amount held, and R3 reads as staged plan on 1600 EUR; R4, R5, and R6 are not listed
 
 #### Scenario: Terminal active rung shows one line
 
-- **WHEN** a ladder's active rung is R5
-- **THEN** only R5's take-profit line is shown and no further rung line appears
+- **WHEN** a ladder's active rung is R6
+- **THEN** only R6's take-profit line is shown and no further rung line appears
 
 #### Scenario: Active R1 shows current and next only
 
 - **WHEN** a ladder's active rung is R1 and deeper rungs are computed
-- **THEN** the UI lists R1 and R2 only, not R3–R5
+- **THEN** the UI lists R1 and R2 only, not R3–R6
 
 ### Requirement: Mark a take-profit level whose net target was escalated by holding time
 
@@ -371,3 +371,40 @@ The empty-values-last rule the ranking table already has ("Sort the ranking tabl
 
 - **WHEN** no-history rows X (open drawdown `n/a`), Y (absent) and Z (empty text), in that input order, are sorted by open drawdown together with one row whose open drawdown is −4.2, descending and then ascending
 - **THEN** the row with a value is first and X, Y, Z follow in input order in both directions
+
+### Requirement: Show a TP-reached ladder's exit status as a distinct callout
+
+In the Open ladders section, every ladder whose active rung is TP reached SHALL render an exit callout in its take-profit detail row, distinct from the next-rung recommendation callout, whose content follows the ladder's exit status:
+
+- **sell** — a **SELL SIGNAL** badge, styled distinctly in word and color from the ACTIVE and RECOMMENDED badges.
+- **holding** — a **HOLDING FOR EXIT** badge with the note exactly "No MACD exit event yet."
+- **stale** — no badge; a neutral note reading "Exit unconfirmed: screener snapshot stale (<generated_utc>)".
+- **unconfirmed** — no badge; a neutral note reading "Exit unconfirmed: <reason>".
+- **no exit status attached** (the screener has not been checked yet) — no badge; a neutral note reading "Exit unconfirmed: screener not checked".
+
+The stale, unconfirmed and not-checked notes SHALL NOT contain the words "SELL SIGNAL" or "HOLDING FOR EXIT", so a withheld state can never be mistaken for either. When the ticker was matched through the screener, the matched screener symbol and snapshot time SHALL be available on hover or focus, as for the recommendation callout. A ladder that is not TP reached SHALL render no exit callout. Report-derived text in the callout SHALL be escaped. The existing take-profit lines, ACTIVE marker, recommendation callout and its badges and notes SHALL render exactly as before.
+
+#### Scenario: Sell signal renders its badge
+
+- **WHEN** the exit callout is rendered for a ladder with exit status `sell`
+- **THEN** it contains a `SELL SIGNAL` badge and no "Exit unconfirmed" note
+
+#### Scenario: Holding for exit renders its badge
+
+- **WHEN** the exit callout is rendered for a ladder with exit status `holding`
+- **THEN** it contains a `HOLDING FOR EXIT` badge and no `SELL SIGNAL` badge
+
+#### Scenario: Not TP reached renders nothing
+
+- **WHEN** the exit callout is rendered for a ladder whose active level has `reached: false`
+- **THEN** it returns an empty string, even if the ladder carries a resolved entry with `macdExit: true`
+
+#### Scenario: Failure — withheld states are visibly distinct
+
+- **WHEN** the exit callout is rendered for a TP-reached ladder with exit status `stale` (generated_utc `2026-12-01T03:00:00Z`), with `unconfirmed` reason `absent`, and with no exit status attached
+- **THEN** the three outputs read "Exit unconfirmed: screener snapshot stale (2026-12-01T03:00:00Z)", "Exit unconfirmed: absent" and "Exit unconfirmed: screener not checked", none contains `SELL SIGNAL` or `HOLDING FOR EXIT`, and the three differ from each other
+
+#### Scenario: Failure — report-derived text is escaped
+
+- **WHEN** the exit callout is rendered for a TP-reached ladder with exit status `stale` and `generated_utc` `"><b>X</b>`
+- **THEN** the output contains no unescaped `<b>` element and no attribute breakout, and the note's timestamp text is the escaped form of `"><b>X</b>`

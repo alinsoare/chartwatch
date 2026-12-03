@@ -11,8 +11,16 @@ function ok(msg) {
   console.log(`ok ${msg}`);
 }
 
-const { ladderVolume, fmtVolume, volumeCellHtml, ladderSortMeta, sortRows, LADDER_COLUMNS } =
-  render;
+const {
+  ladderVolume,
+  fmtVolume,
+  volumeCellHtml,
+  ladderSortMeta,
+  sortRows,
+  LADDER_COLUMNS,
+  entryPct,
+  entryPctCellHtml,
+} = render;
 
 for (const [name, fn] of Object.entries({
   ladderVolume,
@@ -20,6 +28,8 @@ for (const [name, fn] of Object.entries({
   volumeCellHtml,
   ladderSortMeta,
   sortRows,
+  entryPct,
+  entryPctCellHtml,
 })) {
   if (typeof fn !== "function") fail(`${name} is not exported as a function`);
 }
@@ -175,6 +185,152 @@ if (!Array.isArray(LADDER_COLUMNS)) {
   } else if (LADDER_COLUMNS[legIdx + 1][1] !== "Volume") {
     fail(`volume header label: ${LADDER_COLUMNS[legIdx + 1][1]}`);
   } else ok("Volume column follows Legs");
+
+  const investedIdx = keys.indexOf("invested");
+  if (investedIdx < 0 || keys[investedIdx + 1] !== "entryPct") {
+    fail(`entryPct must follow invested: ${keys.join(",")}`);
+  } else if (LADDER_COLUMNS[investedIdx + 1][1] !== "Entry %") {
+    fail(`entryPct header label: ${LADDER_COLUMNS[investedIdx + 1][1]}`);
+  } else ok("Entry % column follows Invested");
+}
+
+if (typeof entryPct === "function") {
+  if (entryPct(2000, 40000) !== 5) {
+    fail(`entryPct(2000, 40000): ${entryPct(2000, 40000)}`);
+  } else ok("entryPct(2000, 40000) -> 5%");
+
+  if (entryPct(null, 40000) !== null) fail(`entryPct(null, 40000): ${entryPct(null, 40000)}`);
+  else ok("entryPct(null, 40000) -> null");
+
+  if (entryPct(2000, null) !== null) fail(`entryPct(2000, null): ${entryPct(2000, null)}`);
+  else ok("entryPct(2000, null) -> null (equity undeterminable)");
+
+  if (entryPct(2000, 0) !== null) fail(`entryPct(2000, 0): ${entryPct(2000, 0)}`);
+  else ok("entryPct(2000, 0) -> null (no divide by zero)");
+}
+
+if (typeof entryPctCellHtml === "function") {
+  const cell = entryPctCellHtml(2000, 40000);
+  if (cell !== "5.00%") fail(`entryPctCellHtml(2000, 40000): ${cell}`);
+  else ok("entryPctCellHtml(2000, 40000) -> 5.00%");
+
+  if (!entryPctCellHtml(2000, null).includes("n/a")) {
+    fail("entryPctCellHtml(2000, null) should render n/a");
+  } else ok("entryPctCellHtml(2000, null) -> n/a");
+}
+
+if (typeof ladderSortMeta === "function") {
+  const withEquity = ladderSortMeta({ ticker: "E", invested: 4000, legs: [] }, 40000);
+  if (withEquity.entryPct !== 10 || withEquity._sort?.entryPct !== 10) {
+    fail(`ladderSortMeta entryPct with equity: ${withEquity.entryPct} / ${withEquity._sort?.entryPct}`);
+  } else ok("ladderSortMeta attaches entryPct from equity");
+
+  const withoutEquity = ladderSortMeta({ ticker: "N", invested: 4000, legs: [] });
+  if (withoutEquity.entryPct !== null) {
+    fail(`ladderSortMeta entryPct without equity: ${withoutEquity.entryPct}`);
+  } else ok("ladderSortMeta.entryPct is null when equity omitted");
+}
+
+if (typeof render.renderExitCallout !== "function") {
+  fail("renderExitCallout is not exported as a function");
+} else {
+  const { renderExitCallout } = render;
+  const lvl = (reached) => ({ rung: 1, reached });
+  const mkLad = (exit, reached = true) => {
+    const lad = { ticker: "ABC.DE", activeRung: 1, levels: [lvl(reached)] };
+    if (exit !== undefined) lad.exit = exit;
+    return lad;
+  };
+  const note = (label, html, want) => {
+    if (!html.includes(want)) fail(`${label}: missing ${JSON.stringify(want)} in ${html}`);
+    else ok(label);
+  };
+  const withheld = (label, html) => {
+    if (html.includes("SELL SIGNAL") || html.includes("HOLDING FOR EXIT")) {
+      fail(`${label}: withheld note carries a status word: ${html}`);
+    } else ok(label);
+  };
+
+  const sell = renderExitCallout(
+    mkLad({
+      status: "sell",
+      screenerKey: "ABC",
+      matchedName: "ABC AG",
+      generatedUtc: "2026-12-01T03:00:00Z",
+    }),
+  );
+  note("sell -> SELL SIGNAL badge", sell, "SELL SIGNAL");
+  note("sell -> badge-sell class", sell, "badge-sell");
+  if (sell.includes("Exit unconfirmed")) fail(`sell has unconfirmed note: ${sell}`);
+  else ok("sell has no Exit unconfirmed note");
+  if (sell.includes("HOLDING FOR EXIT")) fail(`sell has holding badge: ${sell}`);
+  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="screener as ABC 2026-12-01T03:00:00Z"');
+
+  const holding = renderExitCallout(
+    mkLad({ status: "holding", screenerKey: "ABC.DE", generatedUtc: "2026-12-01T03:00:00Z" }),
+  );
+  note("holding -> HOLDING FOR EXIT badge", holding, "HOLDING FOR EXIT");
+  note("holding -> badge-holding class", holding, "badge-holding");
+  note("holding -> exact note", holding, "No MACD exit event yet.");
+  if (holding.includes("SELL SIGNAL")) fail(`holding has sell badge: ${holding}`);
+  else ok("holding has no SELL SIGNAL");
+
+  const notReached = renderExitCallout(
+    mkLad({ status: "sell", screenerKey: "ABC", generatedUtc: "2026-12-01T03:00:00Z", macdExit: true }, false),
+  );
+  if (notReached !== "") fail(`not reached must be empty: ${JSON.stringify(notReached)}`);
+  else ok("not TP reached -> empty string");
+  if (renderExitCallout(mkLad(undefined, false)) !== "") fail("not reached, no exit must be empty");
+  if (renderExitCallout({ ticker: "X", activeRung: 1, levels: [] }) !== "") fail("no levels must be empty");
+  if (renderExitCallout({ ticker: "X", activeRung: 2, levels: [lvl(true)] }) !== "") {
+    fail("active rung beyond levels must be empty");
+  }
+
+  const stale = renderExitCallout(mkLad({ status: "stale", generatedUtc: "2026-12-01T03:00:00Z" }));
+  const unconf = renderExitCallout(mkLad({ status: "unconfirmed", reason: "absent" }));
+  const none = renderExitCallout(mkLad(undefined));
+  note(
+    "stale -> exact note",
+    stale,
+    "Exit unconfirmed: screener snapshot stale (2026-12-01T03:00:00Z)",
+  );
+  note("unconfirmed absent -> exact note", unconf, "Exit unconfirmed: absent");
+  note("exit undefined -> screener not checked", none, "Exit unconfirmed: screener not checked");
+  withheld("stale carries no status word", stale);
+  withheld("unconfirmed carries no status word", unconf);
+  withheld("not checked carries no status word", none);
+  if (stale === unconf || stale === none || unconf === none) {
+    fail("withheld outputs must differ from each other");
+  } else ok("withheld outputs differ");
+  for (const [label, html] of [
+    ["stale", stale],
+    ["unconfirmed", unconf],
+    ["not checked", none],
+  ]) {
+    if (/badge-sell|badge-holding/.test(html)) fail(`${label} carries a badge class: ${html}`);
+  }
+
+  const evil = '"><b>X</b>';
+  const escaped = renderExitCallout(mkLad({ status: "stale", generatedUtc: evil }));
+  if (escaped.includes("<b>") || escaped.includes("</b>")) {
+    fail(`unescaped <b> in stale callout: ${escaped}`);
+  } else ok("stale generated_utc -> no unescaped <b>");
+  note(
+    "stale generated_utc -> escaped timestamp text",
+    escaped,
+    "(&quot;&gt;&lt;b&gt;X&lt;/b&gt;)",
+  );
+
+  const evilReason = renderExitCallout(mkLad({ status: "unconfirmed", reason: evil }));
+  if (evilReason.includes("<b>")) fail(`unescaped <b> in reason: ${evilReason}`);
+  else ok("unconfirmed reason is escaped");
+
+  const evilSell = renderExitCallout(
+    mkLad({ status: "sell", screenerKey: evil, generatedUtc: evil }),
+  );
+  if (evilSell.includes("<b>") || /title="[^"]*"[^>]*"><b>/.test(evilSell)) {
+    fail(`sell tooltip breakout: ${evilSell}`);
+  } else ok("sell tooltip is escaped");
 }
 
 if (failures) {

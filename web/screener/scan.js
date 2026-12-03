@@ -1,7 +1,7 @@
 import { scoreInstrument } from "./score.js";
 
 export const SCAN_CACHE_KEY = "chartwatch.scan-cache";
-export const SCAN_CACHE_VERSION = 9;
+export const SCAN_CACHE_VERSION = 10;
 
 export function buildCacheKey(symbols) {
   return symbols
@@ -86,6 +86,7 @@ export async function runScan({ catalog, storage, getJSON, onProgress, onScore }
         rangePct: null,
         positionPct: null,
         headroomPct: null,
+        macdExit: null,
       };
     }
 

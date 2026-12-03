@@ -1,15 +1,15 @@
 # ladder-projection Specification
 
 ## Purpose
-Projects an averaging-down ladder (five capital-weighted rungs) for every open long position from an imported report, with net-of-tax take-profit targets on every rung, a time-escalating floor, plan-state and reached/pending classification, a position-sizing cap, a ladder budget, and an automatic on-load/on-import screener confirmation for the next-rung recommendation — all computed client-side from the imported report plus the page's settings module.
+Projects an averaging-down ladder (six capital-weighted rungs) for every open long position from an imported report, with net-of-tax take-profit targets on every rung, a time-escalating floor, plan-state and reached/pending classification, a position-sizing cap, a ladder budget, and an automatic on-load/on-import screener confirmation for the next-rung recommendation — all computed client-side from the imported report plus the page's settings module.
 
 ## Requirements
 
 ### Requirement: Define the ladder schedule and strategy constants in one settings module
 
-The system SHALL hold every ladder and strategy constant in a single settings module shipped with the page; there SHALL be no settings user interface in this version. The shipped values SHALL be: five rungs R1–R5 with cumulative entry amounts 300 / 500 / 800 / 1300 / 2100 EUR, trigger percentages (drawdown from the base price at which the rung becomes eligible) −8 % / −13 % / −21 % / −34 % for R2–R5, net-after-tax take-profit rates 5 % / 4 % / 3 % / 2 % / 1 %, a tax rate of 10 %, a minimum net profit of 15 EUR, a maximum ladder budget of 5000 EUR, an escalation step of 1 % per 30-day period, and an instrument equity cap of 20 %. Changing a value in the module SHALL change every downstream figure with no other edit.
+The system SHALL hold every ladder and strategy constant in a single settings module shipped with the page; there SHALL be no settings user interface in this version. The shipped values SHALL be: six rungs R1–R6 with entry amounts 300 / 500 / 800 / 1300 / 2100 / 3400 EUR, trigger percentages (drawdown from the base price at which the rung becomes eligible) −8 % / −13 % / −21 % / −34 % / −55 % for R2–R6, net-after-tax take-profit rates 5 % / 4 % / 3 % / 2 % / 1 % / 1 %, a tax rate of 10 %, a minimum net profit of 15 EUR, a maximum ladder budget of 8400 EUR, an escalation step of 1 % per 30-day period, and an instrument equity cap of 33 %. Changing a value in the module SHALL change every downstream figure with no other edit.
 
-A rung's **cumulative invested amount** SHALL be the sum of the entry amounts of rungs 1 through that rung — 300, 800, 1600, 2900, and 5000 EUR under the shipped schedule — derived from the rung amounts rather than configured separately.
+A rung's **cumulative invested amount** SHALL be the sum of the entry amounts of rungs 1 through that rung — 300, 800, 1600, 2900, 5000, and 8400 EUR under the shipped schedule — derived from the rung amounts rather than configured separately.
 
 #### Scenario: Shipped values apply
 
@@ -19,7 +19,7 @@ A rung's **cumulative invested amount** SHALL be the sum of the entry amounts of
 #### Scenario: Cumulative amounts derive from rung amounts
 
 - **WHEN** the shipped rung amounts are in force
-- **THEN** R3's cumulative invested amount is 1600 EUR, and R5's is the 5000 EUR ladder budget
+- **THEN** R3's cumulative invested amount is 1600 EUR, and R6's is the 8400 EUR ladder budget
 
 ### Requirement: Anchor every time-dependent figure to the report's as-of date
 
@@ -86,10 +86,10 @@ Each rung's net-after-tax take-profit rate SHALL be converted to a gross price-m
 
 Every rung's net-after-tax target SHALL resolve to an **effective rate** of `max(configured_net_rate, floor_step × periods_held)`, where `periods_held = max(1, ceil(days_held / period_days))` and `days_held` is measured from the ladder's oldest open leg to the report's as-of date. Rounding SHALL be upward, so any part of a period counts as a whole one. Every downstream figure for that rung (gross move, exit price, net/gross EUR results, reached/pending classification, floor judgment) SHALL use the effective rate once the floor exceeds the configured one. A zero `floor_step` SHALL disable escalation entirely. Adding a leg or partially closing a ladder SHALL NOT reset the holding period as long as a leg from the original entry remains open; when the oldest remaining leg changes, the period SHALL be measured from the oldest leg still open. The system SHALL expose, per rung, whether its effective rate exceeds its configured rate, and per ladder, its `periods_held`.
 
-#### Scenario: Floor raises the terminal rung after one period
+#### Scenario: Floor raises a low-rate rung after one period
 
 - **WHEN** a ladder's first entry was opened 45 days before the report's as-of date under the shipped schedule
-- **THEN** `periods_held` is 2, the floor is 2 %, R5 is escalated from its configured 1 % to 2 %, and R4's 2 % is unchanged and not marked as escalated
+- **THEN** `periods_held` is 2, the floor is 2 %, R5 and R6 are escalated from their configured 1 % to 2 %, and R4's 2 % is unchanged and not marked as escalated
 
 #### Scenario: Any part of a period counts
 
@@ -123,18 +123,18 @@ A ladder that has followed the plan exactly SHALL have all three derivations agr
 
 ### Requirement: Project one take-profit level per rung, on an explicit basis
 
-The system SHALL project exactly one take-profit level per configured rung — five under the shipped schedule — ordered R1 through R5, each with an exit price equal to that rung's derived blended average multiplied by `1 + gross rate` (from the rung's effective net rate), and each reporting its exit price's offset from the current price. Only the active rung SHALL report a **distance to target**.
+The system SHALL project exactly one take-profit level per configured rung — six under the shipped schedule — ordered R1 through R6, each with an exit price equal to that rung's derived blended average multiplied by `1 + gross rate` (from the rung's effective net rate), and each reporting its exit price's offset from the current price. Only the active rung SHALL report a **distance to target**.
 
 Every projected figure SHALL carry which of two bases it is on, as an explicit property: a **staged-plan projection** for every rung other than the active one (what following the plan to rung *k* and exiting there nets), or a **current-position projection** for the active rung only (what exiting today's position at the active rung's target nets). A figure SHALL NOT mix the two bases, and both SHALL NOT be produced for the active rung.
 
-#### Scenario: Five levels, one basis each
+#### Scenario: Six levels, one basis each
 
 - **WHEN** a projecting long ladder is on R2
-- **THEN** five levels are projected, R1 and R3–R5 on the staged-plan basis and R2 alone on the current-position basis
+- **THEN** six levels are projected, R1 and R3–R6 on the staged-plan basis and R2 alone on the current-position basis
 
 ### Requirement: Estimate the net profit of every projected level
 
-For every level the system SHALL estimate the net profit in EUR after applying the tax rate once to the gross gain implied by the exit price; a loss SHALL NOT be reduced by the tax rate. For a non-active rung the gross gain SHALL be measured against that rung's cumulative invested amount on the share count its blended average was derived from; for the active rung, against the ladder's actual invested amount on the current shares. Because the gross rate is derived at full precision, a non-active rung's net figure SHALL equal its effective net rate applied to its cumulative amount — 15.00, 32.00, 48.00, 58.00, and 50.00 EUR for R1–R5 under the shipped schedule with no escalation.
+For every level the system SHALL estimate the net profit in EUR after applying the tax rate once to the gross gain implied by the exit price; a loss SHALL NOT be reduced by the tax rate. For a non-active rung the gross gain SHALL be measured against that rung's cumulative invested amount on the share count its blended average was derived from; for the active rung, against the ladder's actual invested amount on the current shares. Because the gross rate is derived at full precision, a non-active rung's net figure SHALL equal its effective net rate applied to its cumulative amount — 15.00, 32.00, 48.00, 58.00, 50.00, and 84.00 EUR for R1–R6 under the shipped schedule with no escalation.
 
 #### Scenario: Plan net figure equals rate times cumulative amount
 
@@ -198,7 +198,7 @@ The system SHALL raise a compliance flag when a ladder's total invested amount e
 
 #### Scenario: Over budget
 
-- **WHEN** a ladder's invested amount is 5200 EUR under the shipped 5000 EUR budget
+- **WHEN** a ladder's invested amount is 8600 EUR under the shipped 8400 EUR budget
 - **THEN** the over-budget flag is raised, naming the budget
 
 ### Requirement: Re-anchor unfunded rung triggers to the active rung's actual crossing leg
@@ -223,7 +223,7 @@ In addition to each rung's ideal configured trigger, the system SHALL compute a 
 #### Scenario: Funding the recommended rung at the current price clears the recommendation
 
 - **WHEN** under the shipped settings a ladder's base leg is 300 EUR at price 10, R2 was funded by a 500 EUR leg at 8.6 (−14 %), and the report is regenerated with the current price still 8.6
-- **THEN** the active rung is R2, the anchor drawdown is −14 %, the effective triggers are R2 −8 %, R3 −19 %, R4 −27 %, R5 −40 %, and no recommendation is raised
+- **THEN** the active rung is R2, the anchor drawdown is −14 %, the effective triggers are R2 −8 %, R3 −19 %, R4 −27 %, R5 −40 %, R6 −61 %, and no recommendation is raised
 
 #### Scenario: Next rung is recommended only a further spacing below the funding leg
 
@@ -318,13 +318,13 @@ A payload older than the configured staleness threshold (18 hours shipped) SHALL
 - **WHEN** a ticker's entry has `score` 5 and `marks` 3
 - **THEN** the exposed `marks` is 3
 
-### Requirement: Cap an instrument's current market value at 20 % of account equity
+### Requirement: Cap an instrument's current market value at 33 % of account equity
 
-The system SHALL flag any instrument whose current market value (sum of its open legs' `volume × current_price`) is at or above 20 % of account equity, as derived by `report-parser`. A next-rung recommendation that would push an instrument past the cap if funded SHALL still be raised, carrying an equity-cap-breach note naming the projected overshoot, rather than being suppressed. When account equity cannot be derived, the cap SHALL report as unenforceable for that report, stating the reason.
+The system SHALL flag any instrument whose current market value (sum of its open legs' `volume × current_price`) is at or above 33 % of account equity, as derived by `report-parser`. A next-rung recommendation that would push an instrument past the cap if funded SHALL still be raised, carrying an equity-cap-breach note naming the projected overshoot, rather than being suppressed. When account equity cannot be derived, the cap SHALL report as unenforceable for that report, stating the reason.
 
 #### Scenario: Breach is annotated, not suppressed
 
-- **WHEN** a next-rung recommendation would push an instrument's market value above the 20 % cap if funded
+- **WHEN** a next-rung recommendation would push an instrument's market value above the 33 % cap if funded
 - **THEN** the recommendation is still raised, carrying an equity-cap-breach note naming the EUR overshoot
 
 ### Requirement: Aggregate compliance flags per ladder
@@ -344,3 +344,60 @@ Open short legs SHALL be surfaced with their factual figures (volume, average op
 
 - **WHEN** an open leg's direction is short
 - **THEN** its factual figures are shown, and its rung/trigger/take-profit fields are marked unsupported rather than blank
+
+### Requirement: Classify a TP-reached ladder's exit status from the screener snapshot
+
+For every ladder whose active rung's level is **TP reached** (`reached === true`, per the existing reached/pending classification on the effective, escalated net take-profit), the system SHALL attach an exit status derived from the screener snapshot the page already fetches — no additional fetch — using the same ticker resolution and the same staleness threshold as the screener confirmation:
+
+- **stale** — the snapshot's `generated_utc` is older than the staleness threshold (18 hours shipped); takes precedence over every other outcome for a TP-reached ladder.
+- **unconfirmed**, with a reason — the ticker does not resolve (`absent`, or a rejected suffix candidate), the resolved entry is missing (`no-data`), its `status` is not `screened` (`not-screened`, `insufficient-history`), or its `macdExit` is not a boolean (`no-exit-data`, e.g. a snapshot built before the field existed).
+- **sell** — a fresh snapshot, a resolved screened entry, and `macdExit === true`: the **Sell signal**.
+- **holding** — a fresh snapshot, a resolved screened entry, and `macdExit === false`: **Holding for exit**.
+
+The exit status SHALL expose the snapshot's `generated_utc` and, when resolved, the matched screener key. A ladder that is not TP reached (pending, `reached` null, unsupported, or with no levels) SHALL carry no exit status (`null`), whatever its `macdExit`. The entry score (`score`, `marks`) SHALL NOT influence the exit status. Attaching the exit status SHALL NOT change the ladder's `reached`, `recommendation`, plan states, flags, `screener` or `recommendedBadge`.
+
+#### Scenario: TP reached with an exit event is a Sell signal
+
+- **WHEN** a ladder's active level has `reached: true` and a fresh snapshot resolves its ticker to a screened entry with `macdExit: true` and `score: 0`
+- **THEN** its exit status is `sell`, with the matched screener key and `generated_utc` exposed
+
+#### Scenario: TP reached without an exit event is Holding for exit
+
+- **WHEN** the same ladder's resolved entry carries `macdExit: false`
+- **THEN** its exit status is `holding`
+
+#### Scenario: Exit event without TP reached adds nothing
+
+- **WHEN** a ladder's active level has `reached: false` and its resolved entry carries `macdExit: true`
+- **THEN** its exit status is `null`, and its `screener`, `recommendation` and `recommendedBadge` equal what they were before this change
+
+#### Scenario: Failure — a stale snapshot never yields a Sell signal
+
+- **WHEN** a TP-reached ladder's resolved entry carries `macdExit: true` but the snapshot's `generated_utc` is 19 hours old
+- **THEN** its exit status is `stale`, not `sell`
+
+#### Scenario: Failure — unresolved or exit-less entries are unconfirmed
+
+- **WHEN** a TP-reached ladder's ticker is absent from the snapshot, or resolves to an entry with `status: "insufficient-history"`, or to a screened entry with no `macdExit` field
+- **THEN** its exit status is `unconfirmed` with reason `absent`, `insufficient-history` or `no-exit-data` respectively, and never `sell`
+
+### Requirement: Backtest the ladder with an optional MACD exit confirmation
+
+The backtest harness `tools/ladder_backtest.mjs` SHALL accept an optional seventh positional argument `exitMode`, after `startDate`: `tp` (the default when omitted) or `tp-macd`. Under `tp` it SHALL close a ladder exactly as it does today, on the first day the active rung is TP reached. Under `tp-macd` it SHALL close a ladder only on a day where the active rung is TP reached **and** the MACD exit event fires in the score computed from the bars up to and including that day (the same as-of scoring the entry gate uses); a TP-reached day without the event SHALL keep the ladder open, and rung adds, the forced close at end and every other rule SHALL be unchanged. An as-of score that is not screened SHALL count as no exit event.
+
+The JSON output SHALL carry `exitMode` naming the mode that ran. Apart from that one added field, a run with `exitMode` omitted SHALL produce the same JSON as the harness did before this change, for the same arguments and bars. An unrecognized `exitMode` value SHALL be refused with a usage message on stderr and a non-zero exit, rather than silently falling back.
+
+#### Scenario: Default run is unchanged and labelled
+
+- **WHEN** the harness runs on a fixture with `exitMode` omitted, and the pre-change harness runs on the same fixture with the golden argument tuple (ticker `SYNTH`, maxEntries `10`, signal `monday`, closeAtEnd `0`, startDate `2026-01-01`)
+- **THEN** the new output carries `exitMode: "tp"` and, with that field removed, equals the pre-change output
+
+#### Scenario: MACD exit mode closes only on a confirmed day
+
+- **WHEN** the harness runs the same fixture with `exitMode` `tp-macd`
+- **THEN** the output carries `exitMode: "tp-macd"`, and for every entry with status `success` its close date is a day on which the active rung was TP reached and `scoreInstrument()` on the bars up to that day reports `macdExit: true`
+
+#### Scenario: Failure — an unknown exit mode is refused
+
+- **WHEN** the harness is run with `exitMode` `macd-only`
+- **THEN** it exits non-zero, writes a usage message naming `tp` and `tp-macd` to stderr, and prints no JSON result

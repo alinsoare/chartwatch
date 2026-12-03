@@ -124,7 +124,9 @@ checkTrue(
     return parsed.version === SCAN_CACHE_VERSION;
   })(),
 );
-check("cache version is bumped", SCAN_CACHE_VERSION, 9);
+check("cache version is bumped", SCAN_CACHE_VERSION, 10);
+check("recomputed screened result carries status screened", scores["CACHE.US"].status, "screened");
+check("recomputed screened result carries boolean macdExit", typeof scores["CACHE.US"].macdExit, "boolean");
 
 store[SCAN_CACHE_KEY] = JSON.stringify({
   version: 8,
@@ -168,6 +170,52 @@ await runScan({ catalog, storage: v8Storage, getJSON: v8GetJSON });
 check("version 8 cache triggers recompute", v8GetJsonCalls, 1);
 checkTrue(
   "version 8 cache is rewritten at current version",
+  JSON.parse(store[SCAN_CACHE_KEY]).version === SCAN_CACHE_VERSION,
+);
+
+store[SCAN_CACHE_KEY] = JSON.stringify({
+  version: 9,
+  key: cacheKey,
+  scores: {
+    "CACHE.US": {
+      status: "screened",
+      score: 2,
+      marks: 2,
+      reasons: [{ rule: "Pre-exit model", points: 2, source: "legacy" }],
+      rangePct: 0.1,
+      positionPct: 0.2,
+      headroomPct: 0.3,
+    },
+  },
+});
+
+let v9GetJsonCalls = 0;
+const v9Scores = await runScan({
+  catalog,
+  storage: {
+    getItem(key) {
+      return store[key] ?? null;
+    },
+    setItem(key, value) {
+      store[key] = value;
+    },
+  },
+  getJSON: async () => {
+    v9GetJsonCalls += 1;
+    return {
+      symbols: {
+        "CACHE.US": {
+          d1: gateOpenD1,
+          h1: makeBars(400, 1_700_000_000, 3600, 100),
+        },
+      },
+    };
+  },
+});
+check("version 9 cache triggers recompute", v9GetJsonCalls, 1);
+check("version 9 recompute carries boolean macdExit", typeof v9Scores["CACHE.US"].macdExit, "boolean");
+checkTrue(
+  "version 9 cache is rewritten at current version",
   JSON.parse(store[SCAN_CACHE_KEY]).version === SCAN_CACHE_VERSION,
 );
 

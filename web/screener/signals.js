@@ -84,6 +84,41 @@ export function macdNegativeTrough(bars) {
   return { ok: false, insufficient: false };
 }
 
+export function isMacdPositivePeak(h2, h1, h0) {
+  return (
+    h2 < h1 &&
+    h1 > h0 &&
+    h2 > MACD_HISTOGRAM_ZERO &&
+    h1 > MACD_HISTOGRAM_ZERO &&
+    h0 > MACD_HISTOGRAM_ZERO
+  );
+}
+
+export function macdPositivePeakInHistogram(histogram, k) {
+  const positions = [
+    { h2: k - 2, h1: k - 1, h0: k },
+    { h2: k - 1, h1: k, h0: k + 1 },
+  ];
+
+  for (const { h2, h1, h0 } of positions) {
+    const v2 = histogram[h2];
+    const v1 = histogram[h1];
+    const v0 = histogram[h0];
+    if (v0 === undefined || v1 === undefined || v2 === undefined) continue;
+    if (Number.isNaN(v0) || Number.isNaN(v1) || Number.isNaN(v2)) continue;
+    if (isMacdPositivePeak(v2, v1, v0)) return true;
+  }
+  return false;
+}
+
+export function macdPositivePeak(bars) {
+  if (bars.length < MACD_MIN_BARS) return { ok: false, insufficient: true };
+
+  const { histogram } = macdArrays(bars);
+  const ok = macdPositivePeakInHistogram(histogram, lastCompletedIndex(bars));
+  return { ok, insufficient: false };
+}
+
 export function selectDistanceTarget(bars, pointSize, windowHigh, windowStart) {
   if (windowHigh == null || windowStart == null) {
     return { target: null, branch: null, insufficient: false };
