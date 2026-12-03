@@ -39,7 +39,12 @@ node tests/js/run_reports_settings.mjs  # XTB reports strategy constants (dev-ti
 node tests/js/run_reports_xlsx.mjs      # XTB report unzip/parse (dev-time only)
 node tests/js/run_reports_ladder.mjs    # ladder projection rules (dev-time only)
 node tests/js/run_reports_screener_check.mjs  # auto screener fetch dedupe (dev-time only)
+node tests/js/run_ladder_portfolio_backtest.mjs  # shared-cash ladder backtest (dev-time only)
 ```
+
+`tools/ladder_portfolio_backtest.mjs` replays ladders across a universe from
+`data/market.db` with one cash pool, comparing static rung amounts with
+%-of-basis sizing (see ADR 0001). Options are in its header comment.
 
 ## XTB report analysis (`web/reports/`)
 
