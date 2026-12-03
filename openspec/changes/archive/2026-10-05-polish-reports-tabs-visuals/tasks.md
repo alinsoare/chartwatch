@@ -29,6 +29,6 @@
 ## 6. Verification
 
 - [x] 6.1 Run `node tests/js/run_reports_ladder.mjs` and the other `tests/js/run_reports_*.mjs` scripts and verify they all pass, and run lints on the edited files with no new errors
-- [x] 6.2 Import `~/xtb-reports/reports/ACCOUNT/EUR_ACCOUNT_2006-01-01_2026-10-02.xlsx` in the browser and verify all four tabs, a hidden-category state, and a narrow viewport against the spec scenarios; confirm the chart page is visually unchanged
+- [x] 6.2 Import `~/xtb-reports/reports/<account>/EUR_<account>_2006-01-01_2026-10-02.xlsx` in the browser and verify all four tabs, a hidden-category state, and a narrow viewport against the spec scenarios; confirm the chart page is visually unchanged
 
 **Note (6.2):** Automated `cursor-ide-browser` navigation was unavailable in this session (no browser tab). `esc()` verified via Node; all `tests/js/run_reports_*.mjs` pass including real xlsx parse. Full import UI verification (four tabs, filter Show all, narrow viewport) requires a manual import in the browser.

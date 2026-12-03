@@ -21,3 +21,7 @@ dist/
 .DS_Store
 .orchestration/
 .orchestration/workspaces/
+
+# Broker statements are personal account data; only the .txt shortlists are tracked.
+data/broker-reports/*.xlsx
+data/broker-reports/*.zip

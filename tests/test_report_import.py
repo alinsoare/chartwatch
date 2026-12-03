@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 import sys
 import zipfile
 from pathlib import Path
@@ -11,6 +12,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
+SYNTHETIC_REPORT = REPO / "tests" / "fixtures" / "xtb-report" / "synthetic.xlsx"
 TOOLS = REPO / "tools"
 sys.path.insert(0, str(TOOLS))
 
@@ -344,40 +346,24 @@ class TestCollection:
         rows = [
             [("B", "Instrument/Position"), ("C", "Ticker"), ("D", "Category"), ("H", "Current price")],
             [("B", "AI & Power Infrastructure"), ("C", "A1P0.DE"), ("D", "ETF"), ("H", "7.847")],
-            [("B", "2613329144"), ("C", "A1P0.DE"), ("D", ""), ("H", "7.847")],
+            [("B", "1000000001"), ("C", "A1P0.DE"), ("D", ""), ("H", "7.847")],
         ]
         _write_workbook(tmp_path / "open.xlsx", ("Open Positions", rows))
         collected = collect_from_reports(tmp_path)
         assert collected.instruments["A1P0.DE"].name == "AI & Power Infrastructure"
 
     def test_missing_from_seed_catalog(self, seed_catalog, tmp_path):
-        import shutil
-
-        xlsx = REPO / "data" / "broker-reports" / "EUR_ACCOUNT_2025-12-31_2026-08-14.xlsx"
-        if xlsx.is_file():
-            shutil.copy(xlsx, tmp_path / xlsx.name)
+        shutil.copy(SYNTHETIC_REPORT, tmp_path / SYNTHETIC_REPORT.name)
         reports = tmp_path
         collected = collect_from_reports(reports)
         missing = missing_instruments(collected, load_catalog_symbols(seed_catalog))
         tickers = {inst.ticker for inst in missing}
-        assert len(collected.instruments) == 41
-        assert len(tickers) == 38
-        assert tickers == {
-            "2B76.DE", "2B79.DE", "2B7C.DE", "3USL.UK", "4MMR.DE", "A1P0.DE", "AAKI.DE",
-            "ASWC.DE", "BLC.FR", "BTCE.DE", "C8PX.DE", "CA.FR", "CBUK.DE", "CD91.DE",
-            "COPX.UK", "DFNC.DE", "DRON.DE", "ED3F.DE", "EEMU.FR", "ETLX.DE", "FTGA.DE",
-            "FVSJ.DE", "H4ZP.DE", "IBCJ.DE", "ICNT.DE", "IS0E.DE", "ISAE.NL", "JMLP.DE",
-            "LHTC.DE", "LI7U.DE", "NESTE.FI", "OOEA.DE", "S5SD.DE", "SPYN.DE", "SXR2.DE",
-            "V.US", "V9N.DE", "WTEH.DE",
-        }
+        assert len(collected.instruments) == 7
+        assert tickers == {"A1P0.DE", "BLC.FR", "COPX.UK", "V.US", "V9N.DE"}
         assert {"S0LR.DE", "XAD6.DE"}.isdisjoint(tickers)
 
     def test_a1p0_reported_once_with_display_name(self, seed_catalog, tmp_path):
-        import shutil
-
-        xlsx = REPO / "data" / "broker-reports" / "EUR_ACCOUNT_2025-12-31_2026-08-14.xlsx"
-        if xlsx.is_file():
-            shutil.copy(xlsx, tmp_path / xlsx.name)
+        shutil.copy(SYNTHETIC_REPORT, tmp_path / SYNTHETIC_REPORT.name)
         reports = tmp_path
         collected = collect_from_reports(reports)
         assert collected.instruments["A1P0.DE"].name == "AI & Power Infrastructure"
@@ -385,25 +371,17 @@ class TestCollection:
         report_missing(reports, seed_catalog, stream=buf)
         output = buf.getvalue()
         assert output.count("A1P0.DE") >= 1
-        assert "2613329144" not in output
+        assert "1000000001" not in output
 
     def test_catalog_hash_unchanged_after_report(self, seed_catalog, tmp_path):
-        import shutil
-
-        xlsx = REPO / "data" / "broker-reports" / "EUR_ACCOUNT_2025-12-31_2026-08-14.xlsx"
-        if xlsx.is_file():
-            shutil.copy(xlsx, tmp_path / xlsx.name)
+        shutil.copy(SYNTHETIC_REPORT, tmp_path / SYNTHETIC_REPORT.name)
         reports = tmp_path
         before = sha256(seed_catalog)
         report_missing(reports, seed_catalog)
         assert sha256(seed_catalog) == before
 
     def test_existing_only_in_catalog_not_in_missing(self, seed_catalog, tmp_path):
-        import shutil
-
-        xlsx = REPO / "data" / "broker-reports" / "EUR_ACCOUNT_2025-12-31_2026-08-14.xlsx"
-        if xlsx.is_file():
-            shutil.copy(xlsx, tmp_path / xlsx.name)
+        shutil.copy(SYNTHETIC_REPORT, tmp_path / SYNTHETIC_REPORT.name)
         reports = tmp_path
         collected = collect_from_reports(reports)
         missing = missing_instruments(collected, load_catalog_symbols(seed_catalog))

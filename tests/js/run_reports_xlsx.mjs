@@ -7,7 +7,7 @@ import {
   rmSync,
 } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { deflateRawSync } from "node:zlib";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -132,25 +132,25 @@ if (closed?.[0]?.B !== "TEST.DE") fail("synthetic sheet cell B");
 const serialDate = excelSerialToDate(46248);
 if (!serialDate || serialDate.getFullYear() < 2025) fail("excel serial date");
 
-const realPath = join(REPO, "data/broker-reports/EUR_ACCOUNT_2025-12-31_2026-08-14.xlsx");
-if (readFileSync(realPath)) {
-  const realBuf = readFileSync(realPath);
-  const realAb = realBuf.buffer.slice(realBuf.byteOffset, realBuf.byteOffset + realBuf.byteLength);
+const reportPath = join(REPO, "tests/fixtures/xtb-report/synthetic.xlsx");
+{
+  const reportBuf = readFileSync(reportPath);
+  const reportAb = reportBuf.buffer.slice(reportBuf.byteOffset, reportBuf.byteOffset + reportBuf.byteLength);
   const { parseReportFile } = await import("../../web/reports/parse.js");
-  const parsed = await parseReportFile(realAb);
-  if (!parsed.ok) fail(`real xlsx parse: ${parsed.error}`);
+  const parsed = await parseReportFile(reportAb);
+  if (!parsed.ok) fail(`fixture xlsx parse: ${parsed.error}`);
   else {
     if (parsed.metadata.reconciliation) {
-      fail(`real xlsx reconciliation diff ${parsed.metadata.reconciliation.diff}`);
+      fail(`fixture xlsx reconciliation diff ${parsed.metadata.reconciliation.diff}`);
     }
     if (parsed.metadata.equityUndeterminable) {
-      fail("real xlsx equity undeterminable");
+      fail("fixture xlsx equity undeterminable");
     }
     process.stdout.write(
-      `real xlsx: ${parsed.closedTrades.length} closed, equity ${parsed.metadata.equity?.toFixed(2)}, dates serial\n`,
+      `fixture xlsx: ${parsed.closedTrades.length} closed, equity ${parsed.metadata.equity?.toFixed(2)}, dates serial\n`,
     );
 
-    const entries = await unzipXlsx(realAb);
+    const entries = await unzipXlsx(reportAb);
     const sheetsBase = readWorkbookSheets(entries);
     const open = sheetsBase.get("Open Positions");
 
@@ -173,7 +173,7 @@ if (readFileSync(realPath)) {
     }
 
     const nestedZip = buildZipFixed([
-      [`folder/sub/report.xlsx`, realBuf],
+      [`folder/sub/report.xlsx`, reportBuf],
     ]);
     const nestedAb = nestedZip.buffer.slice(
       nestedZip.byteOffset,
@@ -191,7 +191,7 @@ if (readFileSync(realPath)) {
 
     const macZip = buildZipFixed([
       ["__MACOSX/._report.xlsx", Buffer.from("junk", "utf8")],
-      ["reports/EUR_real.xlsx", realBuf],
+      ["reports/EUR_report.xlsx", reportBuf],
       ["readme.txt", Buffer.from("notes", "utf8")],
     ]);
     const macAb = macZip.buffer.slice(macZip.byteOffset, macZip.byteOffset + macZip.byteLength);
@@ -219,8 +219,8 @@ if (readFileSync(realPath)) {
     }
 
     const twoZip = buildZipFixed([
-      ["a/report_a.xlsx", realBuf],
-      ["b/report_b.xlsx", realBuf],
+      ["a/report_a.xlsx", reportBuf],
+      ["b/report_b.xlsx", reportBuf],
     ]);
     const twoAb = twoZip.buffer.slice(twoZip.byteOffset, twoZip.byteOffset + twoZip.byteLength);
     const twoResult = await parseReportFile(twoAb);
@@ -245,11 +245,9 @@ if (miniFromZip.ok !== bareMini.ok || miniFromZip.error !== bareMini.error) {
   );
 }
 
-const sampleXlsx = join(
-  homedir(),
-  "xtb-reports/reports/ACCOUNT/EUR_ACCOUNT_2006-01-01_2026-10-02.xlsx",
-);
-if (existsSync(sampleXlsx)) {
+// Optional parity check against a local, never-committed broker export.
+const sampleXlsx = process.env.XTB_SAMPLE_REPORT;
+if (sampleXlsx && existsSync(sampleXlsx)) {
   const tmpDir = mkdtempSync(join(tmpdir(), "cw-zip-import-"));
   const zipPath = join(tmpDir, "sample.zip");
   try {

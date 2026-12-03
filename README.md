@@ -292,10 +292,13 @@ git cat-file blob FETCH_HEAD:market.db.zst | zstd -d -f -o data/market.db
 
 ## Adding a symbol
 
-Broker account statements live in `data/broker-reports/` (one or more
+Broker account statements go in `data/broker-reports/` (one or more
 `*.xlsx` files, plus optional plain-text shortlists such as `ETFs.txt` and
-`STCs.txt`). To see which instruments they name that the catalog does not
-yet cover, run:
+`STCs.txt`). Statements are personal account data, so `*.xlsx` and `*.zip`
+there are gitignored and stay local; only the shortlists are committed. Tests
+use the fictional `tests/fixtures/xtb-report/synthetic.xlsx`
+(`uv run python tools/generate_xtb_report_fixture.py` rewrites it). To see
+which instruments the statements name that the catalog does not yet cover, run:
 
 ```bash
 uv run python tools/import_broker_report_symbols.py
