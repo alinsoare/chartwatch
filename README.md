@@ -8,8 +8,8 @@ planned and tracked with [OpenSpec](https://openspec.dev/) (see `openspec/`).
 **The data is always offline.** Nothing is fetched because you opened a chart.
 A sync happens only when you ask for one — a button in the dev UI, the sync
 CLI, a manually dispatched release workflow, or the release workflow's
-twice-daily schedule at
-03:00 and 15:00 UTC
+weekday schedule at
+03:00 and 15:00 UTC, Monday to Friday
 (which keeps the published site fresh without anyone touching GitHub). If the
 data looks stale, the answer is a sync, never an implicit fetch.
 
@@ -207,7 +207,7 @@ with the source indicator running on a live chart.
 ## Releasing to GitHub Pages
 
 `main` is development. A release is a GitHub Actions workflow — dispatched
-manually or fired twice a day at **03:00 and 15:00 UTC** — that restores the previous
+manually or fired every weekday (Monday to Friday) at **03:00 and 15:00 UTC** — that restores the previous
 `market.db` snapshot from the `data` branch, runs an incremental sync, commits
 the snapshot back, exports the static site, and deploys it to Pages. Each run
 does this unconditionally, even when no code changed, so the published snapshot

@@ -29,7 +29,7 @@ context: |
   fetches `data/screener-scores.json` and `data/catalog.json` on every page load
   and after every import, including when no report is cached yet — this is the
   automatic screener check, not chart market-data sync. The release workflow's
-  twice-daily CI schedule (03:00 and 15:00 UTC) is a separate exception that
+  weekday CI schedule (03:00 and 15:00 UTC, Monday to Friday) is a separate exception that
   keeps the published snapshot fresh without anyone touching GitHub. If chart
   data seems to need fresher values, the answer is a control the user operates,
   not an implicit fetch.

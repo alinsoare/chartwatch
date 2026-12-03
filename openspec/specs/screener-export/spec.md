@@ -82,7 +82,7 @@ A consumer SHALL be able to ignore any field in the artifact it does not recogni
 
 ### Requirement: The artifact regenerates on every export regardless of score change
 
-The artifact SHALL be rebuilt and rewritten on every export run — including the twice-daily scheduled release — even when no instrument's computed score differs from the previous export, so its `generated_utc` always reflects the export that produced it rather than the export that last changed a score.
+The artifact SHALL be rebuilt and rewritten on every export run — including the weekday scheduled release — even when no instrument's computed score differs from the previous export, so its `generated_utc` always reflects the export that produced it rather than the export that last changed a score.
 
 #### Scenario: An export with no score changes still rewrites the artifact
 

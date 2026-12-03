@@ -10,7 +10,7 @@ Covers the orchestration of a sync run: it happens only on explicit user action,
 
 In the application — the dev UI and the published site — a sync SHALL start only because the user pressed a sync control. The system SHALL NOT schedule syncs outside that opt-in, run them at startup, run them on any client-side timer, or fetch market data as a side effect of loading or viewing a chart.
 
-In CI, the release workflow's triggers SHALL be the authorized substitute for that user action: a manual dispatch, or the workflow's twice-daily schedule, which the maintainer has authorized standing in advance so the published snapshot stays at most about half a day old. That schedule SHALL be the only automatic sync trigger anywhere in the system; it SHALL NOT be taken as license for client-side scheduling, background refresh, or any implicit fetch in the app.
+In CI, the release workflow's triggers SHALL be the authorized substitute for that user action: a manual dispatch, or the workflow's schedule (twice each weekday, Monday to Friday), which the maintainer has authorized standing in advance so the published snapshot stays at most about half a day old on weekdays. That schedule SHALL be the only automatic sync trigger anywhere in the system; it SHALL NOT be taken as license for client-side scheduling, background refresh, or any implicit fetch in the app.
 
 #### Scenario: Viewing a chart is offline
 

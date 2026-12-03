@@ -1,9 +1,9 @@
 # Release to GitHub Pages.
 #
-# Two authorized triggers: workflow_dispatch (manual) and schedule (twice daily).
-# No push trigger — nothing else fetches data.
+# Two authorized triggers: workflow_dispatch (manual) and schedule (twice each
+# weekday). No push trigger — nothing else fetches data.
 #
-# Scheduled runs fire twice per day at 03:00 and 15:00 UTC (GitHub Actions cron
+# Scheduled runs fire Monday to Friday at 03:00 and 15:00 UTC (GitHub Actions cron
 # has no timezone field). They are unconditional: always restore, incremental sync,
 # persist snapshot, export, and redeploy, even when no code changed. Full
 # refresh stays manual-only — inputs.full is unset on schedule, so sync never
@@ -27,7 +27,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: "0 3,15 * * *"
+    - cron: "0 3,15 * * 1-5"
 
 permissions:
   contents: write # push the data-branch snapshot
