@@ -19,6 +19,7 @@ const RECOMMENDED_BADGE = {
   1: "RECOMMENDED",
   2: "RECOMMENDED+",
   3: "RECOMMENDED++",
+  4: "RECOMMENDED+++",
 };
 
 const FLAG_CHIP_WARN = new Set([
@@ -375,7 +376,7 @@ function renderTpCardHtml(lvl, lad) {
   return `<div class="tp-card tp-${state}"><span class="tp-line">${line}</span>${activeBadge}</div>`;
 }
 
-function renderRecommendationCallout(lad) {
+export function renderRecommendationCallout(lad) {
   if (!lad.recommendation) return "";
   const rec = lad.recommendation;
   const screener = lad.screener;

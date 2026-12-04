@@ -333,6 +333,23 @@ if (typeof render.renderExitCallout !== "function") {
   } else ok("sell tooltip is escaped");
 }
 
+if (typeof render.renderRecommendationCallout !== "function") {
+  fail("renderRecommendationCallout is not exported as a function");
+} else {
+  const { renderRecommendationCallout } = render;
+  const expected = { 1: "RECOMMENDED<", 2: "RECOMMENDED+<", 3: "RECOMMENDED++<", 4: "RECOMMENDED+++<" };
+  for (const [marks, label] of Object.entries(expected)) {
+    const html = renderRecommendationCallout({
+      ticker: "X",
+      recommendation: { tier: 2, shortfallEur: 500 },
+      screener: { status: "confirmed", score: 6, marks: Number(marks) },
+      recommendedBadge: Number(marks),
+    });
+    if (html.includes(label)) ok(`marks ${marks} -> ${label.slice(0, -1)}`);
+    else fail(`marks ${marks} badge: ${html}`);
+  }
+}
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);
