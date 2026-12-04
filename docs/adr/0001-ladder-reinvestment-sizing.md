@@ -1361,6 +1361,177 @@ the ladders under water. It is already included in end equity.
   Materials, Tokyo Electron, Advantest, ASML). Without the cap more of them are open at once, which almost
   triples the open losses.
 
+### Bollinger Band entry instead of score ≥ 2
+
+R1 enters on a Bollinger Band rule instead of the screener score. R2/R3, TP, escalation and the
+cap are unchanged: half 5/3/2, max 20, €40k, 50 seeds. The bands are an N-day SMA ± 2 standard
+deviations of the same N closes. The slope is the SMA against its value 7 bars earlier, read strictly
+(flat means no signal). A crossover is a close at or below the line on the previous bar and above it on
+this one. R1 is bought at that close, and the score is not used.
+- reversal: SMA falling, close crosses above the SMA.
+- breakout: SMA rising, close crosses above the upper band.
+- pullback: SMA rising, close crosses above the SMA.
+- rev+brk and rev+pull combine two legs.
+
+The win bar was set before the runs. A variant replaces `score ≥ 2` only if it beats the baseline's 3y
+mean in at least 4 of 5 universes, wins at least 120 of 200 paired 3y runs on both the watchlist and the
+catalog, and has a worst drawdown no more than 3 points above the baseline's in any universe.
+
+3y mean yearly return, MA50 → MA20:
+
+| Variant | Watchlist | Catalog | ETF141 | Large caps | EU turnover |
+|---|---|---|---|---|---|
+| `score ≥ 2` | 25.1 | 15.3 | 11.4 | 27.5 | 4.7 |
+| reversal | 16.1 → 19.0 | 14.6 → 14.7 | 5.3 → 6.6 | 25.1 → 27.5 | 2.3 → 8.2 |
+| breakout | 18.4 → 18.7 | 17.1 → 18.5 | 9.1 → 8.8 | 24.4 → 24.6 | 7.8 → 4.0 |
+| pullback | 14.2 → 17.2 | 15.9 → 17.3 | 6.5 → 7.9 | 24.7 → 25.0 | 3.4 → 10.0 |
+| rev+brk | 19.4 → 19.2 | 16.5 → 16.2 | 8.5 → 8.3 | 24.7 → 25.3 | 7.5 → 6.9 |
+| rev+pull | 16.3 → 17.8 | 19.2 → 16.5 | 5.4 → 7.2 | 25.6 → 25.8 | 6.9 → 8.1 |
+
+Paired 3y wins against `score ≥ 2` at MA20, out of 200 (MA50 in brackets):
+
+| Variant | Watchlist | Catalog | ETF141 | Large caps | EU turnover |
+|---|---|---|---|---|---|
+| reversal | 0 (0) | 92 (110) | 0 (0) | 100 (36) | 149 (66) |
+| breakout | 0 (0) | 144 (124) | 9 (7) | 31 (23) | 96 (141) |
+| pullback | 0 (0) | 125 (112) | 0 (0) | 35 (21) | 158 (75) |
+| rev+brk | 0 (0) | 113 (117) | 3 (1) | 40 (28) | 120 (133) |
+| rev+pull | 0 (0) | 111 (150) | 0 (0) | 59 (55) | 142 (125) |
+
+- No variant passes at either length. All fail the 3y-mean and paired-win criteria, and all pass the
+  drawdown criterion (at most 2.6 points worse).
+- The Bollinger rules fire much less often: 3–5 signals per instrument a year per leg at MA50, 6–9 at
+  MA20, and up to 15 for a combination. The score fires 22–51. Fewer entries leave cash idle, and on the
+  watchlist and ETF141, where frequent score entries compound in smooth uptrends, that costs 3–11 points.
+  Every variant loses all 200 watchlist runs.
+- MA20 helps reversal and pullback the most, but does not close the gap. The Bollinger rules win where
+  signals are plentiful or the universe is weak: breakout on the catalog (18.5%, 144/200), pullback and
+  reversal on EU turnover (10.0% and 8.2%, with fewer stuck ladders), and reversal on large caps (level
+  over 3y, 44.0% against 41.3% in the last year).
+- On Dell (12DA.DE) alone, rev+brk earns €2,158 at MA50, €2,285 at MA35 and €3,914 at MA20, against
+  €3,546 for `score ≥ 2`. The MA20 lead rests on one earnings-gap fill (2026-05-28, +26% open, €562), and
+  the universes do not confirm it.
+
+#### 4h bars, Dell, last year
+
+The same rev+brk rule at MA20, run on 4h bars of 12DA.DE from 2025-12-03 to 2026-12-03. The bars are built
+from Yahoo 1h data, which only goes back 730 days, as two Xetra sessions a day: 09:00–13:00 and
+13:00–17:30 Berlin time. The shared-cash harness keys bars by calendar day, so this run uses a
+single-instrument simulator with the same rules and `computeLadders`. On D1 it reproduces the harness
+exactly (13 closes, €1,614). Escalation still counts calendar days.
+
+| Setup | Signals | Closed (R1/R2/R3) | Realized | Max DD |
+|---|---|---|---|---|
+| 4h, BB MA20 rev+brk | 32 | 13 (12/0/1) | €1,174 | 4.3% |
+| D1, BB MA20 rev+brk | 18 | 13 (13/0/0) | €1,614 | 0.7% |
+| D1, `score ≥ 2` | – | 14 (13/0/1) | €1,362 | 3.5% |
+
+- 4h doubles the signals but not the trades, because most signals arrive while a ladder is open. MA20 on
+  4h bars covers about 10 trading days, so it reacts to intraday swings.
+- The whole gap is one trade. D1 was in the 2026-05-28 ladder before the +26% earnings gap (€532), while
+  4h re-entered only after it. Without that fill, D1 earns €1,082.
+- 4h averaged into the November fall to R3 (€172), which accounts for its larger drawdown.
+- On one stock and one year, 4h adds noise without edge. It was not run on the universes.
+
+### Bull → bear candle entry
+
+R1 is bought at the close of a bearish D1 bar (close < open) that follows a bullish one (close > open). If
+either bar is a doji, there is no signal. A doji is a bar whose body is at most 10% of its high–low range.
+The screener score is not used. Everything else is as in the Bollinger section: half 5/3/2, max 20,
+escalation 1%, €40k, 50 seeds, and the same win bar.
+
+On Dell (12DA.DE) alone it was the best entry tested. Over 3 years it closed 35 ladders for €4,957, with
+one R3 ladder open at −€198 and a 6.5% drawdown. That compares with €3,546 for `score ≥ 2` and €3,914 for
+BB MA20 rev+brk. In the last year it made €1,994, against €1,362 and €1,614.
+
+| Universe | `score ≥ 2`: 3y mean · 1y · worst DD | Bull → bear: 3y mean · 1y · worst DD | Hold | Closed | Wins vs score (3y · 1y) |
+|---|---|---|---|---|---|
+| Watchlist | 25.1 · 26.1 · 20.2 | 18.3 · 17.7 · 20.3 | 35d → 50d | 270 → 196 | 0/200 · 0/50 |
+| Catalog | 15.3 · 15.2 · 28.2 | 16.1 · 11.0 · 29.1 | 32d → 42.5d | 207 → 181 | 113/200 · 16/50 |
+| ETF141 | 11.4 · 13.0 · 16.4 | 6.4 · 10.4 · 11.7 | 65d → 71d | 117 → 57 | 0/200 · 1/50 |
+| Large caps | 27.5 · 41.3 · 20.4 | 25.0 · 36.1 · 20.4 | 21d → 24.5d | 292 → 268.5 | 48/200 · 15/50 |
+| EU turnover | 4.7 · −6.1 · 34.8 | 5.4 · −1.2 · 38.4 | 24d → 24d | 110 → 111 | 103/200 · 35/50 |
+
+- It fails all three criteria. It beats the baseline's 3y mean in 2 of 5 universes (catalog +0.8, EU
+  turnover +0.7). It wins 0/200 on the watchlist and 113/200 on the catalog. Its worst DD on EU turnover is
+  3.6 points above the baseline.
+- The pattern fires about 52 times per instrument a year, so it does not pick dips. With 20 slots, whoever
+  had a red day gets funded. The score needs a MACD trough, an FVG or an OB, and room to its target, so its
+  R1s sit lower and reach TP sooner. The candle entry's ladders hold longer and fewer close, which roughly
+  halves the ETF141 return.
+- Dell did not test the entry's selectivity. A single instrument never competes for slots, and in a strong
+  uptrend any red day is a good buy.
+- Single-instrument wins do not predict universe results here. Every entry that beat `score ≥ 2` on Dell
+  (BB MA20, bull → bear) lost on the watchlist.
+
+#### Five blue chips, one at a time
+
+Apple, Johnson & Johnson, Coca-Cola, Procter & Gamble and Visa were each run alone on their US listings,
+with half 5/3/2, escalation 1% and €40k. The table shows realized net profit, with the ladders closed in
+brackets.
+
+| Window | Stock (price change) | `score ≥ 2` | BB MA50 rev+brk | BB MA20 rev+brk | Bull → bear |
+|---|---|---|---|---|---|
+| 3y | AAPL (+81%) | €1,373 (14) | €950 (8) | €1,317 (13) | €1,367 (13) |
+| | JNJ (+67%) | €761 (6) | €611 (4) | €692 (5) | €871 (7) |
+| | KO (+62%) | €530 (3) | €643 (4) | €743 (8) | €876 (7) |
+| | PG (+15%) | €405 (5) | €325 (4) | €240 (3) | €240 (3) |
+| | V (+68%) | €644 (5) | €692 (6) | €741 (6) | €545 (6), +€307 open |
+| | Total | €3,713 | €3,221 | €3,733 | €3,899 |
+| 1y | AAPL (+22%) | €340 | €321 | €402 | €420 |
+| | JNJ (+29%) | €406 | €240 | €321 | €482 |
+| | KO (+34%) | €493 | €321 | €403 | €441 |
+| | PG (+19%) | €305 | €80 | €356 | €160 |
+| | V (+31%) | €423 | €305 | €321 | €401 |
+| | Total | €1,967 | €1,267 | €1,803 | €1,904 |
+
+- Only Apple reaches R2, once per entry, and nothing reaches R3. Every entry collects €80 R1 closes, so the
+  total depends on how often it fires and how soon it re-enters after a sale.
+- The 3y totals fall within about 20% of each other, and the best entry changes from stock to stock.
+  BB MA50 is lowest in both windows because it fires least.
+- Drawdowns are 0.2–2.1%. One €1.6k ladder cannot move a €40k account, so these runs say nothing about risk
+  or about competition for slots, which is what decides the universe results.
+
+### TP escalation halved: 0.5% per 30 days
+
+The escalation step is cut from 1% to 0.5% of net TP per started 30-day period (`escalationStepPct: 0.5`).
+A 5% R1 target now starts rising after 300 days instead of 150. Both runs use half 5/3/2 at max 20, €40k
+and 50 seeds, with two entries:
+- `score ≥ 2`
+- BB rev+brk at MA50, from the section above.
+
+The trigger was a stuck ladder. On SXR8.DE alone, a BB breakout bought 2024-11-22 at 606.76 peaked near 624
+against a 640.47 limit, fell to 465.00 (0.3% above the R2 trigger) and recovered. By then 1% a month had
+lifted its limit to 775.30, or 25% net after 739 days, against a high of 755.30. It was still open at the
+end, +22% unrealized. At 0.5% it sells on 2026-05-06 at 667.44 for €145.
+
+| Universe | Entry | 3y mean, 1% → 0.5% | 1y | Worst DD | Closed | 0.5% wins (3y · 1y) |
+|---|---|---|---|---|---|---|
+| Watchlist | score ≥ 2 | 25.1 → 24.2 | 26.1 → 25.8 | 20.2 → 20.1 | 270 → 294 | 56/200 · 21/50 |
+| | BB rev+brk | 19.4 → 19.1 | 22.1 → 21.7 | 20.5 → 20.8 | 209 → 240 | 87/200 · 17/50 |
+| Catalog | score ≥ 2 | 15.3 → 17.8 | 15.2 → 15.8 | 28.2 → 27.0 | 207 → 246 | 134/200 · 25/50 |
+| | BB rev+brk | 16.5 → 14.9 | 17.5 → 16.6 | 27.1 → 27.7 | 195 → 222 | 62/200 · 15/50 |
+| ETF141 | score ≥ 2 | 11.4 → 11.4 | 13.0 → 13.0 | 16.4 → 18.3 | 117 → 149 | 101/200 · 27/50 |
+| | BB rev+brk | 8.5 → 8.4 | 10.9 → 10.7 | 11.2 → 12.9 | 83 → 105 | 99/200 · 25/50 |
+| Large caps | score ≥ 2 | 27.5 → 26.9 | 41.3 → 38.8 | 20.4 → 21.6 | 292 → 337 | 85/200 · 21/50 |
+| | BB rev+brk | 24.7 → 24.5 | 30.8 → 30.3 | 19.6 → 17.6 | 269 → 314 | 99/200 · 23/50 |
+| EU turnover | score ≥ 2 | 4.7 → 2.3 | −6.1 → −7.0 | 34.8 → 37.7 | 110 → 126 | 52/200 · 23/50 |
+| | BB rev+brk | 7.5 → 6.9 | 3.9 → 1.2 | 30.7 → 40.0 | 123 → 151 | 82/200 · 15/50 |
+
+- A smaller step closes 10–20% more ladders for less each, so returns barely move. The watchlist loses
+  0.9 points, the large caps 0.6, and ETF141 is unchanged.
+- The only clear gain is the catalog with `score ≥ 2`: +2.5 points, winning 134 of 200 paired runs. It is
+  the widest universe, so the cash from earlier exits funds signals that were waiting for a slot. With BB
+  rev+brk the catalog loses 1.6 points.
+- On weak universes, earlier exits put the cash back in before further falls. Worst drawdown rises on EU
+  turnover (+2.9 and +9.3 points) and on ETF141 (+1.7 to +1.9).
+- On SXR8 alone, `score ≥ 2` earns less at 0.5% (€411 against €498): a ladder that sold for €337 sells
+  sooner for €80, and the extra trades do not make up for it.
+- The 20 slots stay full at the end in both settings, so the change does not free capacity.
+- Keep 1% for the watchlist and large caps. A smaller step pays only on a broad universe where signals
+  outnumber free slots. An upper bound on the escalated TP is the other fix for stuck ladders. It is
+  untested.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
