@@ -1184,6 +1184,183 @@ Half 5/3/2 at max 20 against the favorite and against half 5/3/2 with no limit, 
   does 4 points better there.
 - Against the favorite, half 5/3/2 at max 20 wins most last-year runs, but almost never a 3-year run.
 
+### Frankfurt ETF lists
+
+Two universes taken from the Deutsche Börse ETF list (live.deutsche-boerse.com, 2026-12-04), outside the
+catalog. Xetra D1 bars (`SYM.DE`) were fetched from Yahoo with `fetch_bars` into a separate database. Same
+setup as above: €40k, end 2026-12-03, the four 3-year start dates, 1y from 2025-12-03, and 50 seeds for
+the capped runs.
+
+- **Top 100 by 3-month performance.** This list is mostly defensive sectors: cybersecurity, consumer
+  staples, health care, utilities and India. It includes three inverse ETFs (DBPK, DXS3, VOON), and some
+  funds have very short histories (IBOT has 9 bars, BGX 21).
+- **Top 50 by 1-year performance, one share class per fund.** Acc/Dist and 1C/1D twins were dropped.
+  Funds from different issuers on the same index were kept, so this list holds three Korea, three Taiwan
+  and several energy ETFs.
+
+| Universe | Variant | 3y yearly return (4 starts) | Mean | p10–p90 | 1y | Worst DD | Hold | Closed |
+|---|---|---|---|---|---|---|---|---|
+| Top 100 by 3m | Favorite 8/5/3 | 6.4 / 6.4 / 3.7 / 4.1 | 5.1 | – | 21.8 | 14.0 | 127d | 24 |
+| | Half 5/3/2, no limit | 7.7 / 7.7 / 11.6 / 8.0 | 8.8 | – | 19.3 | 11.4 | 59d | 77 |
+| | Half 5/3/2, max 20 | 9.2 / 9.3 / 9.3 / 9.5 | 9.3 | 7.5–10.4 | 18.8 | 11.7 | 61d | 75 |
+| Top 50 by 1y | Favorite 8/5/3 | 22.6 / 21.4 / 22.6 / 17.9 | 21.1 | – | 34.5 | 24.3 | 84d | 93 |
+| | Half 5/3/2, no limit | 21.1 / 21.1 / 21.5 / 20.9 | 21.2 | – | 31.0 | 23.0 | 35d | 248 |
+| | Half 5/3/2, max 20 | 20.4 / 20.9 / 21.0 / 20.1 | 20.6 | 19.6–21.5 | 31.5 | 21.2 | 36d | 232 |
+
+| Universe | Beats favorite (3y · 1y) | Beats no limit (3y · 1y) |
+|---|---|---|
+| Top 100 by 3m | 200/200 · 0/50 | 124/200 · 10/50 |
+| Top 50 by 1y | 58/200 · 0/50 | 38/200 · 29/50 |
+
+- On the 3-month list, equity stays flat from March 2024 to September 2026 and gains about 15% in the
+  last quarter, which is the rally that put these funds on the list. The account is fully deployed (98.5%
+  at peak), with thousands of entries blocked. Defensive, low-volatility ETFs rarely reach the −23.6%
+  trigger, so nearly every ladder closes at R1, and they also take long to reach TP. The two inverse
+  S&P 500 ETFs were the worst instruments.
+- On the 1-year list, the strategy earns about the same as the watchlist and no ladder ends below −30%.
+  The cap binds there: it costs about half a point a year and lowers the worst drawdown by about 2
+  points. Most of the profit comes from the Korea and cybersecurity ETFs.
+- Both lists were picked by their recent return, so the 1y figures are inflated by the selection. The
+  3y figures are less affected, but still not out of sample.
+- Ranking ETFs by trailing return does not make a good universe on its own. The 3-month list, which is
+  dominated by low-volatility sectors, earns a third of the 1-year list's return.
+
+### TP escalation off, top 50 by 1y
+
+The escalation sets a minimum net TP of 1% for each started 30-day period, counted from R1. The ladder
+sells at the higher of that minimum and the configured TP, so the target only ever rises. Here the
+minimum is set to 0 (`escalationStepPct: 0`), on the same universe, seeds and dates as above.
+
+| Variant | 3y mean, on → off | 3y starts, off | 1y | Worst DD | Hold | Closed |
+|---|---|---|---|---|---|---|
+| Half 5/3/2, max 20 | 20.6 → 17.4 | 17.5 / 17.5 / 17.9 / 16.9 (p10–p90 16.6–18.4) | 31.5 → 31.0 | 21.2 → 21.0 | 36d → 35d | 232 → 251 |
+| Half 5/3/2, no limit | 21.2 → 18.2 | 18.3 / 18.4 / 18.7 / 17.5 | 31.0 → 30.5 | 23.0 → 23.0 | 35d → 35d | 248 → 278 |
+| Favorite 8/5/3 | 21.1 → 19.9 | 20.9 / 19.7 / 21.3 / 17.8 | 34.5 → 34.5 | 24.3 → 22.5 | 84d → 84d | 93 → 101 |
+
+- Turning escalation off costs half 5/3/2 about 3 points a year and the favorite about 1. Without it,
+  half 5/3/2 at max 20 beats the favorite in 1 of 200 3-year runs, against 58 with it.
+- Low TPs lose the most. Escalation raises R3's 2% from day 61 and R2's 3% from day 91, but R1's 5% only
+  from day 151 (8% from day 211). On a list picked for momentum, the ladders that last that long usually
+  keep rising, so the raised target sells them higher.
+- It does not shorten the hold or reduce stuck ladders. It closes more ladders for less each.
+- Keep the escalation.
+
+### Large accumulating ETFs: 141 by fund size
+
+This is a Deutsche Börse ETF search: traded in EUR, listed by 2021-12-31, assets under management of €2bn
+or more, accumulating, 141 funds. Unlike the two lists above, it is not ranked by past return. It holds
+about 21 bond and money-market ETFs, and many equity funds that track the same index (about a dozen each
+for the S&P 500 and for MSCI World/ACWI). Same setup as above, with escalation on. Yahoo has short
+histories for VUAA, LYP6, LBNK, AMEI and XZE5. Splits were back-adjusted for P500 and LYBK.
+
+| Universe | Variant | 3y yearly return (4 starts) | Mean | p10–p90 | 1y | Worst DD | Hold | Closed |
+|---|---|---|---|---|---|---|---|---|
+| All 141 | Favorite 8/5/3 | 15.7 / 16.8 / 17.1 / 15.1 | 16.2 | – | 10.7 | 19.0 | 92d | 62 |
+| | Half 5/3/2, no limit | 15.0 / 14.9 / 14.9 / 14.2 | 14.7 | – | 16.3 | 18.0 | 65d | 166 |
+| | Half 5/3/2, max 20 | 11.5 / 11.4 / 11.6 / 11.3 | 11.4 | 10.5–12.2 | 13.0 | 16.4 | 65d | 117 |
+| 120 without bonds | Favorite 8/5/3 | 18.4 / 19.3 / 19.1 / 17.2 | 18.5 | – | 13.8 | 22.3 | 93d | 73 |
+| | Half 5/3/2, no limit | 17.8 / 17.7 / 18.3 / 16.7 | 17.6 | – | 18.7 | 20.8 | 68d | 204 |
+| | Half 5/3/2, max 20 | 15.2 / 15.1 / 15.3 / 14.3 | 15.0 | 14.2–15.6 | 16.2 | 19.5 | 63d | 163 |
+
+Half 5/3/2 at max 20 against the favorite and against no limit, on the same seeds:
+
+| Universe | Beats favorite (3y · 1y) | Beats no limit (3y · 1y) |
+|---|---|---|
+| All 141 | 0/200 · 50/50 | 0/200 · 0/50 |
+| 120 without bonds | 0/200 · 50/50 | 0/200 · 0/50 |
+
+- The cap loses every run on both universes, costing 3.3 points a year with bonds and 2.6 without.
+- Bond and money-market ETFs rarely fall to R2 and are slow to reach even a 5% TP, so they hold slots for
+  months. In one run (2023-12-01, seed 1) they were 7 of the 20 ladders still open at the end. Dropping
+  them adds about 3.6 points a year to the capped strategy.
+- Without bonds the cap still binds, because funds on the same index signal on the same days and compete
+  for the same slots.
+- Half 5/3/2 wins every last-year run against the favorite, as on the watchlist, and has a lower worst
+  drawdown. It loses every 3-year run.
+- No ladder ends below −30% in any variant.
+
+### Top 100 European stocks by Xetra turnover
+
+This is the first page of a Deutsche Börse equity search: region Europe, sorted by turnover. It is
+mostly DAX and MDAX names plus large foreign stocks (ASML, Airbus, Stellantis, Novo Nordisk, BP and
+others). Same setup as above, with escalation on. Yahoo has short histories for ZEG, YDX, TKMS, 1INN and
+R3NK.
+
+| Variant | 3y yearly return (4 starts) | Mean | p10–p90 | 1y | Worst DD | Hold | Stuck per run | Worst ladder (% of account) |
+|---|---|---|---|---|---|---|---|---|
+| Favorite 8/5/3 | −0.9 / −3.8 / 1.9 / 2.1 | −0.2 | – | −5.6 | 34.4 | 50d | 2.3 | 62.8 |
+| Half 5/3/2, no limit | 2.6 / 2.0 / 2.0 / −4.3 | 0.6 | – | 8.0 | 30.6 | 25d | 4.3 | 31.9 |
+| Half 5/3/2, max 20 | 7.1 / 6.3 / 5.0 / 0.5 | 4.7 | −1.5–10.3 | −6.1 | 34.8 | 24d | 3.3 | 33.3 |
+
+Half 5/3/2 at max 20 beats the favorite in 158 of 200 3-year runs and 23 of 50 last-year runs. It beats no
+limit in 169 of 200 3-year runs and 3 of 50 last-year runs.
+
+- The strategy does not work on single stocks. Most ladders close fast, but with no stop-loss a stock that
+  keeps falling takes all three rungs and never recovers. In one run (2023-12-01, seed 1) Stellantis
+  (8TI.DE, about €27 to €3.2 in the window) lost €6.9k on its own, at −73%. Volkswagen (both share
+  classes), Mercedes and Hamborner each lost €1.4–2k.
+- 2–4 ladders per run end below −30%, against none on the ETF lists. A fully escalated favorite ladder
+  reached 63% of the shrunken account.
+- The cap helps on stocks, unlike on ETFs, because it limits how many falling names are averaged into at
+  once. It costs the recovery year: −6.1% against +8.0% with no limit.
+- The edge depends on instruments that recover from drawdowns. Broad ETFs do, and single stocks often
+  do not. A broad stock universe needs a stop-loss or a trend filter. The watchlist's 16 hand-picked stocks
+  are a different case and are not tested here.
+
+### Global large caps: P/E ≥ 18, market cap ≥ €100bn
+
+This is the top 100 of a Deutsche Börse equity search: all regions, P/E of at least 18, market cap of at
+least €100bn, sorted by 1-year performance (203 results). Most of them are US stocks, plus Japan, Europe,
+Canada, Australia, Singapore and Hong Kong.
+
+Frankfurt quotes for foreign stocks are mostly stale, with 80–100% of D1 bars showing no trade. So each
+ISIN was mapped to its home listing on Yahoo instead. ADRs were mapped to their home shares or, where
+that company was already on the list, collapsed into it. TSMC, Arm, JOYY and Coca-Cola FEMSA keep their
+US listing. That leaves 92 instruments, with Roche counted twice for its two share classes. Prices are in
+each listing's currency with no FX conversion. Only Arm has a short history (listed September 2023). Same
+setup as above, with escalation on.
+
+| Variant | 3y yearly return (4 starts) | Mean | p10–p90 | 1y | Worst DD | Hold | Closed | Stuck per run |
+|---|---|---|---|---|---|---|---|---|
+| Favorite 8/5/3 | 25.3 / 28.8 / 28.0 / 26.9 | 27.2 | – | 42.7 | 19.8 | 30d | 103 | 0.0 |
+| Half 5/3/2, no limit | 31.5 / 28.9 / 30.0 / 26.6 | 29.2 | – | 52.3 | 16.1 | 18d | 343 | 0.0 |
+| Half 5/3/2, max 20 | 28.3 / 27.9 / 27.1 / 26.6 | 27.5 | 24.5–30.6 | 41.3 | 20.4 | 21d | 292 | 0.0 |
+
+Half 5/3/2 at max 20 beats the favorite in 106 of 200 3-year runs and 22 of 50 last-year runs. It beats no
+limit in 57 of 200 3-year runs and 1 of 50 last-year runs.
+
+- This is the best 3-year result of any universe tested, and no ladder ends below −30%. In one run
+  (2023-12-01, seed 1) the worst instrument lost €130 (BOC Hong Kong). The best were Regeneron (+€2.7k),
+  BHP, Cintas, AMD and Eli Lilly.
+- Large, profitable companies recover from drawdowns the way broad ETFs do. The European turnover list
+  fails because a few names never recover. The difference between the two lists is quality, not asset type.
+- The cap costs about 1.7 points a year and 11 points of last-year return, and it raises the worst
+  drawdown. Signals are frequent and short-lived (median hold 18–21 days), so idle slots matter more than
+  concentration.
+- Escalation keeps old ladders open past their original TP. Union Pacific ends +21% and Linde +11% unsold,
+  because their minimum net TP has outgrown the recovery. Escalation has no upper bound.
+- The list is ranked by 1-year return, so the 1y figures are inflated by the selection.
+
+Rung depth and open ladders at the end, medians over the same runs (200 for max 20, 4 otherwise). "Skipped
+rung buys" counts R2/R3 buys that the cash pool could not cover. "Open losses" sums the unrealized loss of
+the ladders under water. It is already included in end equity.
+
+| Variant | Closed R1 / R2 / R3 | Avg net per close R1 / R2 / R3 | Skipped rung buys | Open at end (in loss) | Invested in open | Open losses | Net unrealized | Worst run's open losses |
+|---|---|---|---|---|---|---|---|---|
+| Favorite 8/5/3 | 66 / 20 / 17 | €365 / €690 / €247 | 570 | 11.5 (6.5) | €76.3k | −€3.0k | +€0.7k | −€7.4k |
+| Half 5/3/2, no limit | 253 / 32 / 60 | €129 / €260 / €116 | 294 | 20.5 (12) | €88.5k | −€5.6k | −€3.6k | −€7.0k |
+| Half 5/3/2, max 20 | 253 / 25 / 15 | €125 / €325 / €181 | 76 | 20 (11) | €69.4k | −€2.0k | −€0.4k | −€7.0k |
+
+- With the cap, 14% of closes reach R2 or R3, against 27% with no limit. Fewer ladders are open at once,
+  so fewer of them fall far enough for R3, and the cash pool covers more rung buys.
+- R3 closes earn less than R2 closes. R3's 2% TP usually fills soon after the R3 buy, before escalation
+  raises it. R2 ladders last longer and are raised to 4–5%.
+- Open ladders at the end are shallow. The worst single one in any run is −€2.3k to −€2.9k, and none is below
+  −30%. Most are recent R1 buys within −10%.
+- The open losses come mostly from the chip stocks that fell at the end of the window (Applied
+  Materials, Tokyo Electron, Advantest, ASML). Without the cap more of them are open at once, which almost
+  triples the open losses.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
