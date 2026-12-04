@@ -20,22 +20,33 @@ Preferred strategy for when reinvestment ships, chosen after the comparisons bel
 
 | Rung | Size (% of basis) | Trigger | Net TP |
 |---|---|---|---|
-| R1 | 8% | score ≥ 2, bought at the close | 8% |
-| R2 | 13% | −23.6% | 5% |
-| R3 | 21% | −38.2% | 3% |
+| R1 | 4% | score ≥ 2, bought at the close | 5% |
+| R2 | 6.5% | −23.6% | 3% |
+| R3 | 10.5% | −38.2% | 2% |
 
+- Open ladders: at most 20. When more signals than free slots arrive on one day, which ones are funded is
+  not settled. The tests picked at random.
 - Exit: a resting sell limit at the formula TP, with the 1%-per-30-days escalation. There is no
   indicator-based exit.
 - Universe: the watchlist.
 
-It was chosen for the best balance of return and risk, not the highest return in a single test. Entry
-filters, a scheduled entry, smaller rungs and indicator exits are within noise of it or lose to it.
-Over three years it has a 97.3% mean on the watchlist, with a max drawdown of 15–18%.
+It was chosen for lower risk and faster turnover, not the highest return. On the watchlist over three
+years:
 
-The net TP is kept at 8/5/3 rather than 8/8/8. A ladder that reaches R2 or R3 has already tied up most
-of its cash for a while. The lower TP closes it sooner and frees that cash. Net TP 8/8/8 had a higher
-watchlist mean (108.5%) and won at every start date. Its gain comes from those few deep ladders waiting
-longer, and shorter holds are preferred over that extra return.
+| Strategy | Yearly return (median) | Last year | Worst DD | Median hold | Stuck ladders per run |
+|---|---|---|---|---|---|
+| Half rungs, 5/3/2, max 20 | 25.1% (p10–p90 22.9–27.3) | 26.1% | 20.2% | 35 days | 1.3 |
+| 8/13/21%, 8/5/3, no limit (previous) | 28.7% | 24.2% | 16.6% | 74 days | 2.4 |
+
+The previous strategy earns about 3.6 points a year more over three years. It also has a lower worst
+drawdown: 16.6% against 20.2%. Half rungs at 5/3/2 with the cap hold half as long. They leave fewer ladders stuck below −30%, and they win 48 of 50 last-year runs against the
+previous strategy. A single stuck instrument costs half as much of the account: CBUK.DE lost €345
+against €690.
+
+The cap keeps the number of positions manageable. On the watchlist it is close to neutral against no
+limit: 25.1% against 25.4%, winning 93 of 200 seeds. Its effect depends on the universe. On the full
+catalog it costs about 3 points a year, and half 8/5/3 at max 20 does better there. On 10 or fewer
+instruments the cap never binds.
 
 It is also the simplest rule set to run and fully automatable. Every order is a price-level order
 placed in advance: the R1 buy at the signal close, the R2/R3 buy limits, and the TP sell limit. Nothing
@@ -621,10 +632,565 @@ instruments are all different, drawn from the 143 with enough history. Each set 
 - The screener stays unchanged. `rank · sma200-slope` with a 10% reserve is worth re-checking only for a
   universe the size of the watchlist, on a later out-of-sample year.
 
+The experiments below ran on a modified copy of `tools/ladder_portfolio_backtest.mjs` that is not in
+the repo. With the new options off, it reproduces the tool exactly. All runs use the preferred strategy
+and the same 4 start dates plus the out-of-sample year. "Yearly return" is money-weighted, so deposits
+count as money put in when they are made.
+
+### Cash reserve sized to the rungs
+
+A 10% reserve cannot fund a 13% R2 on its own. These runs reserve 13% (one R2) and 21% (one R3),
+starting from €10k.
+
+| Reserve | Watchlist start returns | Mean | Wins | 1y | Worst DD | Catalog start returns | Mean | Wins | 1y | Worst DD |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0% | 93 / 90 / 123 / 84 | 97.3% | — | 24.1% | 18.3% | 113 / 92 / 96 / 75 | 94.3% | — | 11.5% | 23.7% |
+| 10% | 118 / 120 / 98 / 83 | 104.6% | 2 | 21.6% | 14.5% | 114 / 61 / 113 / 85 | 93.2% | 3 | 11.0% | 22.2% |
+| 13% | 103 / 96 / 120 / 91 | 102.6% | 3 | 22.4% | 16.3% | 99 / 83 / 114 / 54 | 87.7% | 1 | 10.7% | 22.0% |
+| 21% | 98 / 94 / 102 / 72 | 91.6% | 2 | 17.4% | 13.7% | 92 / 92 / 132 / 50 | 91.8% | 2 | 5.8% | 25.3% |
+
+- A 13% reserve funds almost every rung: 3–9 skipped rung adds on the watchlist, against 67–123 with no
+  reserve. 21% gets that close to zero.
+- Every reserve loses last-year return on both universes. The R1 entries it blocks earn more than the
+  deeper rungs it saves.
+
+A conditional reserve was also tried: hold 13% only while an open ladder closes more than 12% below its
+R1 price. It passes on the full catalog (95 / 101 / 121 / 101, mean 104.5%, 3 wins, 1y 19.8%, worst DD
+22.7%). It fails on the watchlist (mean 93.4%, 1 win, 1y 22.2%).
+
+The rule is on for 64–96% of days, because with 10–15 ladders open one is nearly always 12% down. On
+the 10 random catalog sets it matches a fixed 13% reserve exactly in every set. It passes in 1 of 10,
+and its mean is 2.4 points below the baseline. The full-catalog pass depends on which entries happened
+to land in the short off periods.
+
+### Top-up deposits for R2 and R3
+
+Instead of a reserve, the owner deposits the shortfall whenever an R2 or R3 triggers and cash is short.
+No rung is skipped. Three versions were tried, each changing what the deposit does after it buys the
+rung.
+
+| Version, 3 years | Watchlist yearly return | Deposits, watchlist | Catalog yearly return | Deposits, catalog | Catalog worst DD |
+|---|---|---|---|---|---|
+| Baseline, €10k | 23.8–31.6% | — | 22.6–28.7% | — | 21–24% |
+| Deposit joins the balance, €10k | 28.6–35.1% | €17–32k, 8–15 calls | 29.4–32.1% | €70–91k, 30–33 calls | 31–42% |
+| Deposit kept in a pool for rungs only, €10k | 26.5–28.1% | fund peaks at €4.7–10.5k | 19.5–24.1% | fund peaks at €16–22k | 27–39% |
+| Baseline, €40k | 27.7–29.7% | — | 24.0–28.7% | — | 20–22% |
+| Deposit joins the balance and raises the base, €40k | 30.0–34.8% | €55–103k, 7–11 calls | 30.1–35.3% | €258–668k | 29–51% |
+
+- Funding every rung helps. With a pool, return on the starting €10k rose to 133 / 132 / 149 / 117 on
+  the watchlist (from 93 / 90 / 123 / 84). Counting the idle pool as money in, the yearly return barely
+  changes on the watchlist and drops on the catalog.
+- A deposit that becomes free balance funds later R1s. More open ladders call for more R2s, so the
+  deposits keep growing. When deposits also raise the base, rungs grow with them and the calls grow
+  faster. Watchlist deposits from 2023-12-01 were €3.4k in 2023, €5.7k in 2024, €32k in 2025 and €35k
+  in 2026. On the catalog the largest single call reached €87k.
+- The watchlist gains 0.3–5.7 points a year for 1.4–2.6× the starting capital in deposits. The catalog
+  is open-ended, and drawdown doubles.
+
+### Rung caps and half-size rungs
+
+These runs use €40k and the base-raising deposits from the last row above. The rung sizes are capped
+at a fixed base.
+
+| Setup, 3 years | Watchlist yearly return | Deposits, watchlist | Catalog yearly return | Deposits, catalog | Catalog worst DD |
+|---|---|---|---|---|---|
+| 8/13/21%, no cap, no deposits | 27.7–29.7% | — | 24.0–28.7% | — | 20–22% |
+| 8/13/21% capped at a €50k base, no deposits | 25.2–32.1% | — | 24.0–30.9% | — | 20–22% |
+| 8/13/21% capped at €50k, with deposits | 31.3–33.5% | €48–112k, 11–20 calls | 24.2–29.3% | €236–405k | 29–41% |
+| 4/6.5/10.5% capped at €100k, no deposits | 23.8–26.9% | — | 17.3–27.6% | — | 19–23% |
+| 4/6.5/10.5% capped at €100k, with deposits | 31.8–32.8% | €78–96k, 20–23 calls | 23.1–27.2% | €224–287k | 31–46% |
+
+- A cap limits each deposit (at most €10.5k) but not the total. The total comes from deposits funding
+  new R1s, and no rung size changes that.
+- Half rungs spread cash thinner. More ladders open at once and more rungs are skipped, which costs
+  1–7 points a year over 3 years. The €100k cap never binds without deposits.
+- Capping 8/13/21% at €50k without deposits raised the yearly return at 3 of 4 start dates on both
+  universes. Smaller late rungs leave cash for more entries.
+
+The same cap, without deposits, at €40k on the 10 random catalog sets:
+
+| Set | Uncapped start returns | Capped start returns | 3y mean | Wins of 4 | Median hold |
+|---|---|---|---|---|---|
+| 0 | 76 / 76 / 75 / 66 | 71 / 71 / 70 / 63 | 73.4% → 68.7% | 0 | 52d → 52d |
+| 1 | 28 / 28 / 26 / 31 | 29 / 29 / 27 / 32 | 28.4% → 29.5% | 4 | 62d → 62d |
+| 2 | 56 / 56 / 55 / 53 | 57 / 57 / 54 / 52 | 54.9% → 54.7% | 2 | 69d → 69d |
+| 3 | 64 / 64 / 65 / 62 | 60 / 60 / 60 / 58 | 63.6% → 59.6% | 0 | 58d → 58d |
+| 4 | 56 / 56 / 56 / 50 | 54 / 54 / 54 / 49 | 54.6% → 52.9% | 0 | 50d → 50d |
+| 5 | 61 / 60 / 60 / 54 | 74 / 73 / 73 / 67 | 58.8% → 71.6% | 4 | 74d → 57d |
+| 6 | 14 / 14 / 13 / 10 | 13 / 13 / 13 / 10 | 12.6% → 12.5% | 1 | 79d → 79d |
+| 7 | 52 / 52 / 49 / 46 | 52 / 52 / 50 / 47 | 49.8% → 50.3% | 4 | 86d → 86d |
+| 8 | 65 / 65 / 64 / 59 | 62 / 62 / 61 / 57 | 63.0% → 60.2% | 0 | 48d → 48d |
+| 9 | 91 / 91 / 88 / 84 | 90 / 90 / 88 / 72 | 88.6% → 84.8% | 0 | 51.5d → 47d |
+
+- It passes in 3 of 10 sets. Two of the passes are within about a point (sets 1 and 7). Averaged over
+  the sets, the 3y mean changes by −0.3 points (median −1.0).
+- The 1y return and worst drawdown are identical in every set. Within one year the base never reaches
+  €50k, so the cap only affects later ladders.
+- With 10 instruments the account is already fully invested (peak 94–100%). A smaller late rung mostly
+  means a smaller profit, not cash for an extra entry.
+- The gain on the watchlist and full catalog needs a large pool of signals to absorb the freed cash.
+  The preferred strategy stays uncapped.
+
+### Open-ladder limit and same-day funding order
+
+These runs use the preferred strategy at €40k. At most N ladders are open at once. When a day has more
+signals than free slots, the slots are filled at random. Each limit ran with 50 random seeds. Without a
+limit, the harness funds a day's signals in symbol order.
+
+| Limit | Watchlist 3y yearly return, median by start (p10–p90) | Watchlist 1y median | Catalog 3y yearly return, median by start (p10–p90) | Catalog 1y median | Catalog worst DD, worst seed |
+|---|---|---|---|---|---|
+| None | 28.4 / 29.7 / 29.1 / 27.7 | 24.2% | 28.7 / 24.3 / 26.0 / 24.0 | 11.5% | 21.9% |
+| 10 | 25.6 / 24.3 / 24.9 / 21.1 (19.3–27.7) | 26.8% | 20.4 / 21.4 / 18.2 / 18.2 (11.5–25.9) | 12.9% | 38.0% |
+| 15, 20, 25 | 28.3 / 28.8 / 27.3 / 23.7 (21.8–31.2) | 30.5% | 22.3 / 20.4 / 21.6 / 18.9 (13.2–26.7) | 13.4% | 36.2% |
+
+- With 8% R1s, cash runs out at about 12 open ladders, so limits of 15, 20 and 25 never bind and give
+  identical results. A limit of 10 leaves cash idle and costs 3–8 points a year.
+- With 4% R1s, 10 ladders use at most 40% of the account. The yearly return halves to 11–13%, drawdown
+  falls to 7–12%, and no deposit is ever needed.
+- Funding order alone moves the yearly return by 10–14 points between seeds with the same rules.
+  Over 3 years, symbol order beat a typical random pick, by 4–6 points on the catalog. In the last year,
+  random picks beat it in 45 of 50 draws on the watchlist. Every result in this ADR carries this luck. A
+  difference of a few points between options is within it.
+
+The top 3 variants were rerun at a limit of 10, starting with €40k and using 50 random seeds. The table shows
+median yearly returns for the 4 start dates. "Beats fav" counts the 3-year runs (of 200) and the 1-year
+runs (of 50) where the variant beat the favorite on the same seed.
+
+| Variant | Watchlist 3y | WL 1y | Beats fav | Catalog 3y | Cat 1y | Beats fav | Worst DD (cat) |
+|---|---|---|---|---|---|---|---|
+| Favorite | 25.6 / 24.3 / 24.9 / 21.1 | 26.8 | – | 20.4 / 21.4 / 18.2 / 18.2 | 12.9 | – | 38.0 |
+| tp-candle | 28.3 / 29.1 / 27.0 / 23.3 | 32.7 | 157 · 43 | 24.0 / 20.9 / 23.0 / 18.6 | 11.1 | 120 · 21 | 40.9 |
+| ATR ×2.5 | 24.9 / 26.4 / 25.2 / 22.0 | 27.8 | 116 · 28 | 22.6 / 22.6 / 20.0 / 18.7 | 11.8 | 120 · 26 | 32.8 |
+| TP 8/8/8 | 25.6 / 26.0 / 25.7 / 21.3 | 26.3 | 120 · 35 | 21.0 / 21.4 / 19.3 / 17.6 | 13.9 | 113 · 31 | 38.3 |
+
+- The limit costs every variant 3–8 points a year compared with no limit.
+- tp-candle keeps its watchlist edge, beating the favorite in 157 of 200 runs and 43 of 50 last-year runs.
+  On the catalog it is close to a coin flip and loses the last year.
+- ATR ×2.5 and TP 8/8/8 are coin flips against the favorite. ATR ×2.5 cuts the catalog's worst drawdown
+  by 5 points.
+
+### Half rungs, 25 open ladders and a rung-only top-up pool
+
+The setup starts with €40k. Rungs are 4/6.5/10.5% of basis, with the basis capped at €100k. At most 25
+ladders are open at once, picked at random over 50 seeds. Deposits fund only R2 and R3, and only
+when free cash is short. Deposits go into a separate pool. When a ladder sells, the pool money it used goes
+back into the pool, and the profit goes to main cash. The pool never raises the basis.
+
+Two return measures are shown. "Money-weighted" counts the deposits as money invested. "On 40k" counts
+only the starting €40k.
+
+| Universe | Variant | 3y yearly return (4 starts) | 1y | Worst DD | Pool deposited |
+|---|---|---|---|---|---|
+| Watchlist | Favorite | 28.4 / 29.7 / 29.1 / 27.7 | 24.2 | 16.6 | – |
+| | Half rungs, no limit | 26.9 / 23.8 / 26.9 / 25.6 | 24.9 | – | – |
+| | Half rungs, max 25 | 26.7 / 26.7 / 26.5 / 25.0 | 28.1 | 20.1 | – |
+| | + pool, money-weighted | 25.5 / 25.8 / 25.6 / 23.7 | 30.0 | 22.5 | €32k (€26–40k) |
+| | + pool, on 40k | 33.6 / 33.9 / 33.8 / 31.5 | 31.6 | | |
+| Catalog | Favorite | 28.7 / 24.3 / 26.0 / 24.0 | 11.5 | 21.9 | – |
+| | Half rungs, max 25 | 20.4 / 20.3 / 20.8 / 20.2 | 12.9 | – | – |
+| | + pool, money-weighted | 20.2 / 19.6 / 18.7 / 19.4 | 20.3 | 45.8 | €48.7k (€35–61k) |
+| | + pool, on 40k | 29.4 / 29.9 / 29.8 / 28.5 | 23.7 | | |
+
+The pool ranges are p10–p90.
+
+- On the watchlist the pool takes about 11 deposits, the largest about €3.6k. Most of the money goes in
+  during 2025 (€28k), with €3.6k in 2024 and nothing in 2026.
+- On the catalog the pool takes about 16 deposits, €39k of them in 2025.
+- Pool money earns less than the starting capital. Counted as invested, the pool costs 3–4 points a year on
+  the watchlist and 4–9 on the catalog, compared with the favorite.
+- On the €40k alone the pool adds 4–5 points a year on the watchlist and 1–6 on the catalog. That gain comes
+  from €30–60k of extra money, not from better trades.
+- The last year is the exception. On the watchlist, half rungs with the pool reach 30.0% against 24.2%,
+  with only €6.3k deposited.
+- The cost is risk. Worst drawdown rises to 22.5% on the watchlist and 45.8% on the catalog.
+- With 4% R1s the 25-ladder limit binds. Without the limit, the pool grows to €29.6k on the watchlist and
+  €64k on the catalog.
+- The favorite stays the preferred strategy.
+
+### Half rungs at 20 open ladders against the favorite at 10
+
+The setup starts with €40k, with no top-ups and no cap. Each limited variant ran on 50 random seeds.
+"Beats fav" counts the 3-year runs (of 200) and the 1-year runs (of 50) that beat the favorite with no
+limit.
+
+| Universe | Variant | 3y yearly return (4 starts) | 1y | Worst DD | Hold | Beats fav | 3y p10–p90 |
+|---|---|---|---|---|---|---|---|
+| Watchlist | Favorite, no limit | 28.4 / 29.7 / 29.1 / 27.7 | 24.2 | 16.6 | 74d | – | – |
+| | Favorite, max 10 | 25.8 / 24.4 / 25.0 / 21.2 | 27.1 | 21.4 | 68d | 12 · 34 | 19.3–27.8 |
+| | Half rungs, max 20 | 25.1 / 25.0 / 25.5 / 22.8 | 25.7 | 18.3 | 69d | 1 · 42 | 22.4–26.9 |
+| Catalog | Favorite, no limit | 28.7 / 24.3 / 26.0 / 24.0 | 11.5 | 21.9 | 54d | – | – |
+| | Favorite, max 10 | 20.4 / 21.7 / 18.2 / 18.3 | 13.1 | 38.0 | 63d | 23 · 29 | 11.5–25.9 |
+| | Half rungs, max 20 | 19.6 / 20.1 / 19.7 / 18.9 | 17.7 | 26.5 | 63d | 14 · 41 | 13.5–24.9 |
+
+- Over 3 years both limits cost about the same: 3–5 points a year on the watchlist and 4–8 on the catalog.
+- Twenty 4% R1s plus their adds still use almost all the cash. The limit mostly blocks new ladders, and it
+  does not leave cash for R2 and R3.
+- On the same seed, half rungs at 20 beat the favorite at 10 in 116 of 200 3-year runs on the watchlist,
+  and in 106 of 200 on the catalog. The spread between seeds is narrower, and the worst drawdown on the
+  catalog is 26.5% against 38.0%.
+- In the last year both limited variants beat the favorite with no limit. The favorite at 10 is best on
+  the watchlist, and half rungs at 20 are best on the catalog.
+- When a limit on open ladders is required, half rungs at 20 are safer than the favorite at 10. With no
+  limit, the favorite stays preferred.
+
+### Drawdown per ladder
+
+Account drawdown is measured on total equity, marked to market at each daily close. A ladder's drawdown is
+its worst unrealized loss over its life, at the daily close. It is shown two ways: as a percentage of the
+ladder's own cost, and as a percentage of the account on that day. The runs are the same as in the
+previous section.
+
+| Universe | Variant | Account DD (worst) | Ladder, % of cost: median run / worst | Ladder, % of account: median run / worst |
+|---|---|---|---|---|
+| Watchlist | Favorite, no limit | 16.6 | −39.7 / −43.2 | −3.2 / −3.7 |
+| | Favorite, max 10 | 21.4 | −27.9 / −42.0 | −4.7 / −9.1 |
+| | Half rungs, max 20 | 18.3 | −32.3 / −40.7 | −2.7 / −6.3 |
+| Catalog | Favorite, no limit | 21.9 | −44.2 / −47.4 | −8.1 / −11.5 |
+| | Favorite, max 10 | 38.0 | −38.0 / −70.0 | −8.5 / −42.2 |
+| | Half rungs, max 20 | 26.5 | −45.8 / −69.4 | −8.9 / −16.8 |
+
+Worst instruments on the catalog, shown as % of cost / % of account:
+
+| Instrument | Favorite, no limit | Favorite, max 10 | Half rungs, max 20 |
+|---|---|---|---|
+| NOV.DE | −2.2 / −0.2 | −70.0 / −33.7, still open at the end | −67.3 / −14.6, still open at the end |
+| NESTE.HE | −3.5 / −0.3 | −69.5 / −42.2 | −69.4 / −16.8 |
+| RHM.DE | −3.2 / −0.3 | −55.6 / −19.3, still open at the end | −54.0 / −11.0, still open at the end |
+| AMD.DE | −47.4 / −10.3 | −54.9 / −14.7 | −46.2 / −5.9 |
+| BTCE.DE | −43.9 / −9.6 | −45.6 / −10.9 | −46.9 / −5.9 |
+
+- A limit on open ladders means fewer ladders, so each one is a larger share of the account. One stuck
+  ladder then drives the account drawdown. That is where the catalog's 38% at max 10 comes from.
+- Half rungs lose about the same share of their cost, but about half as much of the account.
+- With no limit, the favorite's worst ladder stays under 12% of the account.
+- The comparison is not like-for-like. The limited variants pick ladders at random over 50 seeds, so they
+  hold instruments the favorite never opens on that day. The favorite's runs bought NOV.DE and NESTE.HE
+  early and sold them for small gains. The limited runs opened them later, near the top.
+- A ladder's share of the account is measured against that day's equity, which has usually fallen too. So
+  one ladder can show more than the account's own drawdown.
+
+### Headroom entry gate
+
+Headroom is the distance from the entry price up to a target. The gate checks whether it exceeds a
+threshold, R1's 8% TP or a nearby value. The entry score has no such floor: one trigger plus 3% distance
+already scores 2. The test uses the favorite on €40k, with no limit.
+
+The measures tested:
+- the high over the last 30, 60 or 90 days, or 52 weeks;
+- the score's pivot target, with a 30- or 90-day window;
+- ATR(14) × √20, a typical month's move.
+
+The thresholds were 5, 8, 10 and 13%. A signal below the threshold is handled one of three ways:
+- **Block:** it is skipped.
+- **Rank:** same-day signals are funded highest headroom first.
+- **Shrink:** R1 is halved.
+
+The universes were the watchlist, the catalog, and 7 big caps: MSF.DE, ABEA.DE, AMZ.DE, NVD.DE, TL0.DE,
+FB2A.DE and SXR8.DE. AAPL is only a CFD and was excluded. The tie rule applied: within ±1 point a year,
+the lower drawdown and fewer stuck ladders win.
+
+| Universe | Gate | Mean 3y vs favorite | 1y vs favorite | Worst DD (favorite) | Verdict |
+|---|---|---|---|---|---|
+| Watchlist | 30-day high, 8%, block | −1.8 | −5.1 | 15.7 (16.6) | Fails |
+| | 90-day high, 8%, block | +2.7 | +3.0 | 14.9 | Passes at 5, 8 and 10% |
+| | 52-week high, 10%, block | +6.0 | +9.6 | 16.2 | Passes at 10 and 13% |
+| | Pivot 90d, 8%, block | +5.8 | +5.3 | 14.1 | Passes at 8 and 10% |
+| | Pivot 30d, rank | +3.6 | +3.4 | 15.2 | Passes at any threshold |
+| Catalog | 30-day high, 8%, block | −4.4 | −2.9 | 33.2 (21.9) | Fails |
+| | 90-day high, 13%, block | +7.2 | +13.5 | 25.4 | Fails on drawdown |
+| | Any | | | 21–40 | Nothing passes |
+| Big caps | Block or shrink | −1 to −2 | | 19.7 (21.8) | Fails |
+| | Rank | 0 | 0 | 21.8 | Identical to the favorite |
+
+The watchlist winners were rerun on the 10 disjoint catalog sets:
+
+| Gate | Pass | Mean 3y vs favorite (range) | Worst DD vs favorite | Stuck vs favorite |
+|---|---|---|---|---|
+| 90-day high, 8%, block | 1/10 | −3.3 (−7.7 … +3.5) | −1.9 | −3.3 |
+| 52-week high, 10%, block | 0/10 | −4.9 (−9.1 … −2.8) | −2.0 | −3.1 |
+| Pivot 90d, 8%, block | 1/10 | −3.6 (−8.0 … +2.8) | −2.4 | −3.7 |
+| 60-day high, 8%, block | 1/10 | −3.5 (−8.0 … +3.5) | −1.9 | −3.3 |
+| Pivot 30d, rank | 0/10 | 0.0 | 0.0 | 0.0 |
+
+- Lookbacks longer than 30 days do better than 30 days on the watchlist and on the catalog's returns. The
+  30-day gate is the weakest everywhere.
+- The watchlist gain does not carry over to other universes, like sma200-slope with rank and a 10%
+  reserve. It comes from which other entries the freed cash funds, not from spotting bad entries.
+- On the full catalog the freed cash goes into other ladders that get stuck. Worst drawdown rises to
+  24–40%.
+- In a 10-instrument universe a blocked signal has no replacement. The gate then costs 3–5 points a year,
+  but it lowers worst drawdown by about 2 points and leaves about 3 fewer ladders stuck. It is a real
+  risk reduction for short lists, paid for with return.
+- Ranking matters only when same-day signals compete for the last cash. With 7–10 instruments that never
+  happens.
+- Results jump between neighboring thresholds: the 52-week high gives +1.6 at 8% and +6.0 at 10%.
+- The favorite stays without a headroom gate.
+
+### R3 trigger at −50%
+
+This test moves R3's trigger from −38.2% to −50%, with everything else as in the favorite. It starts with
+€40k. It runs once with no limit on open ladders, and once at max 10 with 50 random seeds.
+
+No limit:
+
+| Universe | R3 trigger | 3y yearly return (4 starts) | 1y | Worst DD | Ladders closed at R3 |
+|---|---|---|---|---|---|
+| Watchlist | −38.2% | 28.4 / 29.7 / 29.1 / 27.7 | 24.2 | 16.6 | 0 |
+| | −50% | identical | 24.2 | 16.6 | 0 |
+| Catalog | −38.2% | 28.7 / 24.3 / 26.0 / 24.0 | 11.5 | 21.9 | 0–1 |
+| | −50% | 28.6 / 22.8 / 23.2 / 24.0 | 11.5 | 25.9 | 0 |
+| Big caps | −38.2% | 18.5 / 18.6 / 18.1 / 18.2 | 11.2 | 21.8 | 1 |
+| | −50% | 18.4 / 18.4 / 18.0 / 18.1 | 11.2 | 21.0 | 0 |
+
+On the 10 catalog sets with no limit, −50% passes in 1 of 10. It averages −0.7 points a year, with a range
+of −3.9 to +2.5.
+
+Max 10 open ladders. Returns are medians. "Beats / ties" counts the 3-year runs (of 200) and the 1-year
+runs (of 50) where −50% beat or tied −38.2% on the same seed.
+
+| Universe | R3 trigger | 3y yearly return (4 starts) | 1y | Worst DD | Worst ladder (% of account) | R3 closes | Beats / ties |
+|---|---|---|---|---|---|---|---|
+| Watchlist | −38.2% | 25.8 / 24.4 / 25.0 / 21.2 | 27.1 | 21.4 | 9.1 | 75 | – |
+| | −50% | 24.0 / 22.5 / 23.4 / 20.2 | 27.1 | 21.4 | 9.1 | 0 | 10 / 130 · 0 / 50 |
+| Catalog | −38.2% | 20.4 / 21.7 / 18.2 / 18.3 | 13.1 | 38.0 | 42.2 | 109 | – |
+| | −50% | 21.1 / 21.7 / 17.6 / 16.6 | 12.9 | 33.5 | 36.6 | 14 | 63 / 61 · 6 / 33 |
+
+- With no limit, R3 almost never fills. When a ladder reaches −38%, the cash is already in other R1s, so
+  the R3 buy is skipped and its trigger does not matter.
+- With a limit, cash is free and R3 fills. On the watchlist those ladders recover, so −50% loses 1–2
+  points a year.
+- On the catalog under a limit, −50% is about even on return. It lowers worst drawdown from 38.0% to
+  33.5%, because less money goes into instruments that keep falling.
+- R3 stays at −38.2%. With no limit, R3's 21% size is the open question, not its trigger.
+
+### Big caps: favorite and half rungs, with and without a limit
+
+Each variant starts with €40k. Limited variants ran on 50 random seeds; their returns are medians. "Beats
+fav" counts the 3-year runs (of 200) and the 1-year runs (of 50) that beat the favorite with no limit.
+
+Big caps alone (MSF.DE, ABEA.DE, AMZ.DE, NVD.DE, TL0.DE, FB2A.DE, SXR8.DE):
+
+| Variant | 3y yearly return (4 starts) | 1y | Worst DD | Max cash invested | Skipped R2/R3 buys | Worst ladder (cost / account) |
+|---|---|---|---|---|---|---|
+| Favorite, no limit or max 10 | 18.5 / 18.6 / 18.1 / 18.2 | 11.2 | 21.8 | 99.7% | 28 | −33.2 / −12.4 |
+| Half rungs, no limit or max 20 | 10.2 / 10.2 / 10.0 / 10.2 | 5.5 | 9.8 | 73.7% | 0 | −23.7 / −5.4 |
+
+The watchlist plus the 6 big caps it lacks:
+
+| Variant | 3y yearly return (4 starts) | Mean | 1y | Worst DD | Hold | Worst ladder (cost / account) | Beats fav |
+|---|---|---|---|---|---|---|---|
+| Favorite, no limit | 30.4 / 26.5 / 29.9 / 25.5 | 28.1 | 22.3 | 20.0 | 67d | −39.7 / −5.0 | – |
+| Favorite, max 10 | 26.7 / 26.6 / 25.2 / 22.3 | 25.2 | 24.4 | 22.7 | 63d | −46.3 / −14.2 | 37 · 29 |
+| Half rungs, no limit | 28.1 / 26.6 / 26.2 / 27.7 | 27.2 | 22.0 | 19.4 | 79d | −43.2 / −3.2 | 2 of 4 · 0 of 1 |
+| Half rungs, max 20 | 25.9 / 26.1 / 25.8 / 23.5 | 25.3 | 26.8 | 21.5 | 65d | −46.3 / −7.2 | 27 · 45 |
+
+- With 7 instruments, at most 7 ladders can be open, so limits of 10 and 20 never bind. Rung size alone
+  sets the trade-off. Half rungs never run out of cash and leave about a quarter of the account unused.
+  They return about 10% a year at 9.8% worst drawdown, against the favorite's 18% at 21.8%.
+- On the watchlist plus big caps, the favorite with no limit keeps the highest 3-year mean. Half rungs
+  with no limit are about 1 point behind, with the lowest drawdown and the smallest worst ladder, but they
+  hold the longest. Half rungs at max 20 win the last year in 45 of 50 seeds.
+- Adding the big caps to the watchlist lowers the favorite from 28.7% to 28.1% a year and raises worst
+  drawdown from 16.6% to 20.0%.
+
+### Envelope entry
+
+The envelope's lower band is a simple moving average × (1 − k). The test used SMA 20 or 50, with k at 3,
+5 or 8%. Two entry rules were compared with score ≥ 2, at €40k with no limit:
+- **Score + envelope:** score ≥ 2 and the close at or below the band.
+- **Envelope only:** the close at or below the band, with no score.
+
+Each entry is a buy at the close of any day at or below the band.
+
+| Universe | Entry | Mean 3y | vs score | 1y | Worst DD | Hold | Verdict |
+|---|---|---|---|---|---|---|---|
+| Watchlist | Score ≥ 2 | 28.7 | – | 24.2 | 16.6 | 70d | – |
+| | Envelope only, SMA20 −3% | 33.0 | +4.2 | 31.1 | 14.3 | 44d | Passes, 4 of 4 starts |
+| | Score + envelope, SMA20 −3% | 29.0 | +0.3 | 29.5 | 15.3 | 46d | Passes, 3 of 4 starts |
+| | Envelope only, SMA20 −5% | 36.5 | +7.8 | 29.1 | 20.7 | 27d | Fails on drawdown |
+| | Envelope only, SMA50 −5% | 33.2 | +4.4 | 33.5 | 17.2 | 33d | Fails on drawdown |
+| | Score + envelope, SMA50 −3% or −5% | 28.8–29.1 | +0.1 to +0.4 | 33.3–33.7 | 13.1–14.7 | 30–55d | Tie, with lower drawdown |
+| | Any −8% band | 18.5–23.4 | −5 to −10 | | | | Fails |
+| Catalog | Score ≥ 2 | 25.8 | – | 11.5 | 21.9 | 54d | – |
+| | Envelope only, SMA20 −8% | 27.5 | +1.8 | 14.7 | 27.4 | 21d | Fails on drawdown |
+| | All others | 13.6–27.1 | −15.4 to +1.3 | | 23.1–35.4 | | Fail |
+| Big caps | Score ≥ 2 | 18.3 | – | 11.2 | 21.8 | 42d | – |
+| | Envelope only, SMA50 −3% | 16.7 | −1.7 | 15.1 | 13.7 | 27d | Fails on return |
+| | All others | 7.5–15.7 | −2.6 to −10.9 | | 6.2–22.4 | | Fail |
+
+The same rules on the 10 disjoint catalog sets:
+
+| Entry | Pass | Mean 3y vs score (range) | 1y vs score | Worst DD vs score |
+|---|---|---|---|---|
+| Envelope only, SMA20 −3% | 1/10, plus 2 ties | −2.3 (−7.8 … +3.8) | +0.5 | +0.8 |
+| Envelope only, SMA50 −3% | 0/10, plus 1 tie | −4.1 | −0.3 | −3.0 |
+| Score + envelope, SMA20 −3% | 0/10 | −4.3 | −4.1 | −1.9 |
+| All others | 0–1/10 | −5.6 to −12.1 | | |
+
+- Envelope only at SMA20 −3% is the strongest entry alternative tested. It wins clearly on the watchlist
+  and stays within about 2 points a year on the 10 sets. It still passes outside the watchlist only once.
+- Combining the envelope with score ≥ 2 drops signals and leaves cash idle, which loses like every other
+  filter.
+- Wider bands cut drawdown and stuck ladders, but cost much of the return. On big caps, drawdown falls to
+  6–14% against 21.8%, at roughly half the return.
+- Score ≥ 2 stays the entry.
+
+### Volatility filter: 90-day HV between 20% and 50%
+
+At each entry signal, the instrument's 90-day historical volatility must be between 20% and 50%. HV is the
+standard deviation of daily log returns, annualized with √252. It is checked on the signal day, so it uses
+no future data. The test runs on the catalog at €40k, and limited variants use 50 seeds with median
+returns.
+
+| Variant | HV filter | 3y yearly return (4 starts) | Mean | 1y | Worst DD | Hold | Stuck per run | Filter beats none |
+|---|---|---|---|---|---|---|---|---|
+| Favorite, no limit | – | 28.7 / 24.3 / 26.0 / 24.0 | 25.8 | 11.5 | 21.9 | 54d | 4.0 | |
+| | 20–50% | 29.3 / 18.7 / 28.8 / 27.4 | 26.0 | 8.2 | 22.8 | 49d | 4.4 | 3 of 4 · 0 of 1 |
+| Favorite, max 10 | – | 20.4 / 21.7 / 18.2 / 18.3 | 19.6 | 13.1 | 38.0 | 63d | 2.7 | |
+| | 20–50% | 18.9 / 18.8 / 18.2 / 18.8 | 18.7 | 2.8 | 37.6 | 49d | 4.7 | 92/200 · 5/50 |
+| Half rungs, no limit | – | 27.6 / 17.3 / 22.2 / 23.0 | 22.5 | 17.6 | 22.9 | 60d | 7.8 | |
+| | 20–50% | 21.4 / 18.0 / 22.9 / 24.6 | 21.7 | 12.9 | 25.9 | 53d | 9.6 | 3 of 4 · 0 of 1 |
+| Half rungs, max 20 | – | 19.6 / 20.1 / 19.7 / 18.9 | 19.6 | 17.7 | 26.5 | 63d | 5.1 | |
+| | 20–50% | 18.9 / 18.7 / 16.9 / 20.1 | 18.6 | 16.0 | 28.8 | 46d | 9.2 | 90/200 · 23/50 |
+
+- The filter does not keep out the instruments that get stuck. NOV.DE and NESTE.HE were inside the band
+  when they were bought. Their volatility rose only while they fell.
+- The filter is flat to −1 point a year over 3 years, worse in the last year, and leaves more ladders stuck
+  in 3 of 4 variants. Holds get shorter, because quiet instruments that are slow to reach TP are dropped.
+- Volatility before entry does not predict a stuck ladder. Only a fall that keeps going after entry does.
+
+### Why the catalog's last year is weaker
+
+The favorite with no limit returns 11.5% in the last year on the catalog, against 22.2% on the watchlist
+plus big caps.
+
+| | Watchlist + big caps | Catalog |
+|---|---|---|
+| Realized profit | €12.0k | €7.7k |
+| Open losses at the end | −€3.1k | −€3.1k |
+| Ladders closed | 42 | 27 |
+| Ladders opened on day 1 | 6, all closed | 12, of which 3 never closed |
+| Days of cash tied in day-1 ladders | 370 | 1,790 |
+| Entry signals skipped for lack of cash | 2,854 | 6,617 |
+
+- The gap is entirely realized profit. Open losses at the end are the same.
+- On the start date, 12 catalog instruments score ≥ 2. At 8% each, they fill the account at once.
+- CBUK.DE, H4ZP.DE and LDAX.DE never close, and they hold about a quarter of the cash for the whole year.
+  The rest of the cash cycles through fewer trades.
+- The 1-year test has a single start date and funds same-day signals in symbol order, so this is mostly
+  start-date luck. At max 10 with random funding order, the catalog's median 1-year return is 13.1%.
+
+### A stuck ladder: CBUK.DE in the last year
+
+CBUK.DE is the iShares MSCI China Tech ETF. It is one of the catalog's day-1 ladders that never closes. Its
+data is clean: no gap longer than Christmas, and no daily move over 12% since 2022.
+
+| Date | Event |
+|---|---|
+| 2025-12-03 | Score jumps from 0 to 5. R1 is bought at 4.514, 14% below the 3-month high. |
+| 2026-01-12 | Peak 4.842, 1.5% short of the TP at 4.915 (8% net). |
+| Aug–Dec 2026 | Escalation raises net TP 1% a month, to 13% (5.166). The price falls to 3.57. |
+| 2026-11-19 → 26 | R2's trigger (3.449) is hit on 6 days. R2 is blocked each time: it needs €5,200 against €1,773 cash, with 13 ladders open. |
+
+- Escalation helps a rising ladder hold past TP. It pushes a falling ladder's exit further away: by
+  December the price needs +45% to reach TP.
+- On its own, the ladder would have bought R2 on 2026-11-19. In a full account the cash is in other
+  ladders, so deep rungs are often skipped when they trigger.
+- With half rungs the path is the same, and R2 is blocked again: it needs €2,600 against €853 cash, with 22
+  ladders open. The loss halves to −€345. The account returns 17.6% against 11.5% because its cash cycles
+  through 73 closed ladders against 27, not because of CBUK.DE itself.
+
+Any R1 net TP of about 6% or less would have caught the January peak. Lower TPs on the whole strategy:
+
+| Universe | Net TP | 3y yearly return (4 starts) | Mean | 1y | Worst DD | Hold | Closed | Stuck |
+|---|---|---|---|---|---|---|---|---|
+| Watchlist | 8/5/3 | 28.4 / 29.7 / 29.1 / 27.7 | 28.7 | 24.2 | 16.6 | 70d | 116 | 12 |
+| | 5/3/2 | 30.5 / 31.6 / 27.0 / 25.8 | 28.7 | 22.8 | 17.8 | 32d | 172 | 7 |
+| | 6/4/2 | 23.9 / 28.4 / 23.3 / 24.0 | 24.9 | 18.7 | 16.3 | 48d | 124 | 8 |
+| Catalog | 8/5/3 | 28.7 / 24.3 / 26.0 / 24.0 | 25.8 | 11.5 | 21.9 | 54d | 98 | 20 |
+| | 5/3/2 | 20.0 / 20.3 / 17.6 / 6.6 | 16.1 | 17.5 | 24.6 | 33d | 125 | 25 |
+| | 6/4/2 | 17.1 / 17.3 / 18.1 / 17.1 | 17.4 | 17.6 | 20.7 | 39d | 101 | 22 |
+| Big caps | 8/5/3 | 18.5 / 18.6 / 18.1 / 18.2 | 18.3 | 11.2 | 21.8 | 42d | 70 | 4 |
+| | 5/3/2 | 17.5 / 17.5 / 17.2 / 17.5 | 17.4 | 9.0 | 15.6 | 19d | 102 | 0 |
+| | 6/4/2 | 16.4 / 16.5 / 16.2 / 16.9 | 16.5 | 9.5 | 21.9 | 30d | 75 | 8 |
+
+On the 10 catalog sets, 5/3/2 passes in 0 of 10 at −1.2 points a year, and 6/4/2 in 0 of 10 at −1.0.
+
+- With 5/3/2, CBUK.DE closes in January and again in May. With 6/4/2 it closes in January, then re-enters
+  in May and gets stuck again.
+- A lower TP closes more, smaller wins. It ties on the watchlist and loses 9.6 points a year on the
+  catalog, where the stuck ladders remain.
+- On big caps, 5/3/2 is the steadiest: worst drawdown 15.6% with no stuck ladders, for about 1 point a year
+  less.
+- Net TP stays 8/5/3. A lower TP fixes a near miss but not a ladder that keeps falling.
+
+### Half rungs with net TP 5/3/2
+
+Half rungs (4/6.5/10.5%) at net TP 5/3/2 against the favorite and half rungs at 8/5/3. All start with
+€40k, no limit.
+
+| Universe | Variant | 3y yearly return (4 starts) | Mean | 1y | Worst DD | Hold | Closed | Stuck | Worst ladder (% of account) |
+|---|---|---|---|---|---|---|---|---|---|
+| Watchlist | Favorite 8/5/3 | 28.4 / 29.7 / 29.1 / 27.7 | 28.7 | 24.2 | 16.6 | 70d | 116 | 12 | 3.7 |
+| | Half 8/5/3 | 26.9 / 23.8 / 26.9 / 25.6 | 25.8 | 24.9 | 17.9 | 78d | 207 | 24 | 2.5 |
+| | Half 5/3/2 | 28.7 / 26.0 / 23.9 / 22.9 | 25.4 | 29.0 | 18.7 | 41d | 285 | 25 | 3.6 |
+| Catalog | Favorite 8/5/3 | 28.7 / 24.3 / 26.0 / 24.0 | 25.8 | 11.5 | 21.9 | 54d | 98 | 20 | 11.5 |
+| | Half 8/5/3 | 27.6 / 17.3 / 22.2 / 23.0 | 22.5 | 17.6 | 22.9 | 59d | 173 | 39 | 14.0 |
+| | Half 5/3/2 | 15.1 / 22.1 / 18.8 / 18.2 | 18.5 | 18.2 | 23.1 | 32d | 239 | 29 | 15.8 |
+| Big caps | Favorite 8/5/3 | 18.5 / 18.6 / 18.1 / 18.2 | 18.3 | 11.2 | 21.8 | 42d | 70 | 4 | 12.4 |
+| | Half 8/5/3 | 10.2 / 10.2 / 10.0 / 10.2 | 10.1 | 5.5 | 9.8 | 38d | 75 | 0 | 5.4 |
+| | Half 5/3/2 | 9.3 / 9.3 / 9.2 / 9.4 | 9.3 | 4.5 | 5.9 | 18d | 106 | 0 | 2.5 |
+
+On the 10 catalog sets:
+
+| Comparison | Pass | Mean 3y (range) | 1y | Worst DD | Stuck |
+|---|---|---|---|---|---|
+| Half 8/5/3 vs favorite | 0/10 | −6.7 (−11.6 … −1.9) | −5.7 | −8.4 | −4.4 |
+| Half 5/3/2 vs favorite | 0/10 | −7.5 (−12.4 … −2.5) | −6.7 | −8.9 | −4.4 |
+| Half 5/3/2 vs half 8/5/3 | 0/10 | −0.9 (−1.5 … −0.5) | −1.0 | −0.5 | 0.0 |
+
+- Lowering half rungs' TP to 5/3/2 costs about 1 point a year, and never wins on the 10 sets.
+- On the watchlist it has the best last year of any no-limit variant: 29.0%, with the shortest hold. That
+  comes from a single start date.
+- On big caps it is the lowest-risk setup tested: worst drawdown 5.9%, worst ladder 2.5% of the account,
+  and an 18-day hold. It earns half the favorite's return.
+- Half rungs at either TP trade about 7 points a year of return for about 8.5 points less drawdown on
+  10-instrument universes.
+
+Half 5/3/2 at max 20 open ladders, with 50 random seeds and median returns. Big caps and the 10 sets are
+left out, because a cap of 20 never binds with 10 or fewer instruments.
+
+| Universe | Variant | 3y yearly return (4 starts) | Mean | p10–p90 | 1y | Worst DD | Hold | Stuck per run | Worst ladder (% of account) |
+|---|---|---|---|---|---|---|---|---|---|
+| Watchlist | Favorite 8/5/3 | 28.4 / 29.7 / 29.1 / 27.7 | 28.7 | – | 24.2 | 16.6 | 74d | 2.4 | 3.7 |
+| | Half 5/3/2, no limit | 28.7 / 26.0 / 23.9 / 22.9 | 25.4 | – | 29.0 | 18.7 | 41d | 5.0 | 3.6 |
+| | Half 5/3/2, max 20 | 25.8 / 25.6 / 25.4 / 23.7 | 25.1 | 22.9–27.3 | 26.1 | 20.2 | 35d | 1.3 | 6.4 |
+| | Half 8/5/3, max 20 | 25.1 / 25.0 / 25.5 / 22.8 | 24.6 | 22.4–26.9 | 25.7 | 18.3 | 69d | 0.8 | 6.3 |
+| Catalog | Favorite 8/5/3 | 28.7 / 24.3 / 26.0 / 24.0 | 25.8 | – | 11.5 | 21.9 | 54d | 4.0 | 11.5 |
+| | Half 5/3/2, no limit | 15.1 / 22.1 / 18.8 / 18.2 | 18.5 | – | 18.2 | 23.1 | 33d | 5.8 | 15.8 |
+| | Half 5/3/2, max 20 | 17.4 / 14.3 / 16.0 / 14.4 | 15.5 | 9.5–21.4 | 15.3 | 28.2 | 32d | 6.0 | 18.1 |
+| | Half 8/5/3, max 20 | 19.6 / 20.1 / 19.7 / 18.9 | 19.6 | 13.5–24.9 | 17.7 | 26.5 | 63d | 5.1 | 16.8 |
+
+Half 5/3/2 at max 20 against the favorite and against half 5/3/2 with no limit, on the same seeds:
+
+| Universe | Beats favorite (3y · 1y) | Beats no limit (3y · 1y) |
+|---|---|---|
+| Watchlist | 1/200 · 48/50 | 93/200 · 2/50 |
+| Catalog | 2/200 · 35/50 | 53/200 · 12/50 |
+
+- On the watchlist the cap is close to neutral over 3 years. It cuts stuck ladders from 5.0 to 1.3 per run
+  and gives the shortest hold, at 35 days. It costs 3 points in the last year.
+- On the catalog the cap costs 3 points a year and raises worst drawdown to 28.2%. Half 8/5/3 at max 20
+  does 4 points better there.
+- Against the favorite, half 5/3/2 at max 20 wins most last-year runs, but almost never a 3-year run.
+
 ## Consequences
 
-- If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow watchlist and
-  `8/12/18/27%` for the full universe, with sizes frozen at ladder open.
+- If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
+  open ladders for a narrow watchlist and `8/12/18/27%` for the full universe, with sizes frozen at ladder
+  open.
+- The open-ladder cap and a rule for which same-day signals get the free slots do not exist in
+  `tools/ladder_portfolio_backtest.mjs` or the app yet. Both are needed before the cap can ship.
 - Decide and enforce a cap on the sum of rung percentages before shipping.
 - `web/reports/ladder.js` derives all bounds from `settings.rungAmountsEur.length`, so N rungs need only
   matching `rungTriggersPct`/`rungNetTpPct` slices; the engine change is computing `rungAmountsEur`
