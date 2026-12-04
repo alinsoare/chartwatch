@@ -1,0 +1,81 @@
+symbol,name,index
+MMM.US,3M,DJIA
+GOOGL.US,Alphabet,DJIA
+AMZN.US,Amazon,DJIA
+AXP.US,American Express,DJIA
+AMGN.US,Amgen,DJIA
+AAPL.US,Apple,DJIA
+BA.US,Boeing,DJIA
+CAT.US,Caterpillar,DJIA
+CVX.US,Chevron,DJIA
+CSCO.US,Cisco,DJIA
+KO.US,Coca-Cola,DJIA
+DIS.US,Disney,DJIA
+GS.US,Goldman Sachs,DJIA
+HD.US,Home Depot,DJIA
+HON.US,Honeywell,DJIA
+IBM.US,IBM,DJIA
+JNJ.US,Johnson & Johnson,DJIA
+JPM.US,JPMorgan Chase,DJIA
+MCD.US,McDonald's,DJIA
+MRK.US,Merck,DJIA
+MSFT.US,Microsoft,DJIA
+NKE.US,Nike,DJIA
+NVDA.US,Nvidia,DJIA
+PG.US,Procter & Gamble,DJIA
+CRM.US,Salesforce,DJIA
+SHW.US,Sherwin-Williams,DJIA
+TRV.US,Travelers,DJIA
+UNH.US,UnitedHealth,DJIA
+V.US,Visa,DJIA
+WMT.US,Walmart,DJIA
+ADS.DE,Adidas,SX5E
+ADYEN.AS,Adyen,SX5E
+AD.AS,Ahold Delhaize,SX5E
+AI.PA,Air Liquide,SX5E
+AIR.PA,Airbus,SX5E
+ALV.DE,Allianz,SX5E
+ABI.BR,Anheuser-Busch InBev,SX5E
+ARGX.BR,Argenx,SX5E
+ASML.AS,ASML Holding,SX5E
+CS.PA,Axa,SX5E
+BAS.DE,BASF,SX5E
+BAYN.DE,Bayer,SX5E
+BBVA.MC,BBVA,SX5E
+SAN.MC,Banco Santander,SX5E
+BMW.DE,BMW,SX5E
+BNP.PA,BNP Paribas,SX5E
+BN.PA,Danone,SX5E
+DBK.DE,Deutsche Bank,SX5E
+DB1.DE,Deutsche Börse,SX5E
+DHL.DE,Deutsche Post,SX5E
+DTE.DE,Deutsche Telekom,SX5E
+ENEL.MI,Enel,SX5E
+ENGI.PA,Engie,SX5E
+ENI.MI,Eni,SX5E
+EL.PA,EssilorLuxottica,SX5E
+RACE.MI,Ferrari,SX5E
+RMS.PA,Hermès,SX5E
+IBE.MC,Iberdrola,SX5E
+ITX.MC,Inditex,SX5E
+IFX.DE,Infineon Technologies,SX5E
+INGA.AS,ING Group,SX5E
+ISP.MI,Intesa Sanpaolo,SX5E
+OR.PA,L'Oréal,SX5E
+MC.PA,LVMH Moët Hennessy Louis Vuitton,SX5E
+MBG.DE,Mercedes-Benz Group,SX5E
+MUV2.DE,Munich Re,SX5E
+NOKIA.HE,Nokia,SX5E
+NDA-FI.HE,Nordea,SX5E
+PRX.AS,Prosus,SX5E
+RHM.DE,Rheinmetall,SX5E
+SAF.PA,Safran,SX5E
+SGO.PA,Saint-Gobain,SX5E
+SAN.PA,Sanofi,SX5E
+SAP.DE,SAP,SX5E
+SU.PA,Schneider Electric,SX5E
+SIE.DE,Siemens,SX5E
+ENR.DE,Siemens Energy,SX5E
+TTE.PA,TotalEnergies,SX5E
+DG.PA,Vinci SA,SX5E
+UCG.MI,UniCredit,SX5E

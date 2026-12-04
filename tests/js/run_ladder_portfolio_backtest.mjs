@@ -1,8 +1,15 @@
 /* Portfolio ladder backtest tests. Dev-time only; run: node tests/js/run_ladder_portfolio_backtest.mjs */
 
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
 import {
   atrSeries,
   cleanBars,
+  mulberry32,
   parseArgs,
   parseEntry,
   parseExit,
@@ -11,6 +18,7 @@ import {
   parseSizing,
   parseTrend,
   psarSeries,
+  readSymbolList,
   renderTable,
   runPortfolio,
   trendSeries,
@@ -673,6 +681,400 @@ const symbols = (r) => r.openAtEnd.map((l) => l.symbol).sort().join();
     const r = runT(limSeries, "pct:40/40", 1000, extra, "tp", "macd-limit");
     check(`duplicate same-day bars fund once under macd-limit (${name})`, close(r.minCash, 600) && close(r.endEquity, 1000) && r.openAtEndCount === 1, JSON.stringify([r.minCash, r.endEquity, r.openAtEndCount]));
   }
+}
+
+{
+  const cap = (series, maxOpen, extra = {}) =>
+    runPortfolio({ series: new Map(Object.entries(series)), sizing: parseSizing("pct:20/20"), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", entryMode: "score", maxOpen, ...extra });
+  const r = cap({ A: instrument([100, 100], [0]), B: instrument([100, 100], [0]), C: instrument([100, 100], [0]) }, 2);
+  check("maxOpen: A and B open, C blocked", r.openAtEnd.map((l) => l.symbol).join() === "A,B" && r.blocked.entries === 1, JSON.stringify([r.openAtEnd, r.blocked]));
+  check("maxOpen: recorded on the result", r.maxOpen === 2 && cap({ A: instrument([100, 100], [0]) }, null).maxOpen === null);
+
+  const freed = cap({ A: instrument([100, 110, 110], [0]), B: instrument([50, 50, 50], [0]), D: instrument([30, 30, 30], [1]) }, 2);
+  check("maxOpen: a same-day close frees the slot", freed.closed.length === 1 && freed.closed[0].symbol === "A" && freed.openAtEnd.map((l) => l.symbol).join() === "B,D" && freed.blocked.entries === 0, JSON.stringify([freed.closed, freed.openAtEnd, freed.blocked]));
+
+  for (const bad of [0, -1, 1.5, "20"]) {
+    let threw = false;
+    try {
+      cap({ A: instrument([100, 100], [0]) }, bad);
+    } catch {
+      threw = true;
+    }
+    check(`maxOpen refuses ${JSON.stringify(bad)}`, threw);
+  }
+
+  const three = { A: instrument([100, 95, 120, 90], [0, 2]), B: instrument([40, 44, 30, 31], [0]), C: instrument([60, 60, 66, 66], [1]) };
+  const { maxOpen: capped, ...cappedRest } = cap(three, 3);
+  const { maxOpen: none, ...noneRest } = cap(three, null);
+  check("maxOpen: a cap that never binds changes nothing", JSON.stringify(cappedRest) === JSON.stringify(noneRest) && capped === 3 && none === null);
+  const omitted = runPortfolio({ series: new Map(Object.entries(three)), sizing: parseSizing("pct:20/20"), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", entryMode: "score" });
+  const nulls = cap(three, null, { seed: null, escalationStepPct: null, tpCapPts: null, triggersPct: null });
+  check("tuning options passed as explicit nulls equal omitting them", JSON.stringify(nulls) === JSON.stringify(omitted));
+}
+
+{
+  const gen = mulberry32(1);
+  const first = [gen(), gen(), gen()];
+  const want = [0.6270739405881613, 0.002735721180215478, 0.5274470399599522];
+  check("mulberry32(1) first three outputs", first.every((x, k) => x === want[k]), JSON.stringify(first));
+
+  const opts = (series, sizing, extra = {}) =>
+    runPortfolio({ series: new Map(Object.entries(series)), sizing: parseSizing(sizing), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", entryMode: "score", ...extra });
+  const abc = () => ({ A: instrument([100, 100], [0]), B: instrument([100, 100], [0]), C: instrument([100, 100], [0]) });
+  const without = (r, ...keys) => JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k))));
+
+  const r1 = opts(abc(), "pct:40/40", { seed: 1 });
+  check("seed 1 funds C and A, blocks B", r1.openAtEnd.map((l) => l.symbol).sort().join() === "A,C" && r1.blocked.entries === 1 && r1.seed === 1, JSON.stringify([r1.openAtEnd, r1.blocked]));
+  check("seed recorded null by default", opts(abc(), "pct:40/40").seed === null);
+  check("repeated seed 7 is deep-equal", JSON.stringify(opts(abc(), "pct:60/40", { seed: 7 })) === JSON.stringify(opts(abc(), "pct:60/40", { seed: 7 })));
+  const opened = new Set();
+  for (let seed = 1; seed <= 20; seed++) for (const l of opts(abc(), "pct:60/40", { seed }).openAtEnd) opened.add(l.symbol);
+  check("seeds 1-20 open at least two different symbols", opened.size >= 2, [...opened].join());
+
+  const singles = () => ({ A: instrument([100, 100, 100], [0]), B: instrument([100, 100, 100], [1]), C: instrument([100, 100, 100], [2]) });
+  check("single-candidate days draw nothing", without(opts(singles(), "pct:20/20", { seed: 5 }), "seed") === without(opts(singles(), "pct:20/20"), "seed"));
+
+  for (const bad of [-1, 1.5, 2 ** 32, "1", NaN]) {
+    let threw = false;
+    try {
+      opts(abc(), "pct:40/40", { seed: bad });
+    } catch {
+      threw = true;
+    }
+    check(`seed refuses ${JSON.stringify(bad)}`, threw);
+  }
+  let rankThrew = false;
+  try {
+    opts(abc(), "pct:40/40", { seed: 1, trendMode: "sma200", protect: ["rank"] });
+  } catch {
+    rankThrew = true;
+  }
+  check("seed with rank is refused", rankThrew);
+  check("seed 0 and 2^32-1 are accepted", opts(abc(), "pct:40/40", { seed: 0 }).seed === 0 && opts(abc(), "pct:40/40", { seed: 2 ** 32 - 1 }).seed === 2 ** 32 - 1);
+
+  check("seed 1 funded order is unsorted C,A", r1.openAtEnd.map((l) => l.symbol).join() === "C,A", r1.openAtEnd.map((l) => l.symbol).join());
+
+  const multi = { A: instrument([100, 100, 100], [0]), B: instrument([100, 100, 100], [0]), C: instrument([100, 100, 100], [0]), D: instrument([100, 100, 100], [0]), E: instrument([100, 100, 100], [1]), F: instrument([100, 100, 100], [1]), G: instrument([100, 100, 100], [1]) };
+  const seq = opts(multi, "pct:10/10", { seed: 1 }).openAtEnd.map((l) => l.symbol).join();
+  check("seed 1 funds D,B,A,C then E,F,G across two multi-candidate days", seq === "D,B,A,C,E,F,G", seq);
+
+  const lone = { X: instrument([100, 100, 100], [0]), A: instrument([100, 100, 100], [1]), B: instrument([100, 100, 100], [1]), C: instrument([100, 100, 100], [1]), D: instrument([100, 100, 100], [1]) };
+  const loneSeq = opts(lone, "pct:10/10", { seed: 1 }).openAtEnd.map((l) => l.symbol).join();
+  check("a single-candidate day draws nothing from the stream", loneSeq === "X,D,B,A,C", loneSeq);
+
+  const quiet = { X: instrument([100, 100, 100], []), A: instrument([100, 100, 100], [1]), B: instrument([100, 100, 100], [1]), C: instrument([100, 100, 100], [1]), D: instrument([100, 100, 100], [1]) };
+  const quietSeq = opts(quiet, "pct:10/10", { seed: 1 }).openAtEnd.map((l) => l.symbol).join();
+  check("a day with no candidates draws nothing from the stream", quietSeq === "D,B,A,C", quietSeq);
+  const mixed = { X: instrument([100, 100, 100, 100], []), Y: instrument([100, 100, 100, 100], [1]), A: instrument([100, 100, 100, 100], [2]), B: instrument([100, 100, 100, 100], [2]), C: instrument([100, 100, 100, 100], [2]), D: instrument([100, 100, 100, 100], [2]) };
+  const mixedSeq = opts(mixed, "pct:10/10", { seed: 1 }).openAtEnd.map((l) => l.symbol).join();
+  check("empty, single and multi-candidate days draw only on the multi day", mixedSeq === "Y,D,B,A,C", mixedSeq);
+
+  const dupBars = [T0, T0 + 3600, T0 + DAY].map((time) => ({ time, open: 100, high: 100, low: 100, close: 100 }));
+  const dup = opts({ A: { bars: dupBars, entry: [true, true, false] } }, "pct:40/40", { seed: 1 });
+  check("duplicate same-day bars fund once under a seed", close(dup.minCash, 600) && close(dup.endEquity, 1000) && dup.openAtEndCount === 1 && close(dup.endEquity, 1000 + dup.realizedNet + dup.openUnrealized), JSON.stringify([dup.minCash, dup.endEquity, dup.openAtEndCount]));
+}
+
+{
+  const fixture = (extra = {}, highs = { 200: 107 }) =>
+    runPortfolio({
+      series: new Map([["A", instrument(Array(201).fill(100), [0], [], {}, highs)]]),
+      sizing: parseSizing("pct:50/50@5/3"),
+      capital: 1000,
+      start: "2026-01-01",
+      end: null,
+      exitMode: "tp",
+      entryMode: "score",
+      ...extra,
+    });
+  const without = (r, ...keys) => JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k))));
+  const sold = (r) => (r.closedCount === 1 && r.closed[0].closeDate === "2026-07-24" ? r.closed[0].price : null);
+  check("escalation: default step does not sell at 107", fixture().closedCount === 0);
+  for (const step of [0, 0.5]) {
+    const r = fixture({ escalationStepPct: step });
+    check(`escalation: step ${step} sells at 105.56`, sold(r) != null && close(sold(r), 100 * (1 + 5 / 0.9 / 100), 1e-6) && r.escalationStepPct === step, JSON.stringify(r.closed));
+  }
+  for (const bad of [-1, NaN, Infinity, "1"]) {
+    let threw = false;
+    try {
+      fixture({ escalationStepPct: bad });
+    } catch {
+      threw = true;
+    }
+    check(`escalationStepPct refuses ${JSON.stringify(bad)}`, threw);
+  }
+  check("escalation: step 1 changes nothing", without(fixture({ escalationStepPct: 1 }), "escalationStepPct") === without(fixture(), "escalationStepPct") && fixture().escalationStepPct === null);
+
+  const trig = (extra = {}, sizing = "pct:50/50") => {
+    const bars = [
+      { time: T0, open: 100, high: 100, low: 100, close: 100 },
+      { time: T0 + DAY, open: 90, high: 90, low: 79, close: 90 },
+    ];
+    return runPortfolio({ series: new Map([["A", { bars, entry: [true, false] }]]), sizing: parseSizing(sizing), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", entryMode: "score", ...extra });
+  };
+  const t1 = trig({ triggersPct: [-20] });
+  check("triggers [-20] buys R2 at 80", close(t1.openInvested, 1000) && close(t1.openUnrealized, 12.5), JSON.stringify([t1.openInvested, t1.openUnrealized]));
+  check("triggers default does not buy R2", close(trig().openInvested, 500) && trig().triggersPct === null);
+  const bads = [
+    [[-20, -35], "pct:50/50"],
+    [[-35, -20], "pct:8/13/21"],
+    [[-20, -20], "pct:8/13/21"],
+    [[0], "pct:50/50"],
+    [[-100], "pct:50/50"],
+    [[5], "pct:50/50"],
+    [[], "pct:50/50"],
+    ["-20", "pct:50/50"],
+  ];
+  for (const [list, sizing] of bads) {
+    let threw = false;
+    try {
+      trig({ triggersPct: list }, sizing);
+    } catch {
+      threw = true;
+    }
+    check(`triggersPct refuses ${JSON.stringify(list)} on ${sizing}`, threw);
+  }
+  check("triggers [-23.6, -38.2] changes nothing", without(trig({ triggersPct: [-23.6, -38.2] }, "pct:4/6.5/10.5@5/3/2"), "triggersPct") === without(trig({}, "pct:4/6.5/10.5@5/3/2"), "triggersPct"));
+}
+
+{
+  const fixture = (extra = {}) =>
+    runPortfolio({
+      series: new Map([["A", instrument(Array(201).fill(100), [0], [], {}, { 200: 107 })]]),
+      sizing: parseSizing("pct:50/50@5/3"),
+      capital: 1000,
+      start: "2026-01-01",
+      end: null,
+      exitMode: "tp",
+      entryMode: "score",
+      ...extra,
+    });
+  const without = (r, ...keys) => JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k))));
+  const c1 = fixture({ tpCapPts: 1 });
+  check("tpCapPts 1 sells at 106.67", c1.closedCount === 1 && close(c1.closed[0].price, 100 * (1 + 6 / 0.9 / 100), 1e-6) && c1.tpCapPts === 1, JSON.stringify(c1.closed));
+  const c0 = fixture({ tpCapPts: 0 });
+  check("tpCapPts 0 sells at 105.56", c0.closedCount === 1 && close(c0.closed[0].price, 100 * (1 + 5 / 0.9 / 100), 1e-6), JSON.stringify(c0.closed));
+  check("tpCapPts 3 does not sell", fixture({ tpCapPts: 3 }).closedCount === 0);
+  for (const bad of [-1, NaN, "3"]) {
+    let threw = false;
+    try {
+      fixture({ tpCapPts: bad });
+    } catch {
+      threw = true;
+    }
+    check(`tpCapPts refuses ${JSON.stringify(bad)}`, threw);
+  }
+  const c4 = fixture({ tpCapPts: 1, sizing: parseSizing("pct:50/50@4/3") });
+  check("tpCapPts uses the run's own net TPs", c4.closedCount === 1 && close(c4.closed[0].price, 100 * (1 + 5 / 0.9 / 100), 1e-6), JSON.stringify(c4.closed));
+  check("tpCapPts 1000 changes nothing", without(fixture({ tpCapPts: 1000 }), "tpCapPts") === without(fixture(), "tpCapPts") && fixture().tpCapPts === null);
+}
+
+{
+  const mk = (rows, entry) => ({
+    bars: rows.map(([open, high, low, close], i) => ({ time: T0 + i * DAY, open, high, low, close })),
+    entry: rows.map((_, i) => entry.includes(i)),
+  });
+  // Day 0 entries; day 1 dips to the -20% trigger; day 3 hits the capped TP and frees a slot for E.
+  const path5 = [[100, 100, 100, 100], [80, 80, 75, 78], [90, 90, 90, 90], [130, 130, 130, 130], [130, 130, 130, 130]];
+  const half = path5.map((r) => r.map((x) => x * 0.5));
+  const series = new Map([["A", mk(path5, [0])], ["B", mk(path5, [0])], ["C", mk(path5, [0])], ["D", mk(half, [0, 3])], ["E", mk(path5, [3])]]);
+  const r = runPortfolio({ series, sizing: parseSizing("pct:20/20@5/3"), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", entryMode: "score", maxOpen: 2, seed: 3, escalationStepPct: 0.5, tpCapPts: 2, triggersPct: [-20] });
+  check("combined: the fixture exercises closes, rung adds and blocked entries", r.closedCount === 2 && r.rungAtClose.R2 === 2 && r.blocked.entries === 2 && r.openAtEndCount === 1, JSON.stringify([r.closedCount, r.rungAtClose, r.blocked, r.openAtEndCount]));
+  check("combined: cash never negative", r.minCash >= 0 && close(r.minCash, 200), String(r.minCash));
+  const ladders = [...r.closed.map((c) => [c.openDate, c.closeDate]), ...r.openAtEnd.map((l) => [l.openDate, null])];
+  const days = ["2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-01-09"];
+  const openCounts = days.map((d) => ladders.filter(([o, c]) => o <= d && (c === null || c > d)).length);
+  check("combined: never more than 2 open ladders", openCounts.every((n) => n <= 2) && Math.max(...openCounts) === 2, openCounts.join());
+  check("combined: end equity is capital plus realized plus unrealized", close(r.endEquity, 1000 + r.realizedNet + r.openUnrealized) && close(r.endEquity, 1333), String(r.endEquity));
+}
+
+const CLI = fileURLToPath(new URL("../../tools/ladder_portfolio_backtest.mjs", import.meta.url));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "ladder-cli-"));
+try {
+  const cli = (args) => spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8" });
+  const noDb = path.join(tmp, "no-such-dir", "market.db");
+  const write = (name, text) => {
+    const p = path.join(tmp, name);
+    fs.writeFileSync(p, text);
+    return p;
+  };
+  const dbFile = path.join(tmp, "market.db");
+  {
+    const db = new DatabaseSync(dbFile);
+    db.exec("CREATE TABLE bars (symbol TEXT NOT NULL, timeframe TEXT NOT NULL, ts INTEGER NOT NULL, open REAL NOT NULL, high REAL NOT NULL, low REAL NOT NULL, close REAL NOT NULL, volume REAL, PRIMARY KEY (symbol, timeframe, ts)) WITHOUT ROWID");
+    const ins = db.prepare("INSERT INTO bars VALUES (?, 'd1', ?, ?, ?, ?, ?, 0)");
+    for (const symbol of ["X.US", "Y.DE"]) {
+      for (let i = 0; i < 30; i++) {
+        const c = 100 + i * 0.1;
+        ins.run(symbol, T0 + i * DAY, c, c + 0.5, c - 0.5, c);
+      }
+    }
+    db.close();
+  }
+  const list = write("list.csv", "symbol,name\nX.US,Ex\n Y.DE ,Why\n\nZ.US,Zed\nX.US,Ex again\n");
+
+  {
+    const throwsNaming = (argv, re) => {
+      try {
+        parseArgs(argv);
+        return false;
+      } catch (e) {
+        return re.test(e.message);
+      }
+    };
+    const d = parseArgs([]);
+    check("parseArgs defaults: tuning off", same(d.maxOpen, [null]) && same(d.seed, [null]) && same(d.escStep, [null]) && same(d.tpCap, [null]) && same(d.triggers, [null]) && d.symbols === null);
+    const o = parseArgs(["--max-open", "10,none,20", "--seed", "1,2", "--esc-step", "0,0.5", "--tp-cap", "none,3", "--triggers", "-20/-35,-23.6/-38.2", "--sizing", "pct:4/6.5/10.5@5/3/2"]);
+    check("parseArgs reads --max-open", same(o.maxOpen, [10, null, 20]), JSON.stringify(o.maxOpen));
+    check("parseArgs reads --seed", same(o.seed, [1, 2]));
+    check("parseArgs reads --esc-step", same(o.escStep, [0, 0.5]));
+    check("parseArgs reads --tp-cap", same(o.tpCap, [null, 3]));
+    check("parseArgs reads --triggers", same(o.triggers, [[-20, -35], [-23.6, -38.2]]), JSON.stringify(o.triggers));
+    check("parseArgs accepts seed bounds", same(parseArgs(["--seed", "0,4294967295"]).seed, [0, 4294967295]));
+    check("parseArgs accepts triggers for the static sizing", same(parseArgs(["--triggers", "-20/-35/-50", "--sizing", "static"]).triggers, [[-20, -35, -50]]));
+
+    for (const [argv, re] of [
+      [["--max-open", "0"], /--max-open/],
+      [["--max-open", "x"], /--max-open/],
+      [["--max-open", "10,0"], /--max-open/],
+      [["--max-open", "1.5"], /--max-open/],
+      [["--max-open", ""], /--max-open/],
+      [["--seed", "-1"], /--seed/],
+      [["--seed", "1.5"], /--seed/],
+      [["--seed", "4294967296"], /--seed/],
+      [["--seed", "1,x"], /--seed/],
+      [["--seed", ""], /--seed/],
+      [["--esc-step", "-1"], /--esc-step/],
+      [["--esc-step", "x"], /--esc-step/],
+      [["--esc-step", ""], /--esc-step/],
+      [["--tp-cap", "-2"], /--tp-cap/],
+      [["--tp-cap", "abc"], /--tp-cap/],
+      [["--tp-cap", ""], /--tp-cap/],
+      [["--triggers", "-20/-35", "--sizing", "pct:50/50"], /--triggers/],
+      [["--triggers", "-35/-20", "--sizing", "pct:4/6.5/10.5"], /--triggers/],
+      [["--triggers", "-20/-20", "--sizing", "pct:4/6.5/10.5"], /--triggers/],
+      [["--triggers", "0", "--sizing", "pct:50/50"], /--triggers/],
+      [["--triggers", "-100", "--sizing", "pct:50/50"], /--triggers/],
+      [["--triggers", "5", "--sizing", "pct:50/50"], /--triggers/],
+      [["--triggers", "x", "--sizing", "pct:50/50"], /--triggers/],
+      [["--triggers", "", "--sizing", "pct:50/50"], /--triggers/],
+      [["--triggers", "-20", "--sizing", "pct:50/50,pct:4/6.5/10.5"], /--triggers/],
+      [["--triggers", "-20"], /--triggers/],
+      [["--seed", "1", "--trend", "sma200", "--protect", "rank"], /--seed/],
+      [["--seed", "1", "--trend", "sma200", "--protect", "none,gated-rungs+rank"], /--seed/],
+    ]) check(`parseArgs refuses ${argv.join(" ")}`, throwsNaming(argv, re));
+    check("parseArgs allows --seed with protections other than rank", same(parseArgs(["--seed", "1", "--trend", "sma200", "--protect", "no-rungs"]).seed, [1]));
+
+    const lines = (rs) => renderTable(rs).split("\n");
+    const base = { A: instrument([100, 100], [0]) };
+    const mkRun = (extra = {}) => runPortfolio({ series: new Map(Object.entries(base)), sizing: parseSizing("pct:50/50"), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", entryMode: "score", ...extra });
+    const plain = mkRun();
+    const tuned = { ...plain, maxOpen: 20, seed: 7, triggersPct: [-20, -35] };
+    check("table: no Tuning column by default", !lines([plain, plain])[0].includes("Tuning"));
+    const t = lines([plain, tuned]);
+    check("table: header ends with Tuning", / Tuning$/.test(t[0]) && t[0].endsWith("Max ladder  Tuning"), t[0]);
+    check("table: untuned row shows -", /\s-$/.test(t[1]) && !t[1].includes("max"), t[1]);
+    check("table: tuned row shows max20 seed7 trg-20/-35", t[2].endsWith("  max20 seed7 trg-20/-35"), t[2]);
+    const all = lines([{ ...plain, maxOpen: 20, seed: 7, escalationStepPct: 0.5, tpCapPts: 3, triggersPct: [-20] }]);
+    check("table: all five tokens in order", all[1].endsWith("  max20 seed7 esc0.5 cap+3 trg-20"), all[1]);
+    for (const [field, value, token] of [
+      ["maxOpen", 20, "max20"],
+      ["seed", 7, "seed7"],
+      ["escalationStepPct", 0.5, "esc0.5"],
+      ["tpCapPts", 3, "cap+3"],
+      ["triggersPct", [-20, -35], "trg-20/-35"],
+      ["seed", 0, "seed0"],
+      ["escalationStepPct", 0, "esc0"],
+      ["tpCapPts", 0, "cap+0"],
+    ]) {
+      const alone = lines([plain, { ...plain, [field]: value }]);
+      check(`table: ${field} ${JSON.stringify(value)} alone shows ${token}`, / Tuning$/.test(alone[0]) && alone[1].endsWith("  -") && alone[2].endsWith(`  ${token}`) && !alone[2].includes("max") === (field !== "maxOpen"), alone.join("|"));
+    }
+    const both = lines([plain, { ...tuned, trendMode: "sma200" }]);
+    check("table: Protect comes before Tuning", /Protect +Tuning$/.test(both[0]) && /sma200 none r0 +max20 seed7 trg-20\/-35$/.test(both[2]) && /- none r0 +-$/.test(both[1]), both.join("|"));
+    const protOnly = lines([plain, { ...plain, trendMode: "sma200" }]);
+    check("table: Protect alone has no Tuning column", /Protect$/.test(protOnly[0]) && !protOnly[0].includes("Tuning"));
+  }
+
+  {
+    const fixed = ["--db", dbFile, "--symbols", list, "--start", "2026-01-05", "--json"];
+    const res = cli(fixed);
+    check("symbols CLI exits 0", res.status === 0, res.stderr);
+    let out = {};
+    try {
+      out = JSON.parse(res.stdout);
+    } catch (e) {
+      check("symbols CLI prints JSON", false, res.stdout.slice(0, 200));
+    }
+    check("symbols CLI: 2 instruments, missing Z.US, file: label", out.instruments === 2 && same(out.missing, ["Z.US"]) && out.universe === `file:${list}`, JSON.stringify([out.instruments, out.missing, out.universe]));
+    const text = cli(["--db", dbFile, "--symbols", list, "--start", "2026-01-05"]);
+    check("symbols CLI text header names the label", text.status === 0 && text.stdout.split("\n")[0] === `Universe file:${list}: 2 instruments (no D1 bars: Z.US)`, text.stdout.split("\n")[0]);
+    const late = cli(["--db", dbFile, "--symbols", list, "--start", "2027-01-01", "--json"]);
+    check("symbols CLI: no bars on or after --start is missing", late.status === 0 && same(JSON.parse(late.stdout).missing, ["X.US", "Y.DE", "Z.US"]), late.stdout.slice(0, 200));
+
+    const tuning = cli([...fixed, "--max-open", "10,none", "--seed", "1,2", "--tp-cap", "3", "--sizing", "pct:4/6.5/10.5@5/3/2"]);
+    check("tuning CLI exits 0", tuning.status === 0, tuning.stderr);
+    const rs = JSON.parse(tuning.stdout).results;
+    check("tuning CLI prints four results in order", rs.length === 4 && same(rs.map((x) => [x.maxOpen, x.seed]), [[10, 1], [10, 2], [null, 1], [null, 2]]), JSON.stringify(rs.map((x) => [x.maxOpen, x.seed])));
+    check("tuning CLI records tpCapPts 3 and null esc and triggers", rs.every((x) => x.tpCapPts === 3 && x.escalationStepPct === null && x.triggersPct === null));
+    const trg = JSON.parse(cli([...fixed, "--esc-step", "0.5", "--triggers", "-20/-35,-23.6/-38.2", "--sizing", "pct:4/6.5/10.5@5/3/2"]).stdout).results;
+    check("tuning CLI records esc and triggers", same(trg.map((x) => [x.escalationStepPct, x.triggersPct, x.maxOpen, x.seed, x.tpCapPts]), [[0.5, [-20, -35], null, null, null], [0.5, [-23.6, -38.2], null, null, null]]), JSON.stringify(trg.map((x) => x.triggersPct)));
+    const plainRun = JSON.parse(cli([...fixed, "--sizing", "pct:4/6.5/10.5@5/3/2"]).stdout).results[0];
+    check("tuning CLI without options records nulls", ["maxOpen", "seed", "escalationStepPct", "tpCapPts", "triggersPct"].every((k) => plainRun[k] === null));
+    const tuningText = cli(["--db", dbFile, "--symbols", list, "--start", "2026-01-05", "--max-open", "10", "--seed", "4", "--sizing", "pct:50/50"]);
+    check("tuning CLI text table shows the Tuning cell", tuningText.status === 0 && /Tuning$/m.test(tuningText.stdout) && /max10 seed4$/m.test(tuningText.stdout), tuningText.stdout);
+
+    const refuse = (name, args, re) => {
+      const r = cli(args);
+      check(`CLI refuses ${name} before opening the database`, r.status !== 0 && r.status !== null && re.test(r.stderr) && r.stdout === "", `${r.status} ${r.stderr}`);
+    };
+    const empty = write("empty.csv", "symbol,name\n");
+    const noCol = write("nocol.csv", "ticker,name\nX.US,Ex\n");
+    const blank = write("blank.csv", "symbol\n\n  \n");
+    refuse("a missing --symbols file", ["--db", noDb, "--symbols", path.join(tmp, "absent.csv")], /--symbols/);
+    refuse("a --symbols file without a symbol column", ["--db", noDb, "--symbols", noCol], /--symbols/);
+    refuse("a header-only --symbols file", ["--db", noDb, "--symbols", empty], /--symbols/);
+    refuse("a --symbols file with only blank rows", ["--db", noDb, "--symbols", blank], /--symbols/);
+    refuse("--symbols with --universe", ["--db", noDb, "--symbols", list, "--universe", "catalog"], /--symbols/);
+    refuse("--universe before --symbols", ["--db", noDb, "--universe", "watchlist", "--symbols", list], /--symbols/);
+    for (const [name, args, opt] of [
+      ["--max-open 0", ["--max-open", "0"], "--max-open"],
+      ["--max-open x", ["--max-open", "x"], "--max-open"],
+      ["--seed -1", ["--seed", "-1"], "--seed"],
+      ["--seed 1.5", ["--seed", "1.5"], "--seed"],
+      ["--esc-step -1", ["--esc-step", "-1"], "--esc-step"],
+      ["--tp-cap -2", ["--tp-cap", "-2"], "--tp-cap"],
+      ["--tp-cap abc", ["--tp-cap", "abc"], "--tp-cap"],
+      ["--triggers -20/-35 with pct:50/50", ["--triggers", "-20/-35", "--sizing", "pct:50/50"], "--triggers"],
+      ["--triggers -35/-20 with 3 rungs", ["--triggers", "-35/-20", "--sizing", "pct:4/6.5/10.5"], "--triggers"],
+      ["--seed with rank", ["--seed", "1", "--trend", "sma200", "--protect", "rank"], "--seed"],
+    ]) refuse(name, ["--db", noDb, "--symbols", list, ...args], new RegExp(opt));
+  }
+
+  {
+    const f = (name, text) => readSymbolList(write(name, text));
+    check("readSymbolList trims, dedupes and ignores other columns", same(f("r1.csv", "name,symbol\nA,X.US\nB, Y.DE \n\nC,X.US\n"), ["X.US", "Y.DE"]));
+    check("readSymbolList uses the quoting rules of the catalog CSV", same(f("r2.csv", 'name,symbol\n"Foo, Inc",X.US\n"Bar ""B""",Y.DE\n'), ["X.US", "Y.DE"]), JSON.stringify(f("r2.csv", 'name,symbol\n"Foo, Inc",X.US\n"Bar ""B""",Y.DE\n')));
+    check("readSymbolList keeps file order", same(f("r3.csv", "symbol\nZ.US\nA.US\nM.US\n"), ["Z.US", "A.US", "M.US"]));
+    for (const [name, text] of [["e1.csv", "name\nA\n"], ["e2.csv", "symbol\n"], ["e3.csv", ""]]) {
+      let msg = null;
+      try {
+        f(name, text);
+      } catch (e) {
+        msg = e.message;
+      }
+      check(`readSymbolList refuses ${name} naming --symbols`, msg !== null && /--symbols/.test(msg), String(msg));
+    }
+    let missingMsg = null;
+    try {
+      readSymbolList(path.join(tmp, "absent.csv"));
+    } catch (e) {
+      missingMsg = e.message;
+    }
+    check("readSymbolList refuses a missing file naming --symbols", missingMsg !== null && /--symbols/.test(missingMsg), String(missingMsg));
+  }
+
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
 }
 
 if (failures) {

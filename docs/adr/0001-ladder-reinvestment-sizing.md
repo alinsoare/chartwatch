@@ -1532,13 +1532,79 @@ end, +22% unrealized. At 0.5% it sells on 2026-05-06 at 667.44 for €145.
   outnumber free slots. An upper bound on the escalated TP is the other fix for stuck ladders. It is
   untested.
 
+### Bluechip ladder tuning on Dow 30 and Euro Stoxx 50
+
+Question: does one change to the half-rung 5/3/2 ladder improve safety on a bluechip list and also on the
+global large caps? The tuning set is the Dow Jones Industrial Average and the Euro Stoxx 50 (80 instruments,
+`tools/universes/dow30-eurostoxx50.csv`). The second universe is the 92 global large caps above.
+
+- **Membership.** Constituent lists read on 2026-12-04 from
+  `https://en.wikipedia.org/wiki/Dow_Jones_Industrial_Average` and
+  `https://en.wikipedia.org/wiki/EURO_STOXX_50`. The DJIA list follows that page as read: it includes
+  Alphabet (class A) and not Verizon. Bars exist for 80 of 80, none missing. Home listings in local
+  currency, no FX. Ferrari (`RACE.MI`), Argenx (`ARGX.BR`) and Airbus (`AIR.PA`) are Dutch-registered
+  without an Amsterdam listing, so their primary euro-area listing is used. The list is chosen by membership, not by past returns.
+- **Survivorship.** Current members applied to 2023–2026 windows carry survivorship bias, on both lists.
+- **Overlap.** The two universes share 16 symbols, so the second one is a different selection rule, not a
+  later period: AAPL.US, ABI.BR, AI.PA, AMGN.US, ASML.AS, CSCO.US, CVX.US, DIS.US, HON.US, IBE.MC, JNJ.US,
+  KO.US, MRK.US, PG.US, TRV.US, V.US. The 76 large caps outside it are reported in the last column.
+- **Protocol.** Half rungs `pct:4/6.5/10.5@5/3/2`, triggers −23.6/−38.2, max 20 open, seeded same-day
+  funding, production escalation, €40k, entry `score`, exit `tp`. Seeds 1–50 for the 3y starts 2023-12-01,
+  2023-12-03, 2024-01-02, 2024-03-01 and the 1y start 2025-12-03, all ending 2026-12-03: 200 3y and 50 1y
+  runs per row and universe.
+- **Metrics.** Yearly return is `(end equity / capital)^(1 / years) − 1`. Worst DD is the largest max
+  drawdown over the 200 runs. Stuck is the mean number of ladders open at the end at −30% or worse. p10 is
+  the 21st lowest of the 200 yearly returns. Median is over the 200 3y runs, 1y over the 50 1y runs. Wins
+  are (start, seed) pairs on the tuning set where the variant's yearly return is strictly above the
+  baseline's.
+- **Qualify.** On both universes: worst DD and stuck no higher than the baseline's, p10 no lower, compared
+  unrounded. The table rounds, so a printed tie can still fail by a hair. The winner needs to qualify, beat
+  the baseline's tuning median and win at least 120 of 200 pairs.
+- **Port fidelity.** The committed harness at max 20 with seeds 1–50 reproduces all 250 3y and 1y yearly
+  returns of the earlier large-caps `score` run, maximum absolute difference 0.
+
+Stage 1 changes one axis at a time. Tune is the 80-name list, LC the 92 large caps. Returns in percent per
+year, stuck per run. The last column repeats the three comparisons on the 76 non-overlapping large caps.
+
+| Variant | Tune DD | Tune stuck | Tune p10 | Tune median | Tune 1y | LC DD | LC stuck | LC p10 | LC median | LC 1y | Wins /200 | Qualifies | Non-overlap |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Baseline | 24.6 | 2.220 | 6.6 | 10.2 | −3.9 | 20.4 | 0.025 | 24.5 | 27.5 | 41.3 | – | yes | yes |
+| TP cap +3 | 20.7 | 1.275 | 7.7 | 11.2 | −4.5 | 22.4 | 0.020 | 23.9 | 26.9 | 41.0 | 115 | LC DD, LC p10 | DD, p10 |
+| TP cap +5 | 20.7 | 1.255 | 7.7 | 12.3 | −4.1 | 22.2 | 0.020 | 24.6 | 27.1 | 41.3 | 131 | LC DD | DD, p10 |
+| TP cap +8 | 21.5 | 1.165 | 8.0 | 12.4 | −3.9 | 21.0 | 0.025 | 24.5 | 26.9 | 41.3 | 140 | LC DD, LC p10 | p10 |
+| Size ×0.75 | 28.8 | 2.215 | 5.3 | 10.6 | −2.8 | 23.3 | 0.060 | 23.6 | 28.1 | 45.7 | 105 | Tune DD, Tune p10, LC DD, LC stuck, LC p10 | DD, stuck, p10 |
+| Size ×1.0 | 34.6 | 1.805 | 4.3 | 10.2 | −5.1 | 25.5 | 0.070 | 21.3 | 27.3 | 43.2 | 99 | Tune DD, Tune p10, LC DD, LC stuck, LC p10 | DD, stuck, p10 |
+| Triggers −20/−35 | 28.5 | 2.575 | 5.4 | 9.8 | −1.9 | 19.7 | 0.010 | 24.1 | 27.4 | 41.9 | 91 | Tune DD, Tune stuck, Tune p10, LC p10 | p10 |
+| Triggers −30/−50 | 20.7 | 2.525 | 6.0 | 9.2 | 1.2 | 19.6 | 0.110 | 20.1 | 22.8 | 37.2 | 83 | Tune stuck, Tune p10, LC stuck, LC p10 | stuck, p10 |
+| Max open 10 | 28.7 | 0.710 | 2.1 | 7.3 | −2.0 | 18.0 | 0.000 | 12.7 | 14.8 | 19.6 | 45 | Tune DD, Tune p10, LC p10 | p10 |
+| Max open 15 | 24.8 | 1.325 | 5.6 | 9.9 | −3.2 | 21.8 | 0.000 | 19.0 | 21.5 | 31.7 | 91 | Tune DD, Tune p10, LC DD, LC p10 | p10 |
+| Max open 30 | 25.3 | 2.785 | 6.7 | 9.7 | −2.8 | 21.1 | 0.055 | 23.9 | 28.7 | 47.6 | 90 | Tune DD, Tune stuck, LC DD, LC stuck, LC p10 | stuck, p10 |
+| Max open none | 25.3 | 2.785 | 6.7 | 9.7 | −2.8 | 21.1 | 0.055 | 23.9 | 28.7 | 47.6 | 90 | Tune DD, Tune stuck, LC DD, LC stuck, LC p10 | stuck, p10 |
+| Net TP 6/4/2 | 24.1 | 1.965 | 7.7 | 10.7 | −4.3 | 19.0 | 0.025 | 24.7 | 28.1 | 42.2 | 108 | yes | p10 |
+| Net TP 8/5/3 | 22.6 | 2.125 | 7.8 | 11.3 | −4.9 | 20.5 | 0.005 | 23.9 | 26.7 | 38.3 | 109 | LC DD, LC p10 | yes |
+| Net TP 4/3/2 | 24.2 | 2.160 | 6.4 | 9.9 | −4.0 | 20.1 | 0.015 | 25.0 | 27.6 | 43.3 | 91 | Tune p10 | p10 |
+
+- **Baseline stays.** No axis has a winner, so there is no stage 2 and the Decision is unchanged.
+- A TP cap of +5 or +8 comes closest. It beats the baseline in 131 and 140 of 200 pairs, lifts the tuning
+  median by 2.0 and 2.1 points, and improves every tuning safety metric: worst DD 24.6 → 20.7 and 21.5,
+  stuck 2.22 → 1.26 and 1.17, p10 6.6 → 7.7 and 8.0. It fails on the large caps, where worst DD rises
+  from 20.4 to 22.2 and 21.0 and the median falls. The cap is the first candidate for a later test, for
+  example on the watchlist and catalog.
+- Net TP 6/4/2 is the only qualifier, but it wins 108 of 200 pairs, short of 120.
+- Size ×0.75 and ×1.0, wider or narrower triggers and a lower cap on open ladders all raise worst DD or
+  lower p10 on at least one universe. A cap of 10 or 15 cuts the large-caps median from 27.5 to 14.8 and 21.5.
+- Max open 30 and none give identical rows: the peak number of open ladders is 25–29, so 30 never binds.
+- Anomaly check on the tuning bars: IBM 2026-07-14 (−25%) and NVDA 2026-11-23 (+31.5%) were checked against
+  volume and the following bars and kept as genuine moves.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
   open ladders for a narrow watchlist and `8/12/18/27%` for the full universe, with sizes frozen at ladder
   open.
-- The open-ladder cap and a rule for which same-day signals get the free slots do not exist in
-  `tools/ladder_portfolio_backtest.mjs` or the app yet. Both are needed before the cap can ship.
+- The open-ladder cap and a rule for which same-day signals get the free slots now exist in
+  `tools/ladder_portfolio_backtest.mjs` (`--max-open`, `--seed`) but not in the app. Both are needed there
+  before the cap can ship.
 - Decide and enforce a cap on the sum of rung percentages before shipping.
 - `web/reports/ladder.js` derives all bounds from `settings.rungAmountsEur.length`, so N rungs need only
   matching `rungTriggersPct`/`rungNetTpPct` slices; the engine change is computing `rungAmountsEur`
@@ -1548,7 +1614,8 @@ end, +22% unrealized. At 0.5% it sells on 2026-05-06 at 667.44 for €145.
   (`--sizing` with an optional `@` net-TP list, `--exit tp,tp-macd,tp-peak,atr:k,psar,resistance,tp-candle`,
   `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`,
   `--trend sma200,sma200-slope,ema50-200,mom126` with `--protect none,rank,no-rungs,gated-rungs` (`+` combines),
-  `--reserve pct`). The single-instrument harness `tools/ladder_backtest.mjs`
+  `--reserve pct`, `--max-open n,none`, `--seed n`, `--esc-step pct`, `--tp-cap pts,none`,
+  `--triggers -a/-b`, `--symbols file`). The single-instrument harness `tools/ladder_backtest.mjs`
   remains and uses the production modules, but reads `RUNG_AMOUNTS_EUR` directly and must switch to
   `settings.rungAmountsEur` for dynamic sizing.
 - `tools/instrument_scorecard.mjs` holds the selection filters and the out-of-sample check
