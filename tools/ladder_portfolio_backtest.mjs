@@ -8,7 +8,8 @@
  *   [--end YYYY-MM-DD] [--sizing static,pct:3/5/8/13,pct:8/13/21@9/7/5,...]
  *   [--exit tp,tp-macd,tp-peak,atr:2.5,psar,resistance,tp-candle]
  *   [--entry score,candle,confirm,confirm:hammer,...]
- *   [--json]
+ *   [--trend sma200,sma200-slope,ema50-200,mom126 --protect none,rank,no-rungs+gated-rungs,...]
+ *   [--reserve 0,10,20,...] [--json]
  *
  * Rules, per instrument (one ladder at a time):
  * - Entry: score >= 2 on the bar's close, scored on the most recent
@@ -51,6 +52,15 @@
  * - A buy the cash pool cannot cover is skipped and counted as blocked.
  * - %-of-basis rung amounts are frozen at ladder open from
  *   basis = capital + cumulative realized net profit.
+ * - Trend protection (off by default, every signal is still offered for funding):
+ *   --trend picks the measure (trendSeries, causal, unknown reads as OK) and
+ *   needs --protect; a comma is one run each, "+" combines protections in a run.
+ *   "rank" funds a day's R1 entries trend-OK by strength first, then unknown,
+ *   then not OK; "no-rungs" never adds a rung to a ladder whose entry trend is
+ *   not OK (read at the signal bar; the previous bar for "monthly"); "gated-rungs"
+ *   keeps an R2+ buy limit live only when the previous close reads OK.
+ *   --reserve X: a new R1 may not leave cash under X% of capital + realized net;
+ *   rung adds may use it. Suppressed rungs are not counted as blocked adds.
  * Within a day: closes first (freeing cash), then adds, then new entries.
  * Prices are taken in each instrument's quote currency with no FX conversion.
  */
@@ -64,6 +74,7 @@ import { scoreInstrument, SOURCE_CANDLE, SOURCE_FVG_D1, SOURCE_MACD, SOURCE_OB_D
 import { computeRange } from "../web/screener/range.js";
 import { isMacdPositivePeak, selectDistanceTarget } from "../web/screener/signals.js";
 import { detectCandlePatterns } from "../web/indicators/candles.js";
+import { smaSeededEma } from "../web/indicators/series-math.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCAN_BAR_CAP = 420;
@@ -123,6 +134,68 @@ export function parseEntry(spec) {
   throw new Error(`Unknown entry mode "${spec}" (use score, score:N, score+candle:N, monthly, macd, macd-limit, candle, confirm, optionally :${BULLISH_PATTERNS.join("|")})`);
 }
 
+export const TREND_MODES = ["sma200", "sma200-slope", "ema50-200", "mom126"];
+export const PROTECTIONS = ["rank", "no-rungs", "gated-rungs"];
+
+export function parseTrend(spec) {
+  if (TREND_MODES.includes(spec)) return spec;
+  throw new Error(`Unknown --trend "${spec}" (use ${TREND_MODES.join(", ")})`);
+}
+
+export function parseProtect(spec) {
+  if (spec === "none") return [];
+  const items = (spec ?? "").split("+");
+  if (!items.every((p) => PROTECTIONS.includes(p)) || new Set(items).size !== items.length) {
+    throw new Error(`Unknown --protect "${spec}" (use none or ${PROTECTIONS.join("+")} combinations)`);
+  }
+  return items;
+}
+
+export function parseReserve(spec) {
+  const n = /^\d+(?:\.\d+)?$/.test(spec ?? "") ? Number(spec) : NaN;
+  if (!(n >= 0 && n < 100)) throw new Error(`Invalid --reserve "${spec}" (use a percentage from 0 up to, not including, 100)`);
+  return n;
+}
+
+const positive = (x) => Number.isFinite(x) && x > 0;
+
+/** ok[i] true/false/null (unknown) and strength[i], from bars 0..i only. */
+export function trendSeries(bars, mode) {
+  const n = bars.length;
+  const closes = bars.map((b) => b.close);
+  const ok = new Array(n).fill(null);
+  const strength = new Array(n).fill(null);
+  // The rolling-sum SMA of constant closes drifts by ulps; sma modes treat that as equality.
+  const set = (i, a, ref, eps = 0) => {
+    if (!Number.isFinite(a) || !positive(ref)) return;
+    const equal = Math.abs(a / ref - 1) < eps;
+    ok[i] = !equal && a > ref;
+    strength[i] = equal ? 0 : a / ref - 1;
+  };
+  if (mode === "sma200" || mode === "sma200-slope") {
+    const sma = new Array(n).fill(NaN);
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      sum += closes[i];
+      if (i >= 200) sum -= closes[i - 200];
+      if (i >= 199) sma[i] = sum / 200;
+    }
+    for (let i = 0; i < n; i++) {
+      if (mode === "sma200") set(i, closes[i], sma[i], 1e-12);
+      else if (i >= 219) set(i, sma[i], sma[i - 20], 1e-12);
+    }
+  } else if (mode === "ema50-200") {
+    const fast = smaSeededEma(closes, 50);
+    const slow = smaSeededEma(closes, 200);
+    for (let i = 199; i < n; i++) set(i, fast[i], slow[i]);
+  } else if (mode === "mom126") {
+    for (let i = 126; i < n; i++) set(i, closes[i], closes[i - 126]);
+  } else {
+    throw new Error(`Unknown trend mode "${mode}"`);
+  }
+  return { ok, strength };
+}
+
 function firstMondayOf(day) {
   const d = new Date(`${day.slice(0, 8)}01T00:00:00Z`);
   d.setUTCDate(1 + ((8 - d.getUTCDay()) % 7));
@@ -164,7 +237,22 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score" }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0 }) {
+  if (trendMode !== null) parseTrend(trendMode);
+  for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
+  if (protect.length && trendMode === null) throw new Error("protect needs a trendMode");
+  if (!(reservePct >= 0 && reservePct < 100)) throw new Error(`reservePct must be in [0, 100), got ${reservePct}`);
+  const rank = protect.includes("rank");
+  const noRungs = protect.includes("no-rungs");
+  const gatedRungs = protect.includes("gated-rungs");
+  const trendCache = new Map();
+  const trendOf = (symbol) => {
+    const s = series.get(symbol);
+    if (s.trend?.[trendMode]) return s.trend[trendMode];
+    if (!trendCache.has(symbol)) trendCache.set(symbol, trendSeries(s.bars, trendMode));
+    return trendCache.get(symbol);
+  };
+  const okAt = (symbol, i) => (i < 0 ? null : trendOf(symbol).ok[i] ?? null);
   const exit = parseExit(exitMode);
   const entryKind = parseEntry(entryMode).kind;
   const entersOn = entryRule(parseEntry(entryMode));
@@ -259,6 +347,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       if (trigPct == null) continue;
       const trigPx = state.basePrice * (1 + trigPct / 100);
       if (bar.low > trigPx) continue;
+      if (noRungs && lad.entryTrendOk === false) continue;
+      if (gatedRungs && okAt(lad.symbol, lad.indexToday - 1) === false) continue;
       const amount = lad.settings.rungAmountsEur[next];
       if (amount > cash + 1e-9) {
         blocked.adds += 1;
@@ -269,32 +359,60 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       onBuy(lad, series.get(lad.symbol), lad.indexToday);
     }
 
+    const candidates = [];
+    const claimed = new Set();
+    const taken = (symbol) => open.has(symbol) || claimed.has(symbol);
+    const fund = ({ symbol, i, price, decision }) => {
+      const settings = ladderSettings(sizing, capital + realized);
+      const amount = settings.rungAmountsEur[0];
+      if (amount > cash + 1e-9 || (reservePct > 0 && cash - amount < (reservePct / 100) * (capital + realized) - 1e-9)) {
+        blocked.entries += 1;
+        return;
+      }
+      cash -= amount;
+      const lad = { symbol, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)], entryTrendOk: trendMode === null ? null : okAt(symbol, decision) };
+      onBuy(lad, series.get(symbol), i);
+      open.set(symbol, lad);
+    };
+    // Without rank each candidate is funded as found, so a second bar of the same symbol and day
+    // sees the open ladder; with rank, claimed stands in for that, so the second bar is skipped
+    // even when the first one's funding is blocked.
     for (const { symbol, i } of todays) {
       const s = series.get(symbol);
       let price;
+      let decision = i;
       if (entryKind === "macd-limit") {
         const order = pending.get(symbol);
         if (order && i > order.expiresIndex) pending.delete(symbol);
         const live = pending.get(symbol);
-        if (!open.has(symbol) && entersOn(s, i)) pending.set(symbol, { limit: s.bars[i].open, expiresIndex: i + LIMIT_LIFE_BARS });
-        if (!live || open.has(symbol) || closedToday.has(symbol) || s.bars[i].low > live.limit) continue;
+        if (!taken(symbol) && entersOn(s, i)) pending.set(symbol, { limit: s.bars[i].open, expiresIndex: i + LIMIT_LIFE_BARS, signalIndex: i });
+        if (!live || taken(symbol) || closedToday.has(symbol) || s.bars[i].low > live.limit) continue;
         pending.delete(symbol);
         price = Math.min(s.bars[i].open, live.limit);
+        decision = live.signalIndex;
       } else {
-        if (open.has(symbol) || !entersOn(s, i)) continue;
+        if (taken(symbol) || !entersOn(s, i)) continue;
         if (closedToday.has(symbol)) continue;
         price = entryKind === "monthly" ? s.bars[i].open : s.bars[i].close;
+        if (entryKind === "monthly") decision = i - 1;
       }
-      const settings = ladderSettings(sizing, capital + realized);
-      const amount = settings.rungAmountsEur[0];
-      if (amount > cash + 1e-9) {
-        blocked.entries += 1;
+      const candidate = { symbol, i, price, decision };
+      if (!rank) {
+        fund(candidate);
         continue;
       }
-      cash -= amount;
-      const lad = { symbol, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)] };
-      onBuy(lad, series.get(symbol), i);
-      open.set(symbol, lad);
+      claimed.add(symbol);
+      candidates.push(candidate);
+    }
+
+    if (rank) {
+      const key = (c) => {
+        const ok = okAt(c.symbol, c.decision);
+        return { group: ok === true ? 0 : ok === null ? 1 : 2, strength: trendOf(c.symbol).strength[c.decision] ?? 0 };
+      };
+      const keyed = candidates.map((c) => ({ c, ...key(c) }));
+      keyed.sort((a, b) => a.group - b.group || b.strength - a.strength || a.c.symbol.localeCompare(b.c.symbol));
+      for (const { c } of keyed) fund(c);
     }
 
     let marketValue = 0;
@@ -329,6 +447,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     sizing: sizing.label,
     exitMode,
     entryMode,
+    trendMode,
+    protect,
+    reservePct,
     from: days[0],
     to: lastDay,
     capital,
@@ -576,8 +697,17 @@ export function readWatchlist() {
   );
 }
 
-function parseArgs(argv) {
-  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], json: false };
+export function parseArgs(argv) {
+  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], json: false };
+  let trendGiven = false;
+  let protectGiven = false;
+  const listOf = (option, raw, parse) => {
+    try {
+      return (raw ?? "").split(",").map(parse);
+    } catch (err) {
+      throw new Error(`${option}: ${err.message}`);
+    }
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -589,11 +719,19 @@ function parseArgs(argv) {
     else if (a === "--sizing") opts.sizing = next().split(",");
     else if (a === "--exit") opts.exit = next().split(",");
     else if (a === "--entry") opts.entry = next().split(",");
+    else if (a === "--trend") {
+      opts.trend = listOf("--trend", next(), parseTrend);
+      trendGiven = true;
+    } else if (a === "--protect") {
+      opts.protect = listOf("--protect", next(), parseProtect);
+      protectGiven = true;
+    } else if (a === "--reserve") opts.reserve = listOf("--reserve", next(), parseReserve);
     else if (a === "--json") opts.json = true;
     else throw new Error(`Unknown argument ${a}`);
   }
   if (!["watchlist", "catalog"].includes(opts.universe)) throw new Error("--universe must be watchlist or catalog");
   if (!(opts.capital > 0)) throw new Error("--capital must be positive");
+  if (trendGiven !== protectGiven) throw new Error("--trend and --protect must be given together");
   opts.exit.forEach(parseExit);
   opts.entry.forEach(parseEntry);
   return opts;
@@ -634,6 +772,35 @@ export function loadSeries(db, symbols, start, catalog) {
   return { series, missing, adjusted };
 }
 
+export function renderTable(results) {
+  const showProtect = results.some((r) => r.trendMode !== null || r.protect.length > 0 || r.reservePct !== 0);
+  const rows = [
+    ["Entry", "Exit", "Sizing", "Closed", "R1/R2/R3/R4", "Blocked E/A", "Realized net", "CAGR real.", "Open", "Open unreal.", "End equity", "Return", "Max DD", "Max deployed", "Max ladder", ...(showProtect ? ["Protect"] : [])],
+    ...results.map((r) => [
+      r.entryMode,
+      r.exitMode,
+      r.sizing,
+      fmt(r.closedCount),
+      ["R1", "R2", "R3", "R4"].map((k) => r.rungAtClose[k] ?? 0).join("/"),
+      `${r.blocked.entries}/${r.blocked.adds}`,
+      fmt(r.realizedNet),
+      `${fmt(r.realizedCagrPct, 1)}%`,
+      fmt(r.openAtEndCount),
+      fmt(r.openUnrealized),
+      fmt(r.endEquity),
+      `${fmt(r.returnPct, 1)}%`,
+      `${fmt(r.maxDrawdownPct, 1)}%`,
+      `${fmt(r.maxDeployedPct, 1)}%`,
+      `${fmt(r.maxLadderCostPct, 1)}%`,
+      ...(showProtect ? [`${r.trendMode ?? "-"} ${r.protect.length ? r.protect.join("+") : "none"} r${r.reservePct}`] : []),
+    ]),
+  ];
+  const widths = rows[0].map((_, c) => Math.max(...rows.map((row) => row[c].length)));
+  const last = rows[0].length - 1;
+  const pad = (cell, c) => (c < 3 || (showProtect && c === last) ? cell.padEnd(widths[c]) : cell.padStart(widths[c]));
+  return rows.map((row) => row.map(pad).join("  ").trimEnd()).join("\n");
+}
+
 async function main() {
   let opts;
   let sizings;
@@ -655,7 +822,15 @@ async function main() {
 
   const results = opts.entry.flatMap((entryMode) =>
     opts.exit.flatMap((exitMode) =>
-      sizings.map((sizing) => runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode })),
+      sizings.flatMap((sizing) =>
+        opts.trend.flatMap((trendMode) =>
+          opts.protect.flatMap((protect) =>
+            opts.reserve.map((reservePct) =>
+              runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct }),
+            ),
+          ),
+        ),
+      ),
     ),
   );
 
@@ -669,28 +844,7 @@ async function main() {
     console.log(`Cleaned ${symbol}: ${list.map((a) => (a.kind === "split" ? `split ${a.date} ×${a.factor.toFixed(4)}` : `spike ${a.date} (${a.bars} bar)`)).join(", ")}`);
   }
   console.log(`Window ${r0.from} → ${r0.to}, capital ${fmt(opts.capital)}\n`);
-  const rows = [
-    ["Entry", "Exit", "Sizing", "Closed", "R1/R2/R3/R4", "Blocked E/A", "Realized net", "CAGR real.", "Open", "Open unreal.", "End equity", "Return", "Max DD", "Max deployed", "Max ladder"],
-    ...results.map((r) => [
-      r.entryMode,
-      r.exitMode,
-      r.sizing,
-      fmt(r.closedCount),
-      ["R1", "R2", "R3", "R4"].map((k) => r.rungAtClose[k] ?? 0).join("/"),
-      `${r.blocked.entries}/${r.blocked.adds}`,
-      fmt(r.realizedNet),
-      `${fmt(r.realizedCagrPct, 1)}%`,
-      fmt(r.openAtEndCount),
-      fmt(r.openUnrealized),
-      fmt(r.endEquity),
-      `${fmt(r.returnPct, 1)}%`,
-      `${fmt(r.maxDrawdownPct, 1)}%`,
-      `${fmt(r.maxDeployedPct, 1)}%`,
-      `${fmt(r.maxLadderCostPct, 1)}%`,
-    ]),
-  ];
-  const widths = rows[0].map((_, c) => Math.max(...rows.map((row) => row[c].length)));
-  for (const row of rows) console.log(row.map((cell, c) => (c < 3 ? cell.padEnd(widths[c]) : cell.padStart(widths[c]))).join("  "));
+  console.log(renderTable(results));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
