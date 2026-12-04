@@ -527,6 +527,100 @@ The backtest compares `--entry score:N` (without the candle trigger) with `--ent
 - Keep the candle trigger off. Score ≥ 3 is a candidate for a watchlist-sized universe only, and it
   needs no screener change.
 
+### Trend protection against bad entries
+
+Stuck deep ladders drive the losses, so these options test whether a trend reading at entry can avoid
+them without dropping signals (dropping signals loses, see above). The trend measures are: `sma200`
+(close above its 200-day SMA), `sma200-slope` (SMA200 above its value 20 bars earlier), `ema50-200`
+(EMA50 above EMA200) and `mom126` (6-month return above 0). An unknown reading counts as OK. There are
+three protections:
+
+- `rank` funds same-day entries trend-OK first, strongest first.
+- `no-rungs` buys no R2/R3 when the trend at entry is bad.
+- `gated-rungs` makes R2/R3 live only after a trend-OK close.
+
+`--reserve` keeps a share of the basis that rung adds may use but new R1 entries may not. Runs use the
+preferred strategy at €10k. To pass, an option must:
+
+- beat the baseline at ≥ 3 of 4 watchlist start dates;
+- not be worse in the out-of-sample year;
+- have a worst max drawdown that is not higher;
+- have a median hold that is not longer.
+
+| Option (watchlist) | 3y mean | Wins of 4 | 1y | Worst DD | Median hold |
+|---|---|---|---|---|---|
+| Baseline | 97.3% | — | 24.1% | 18.3% | 78d |
+| rank · mom126 | 110.0% | 2 | 27.6% | 18.9% | 53d |
+| rank · sma200 | 107.2% | 2 | 19.8% | 18.8% | 54d |
+| rank · ema50-200 | 103.0% | 1 | 25.0% | 18.6% | 58d |
+| rank · sma200-slope | 98.8% | 2 | 24.0% | 21.2% | 54d |
+| no-rungs (any measure) | 96.4–97.3% | 0 | 24.1% | 18.3% | 78d |
+| gated-rungs (any measure) | 90.2–94.3% | 0–1 | 24.1% | 18.3% | 84–86d |
+| reserve 10% | 104.6% | 2 | 21.6% | 14.5% | 68d |
+| reserve 20% | 93.1% | 1 | 22.6% | 12.1% | 68d |
+| reserve 30% | 79.4% | 0 | 19.9% | 12.4% | 72d |
+
+- No option passes, so nothing is combined, and the screener stays unchanged.
+- `no-rungs` barely matters on the watchlist. Few ladders reach R2/R3, and most of those had an OK
+  trend at entry. The stuck-ladder problem lives mostly in the catalog.
+- `gated-rungs` buys the delayed rungs higher, and ladders are held longer.
+- `rank` by 6-month momentum is the near miss: +13 points on the mean, +3.5 in the out-of-sample year,
+  and holds 25 days shorter. It loses 2 of the 4 start dates by 4–5 points, and its worst drawdown is
+  0.6 points higher.
+- A 10% reserve cuts the worst drawdown from 18.3% to 14.5%, but costs 2.5 points in the out-of-sample
+  year. Larger reserves leave too much cash idle.
+- Catalog, reported only: `gated-rungs · sma200` wins all 4 start dates (mean 106.1% against 94.3%), but
+  does worse in the out-of-sample year (7.5% against 11.5%).
+
+### Trend protection: full grid and random catalog sets
+
+The staged runs above never combined `rank` with a reserve. This grid does. It covers every trend
+measure, every mix of the three protections and reserves of 0/5/10/20%, which is 116 settings with the
+baseline. It uses the same pass rule.
+
+On the watchlist, one family passes: `rank · sma200-slope` with a 10% reserve, and with `no-rungs` or
+`gated-rungs` added.
+
+| Option (watchlist) | Start returns | 3y mean | Wins of 4 | 1y | Worst DD | Median hold |
+|---|---|---|---|---|---|---|
+| Baseline | 93 / 90 / 123 / 84 | 97.3% | — | 24.1% | 18.3% | 78d |
+| rank · sma200-slope · reserve 10% | 167 / 143 / 129 / 86 | 131.3% | 4 | 24.6% | 18.0% | 49d |
+| rank · sma200-slope · reserve 5% | 132 / 142 / 136 / 62 | 118.2% | 3 | 24.0% | 17.6% | 46d |
+| rank · sma200-slope · reserve 20% | 125 / 109 / 129 / 99 | 115.6% | 4 | 26.2% | 18.7% | 50d |
+| rank · sma200 · reserve 10% | 136 / 116 / 123 / 100 | 118.8% | 4 | 30.9% | 18.6% | 50.5d |
+
+The pass is fragile. The 1y margin is 0.5 points and the drawdown margin 0.3. The 5% and 20% neighbours
+each miss on one of those two. With 116 settings tried, a pass this narrow can be luck.
+
+To check whether it generalises, the grid ran on 10 random sets of 10 catalog instruments. The 100
+instruments are all different, drawn from the 143 with enough history. Each set has its own baseline.
+
+| Set | Baseline 3y mean | Baseline 1y | Baseline worst DD | Settings passing | rank · sma200-slope · reserve 10% |
+|---|---|---|---|---|---|
+| 0 | 73.4% | 12.2% | 17.7% | 13 | 82.0%, fails 1y |
+| 1 | 28.4% | 6.0% | 20.8% | 68 | wins 0 of 4 |
+| 2 | 54.9% | 6.3% | 18.3% | 16 | wins 0 of 4 |
+| 3 | 63.6% | 25.0% | 19.8% | 0 | wins 2 of 4 |
+| 4 | 54.6% | 11.2% | 14.9% | 5 | wins 0 of 4 |
+| 5 | 58.8% | 9.4% | 19.6% | 0 | wins 0 of 4 |
+| 6 (holds NOV.DE) | 12.6% | 9.2% | 37.1% | 5 | wins 0 of 4 |
+| 7 | 49.5% | −3.0% | 12.6% | 0 | fails 1y, hold |
+| 8 | 63.0% | 24.2% | 13.5% | 0 | fails 1y, hold |
+| 9 | 86.7% | 19.1% | 12.2% | 0 | wins 0 of 4 |
+
+- The watchlist winner passes in no catalog set. It has a higher mean in only 3 of 10 and ranks 109th
+  of 115.
+- No setting passes in more than 2 of 10 sets. Most passes are near-ties with the baseline. The best
+  overall, a 5% reserve alone, has a median uplift of 0.0 points.
+- `rank` needs many instruments competing for one cash pool. With 10 instruments cash rarely runs short,
+  so it seldom acts. Its watchlist gain is a property of an 89-instrument pool, not a general rule.
+- Rung gating is the only protection with a large effect, and only in sets with a deep faller. In set 6,
+  `gated-rungs · ema50-200` lifts the mean from 12.6% to 27.5% and cuts the worst drawdown from 37.1%
+  to 14.8%. It fails on the 1y return (5.8% against 9.2%) and on the hold. In sets with no crash it costs
+  a little return.
+- The screener stays unchanged. `rank · sma200-slope` with a 10% reserve is worth re-checking only for a
+  universe the size of the watchlist, on a later out-of-sample year.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow watchlist and
@@ -538,7 +632,9 @@ The backtest compares `--entry score:N` (without the candle trigger) with `--ent
 - The original multi-run harnesses (`tools/ladder_backtest_*.mjs`) were deleted; this ADR is their only
   record. `tools/ladder_portfolio_backtest.mjs` replaces them for shared-cash comparisons
   (`--sizing` with an optional `@` net-TP list, `--exit tp,tp-macd,tp-peak,atr:k,psar,resistance,tp-candle`,
-  `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`). The single-instrument harness `tools/ladder_backtest.mjs`
+  `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`,
+  `--trend sma200,sma200-slope,ema50-200,mom126` with `--protect none,rank,no-rungs,gated-rungs` (`+` combines),
+  `--reserve pct`). The single-instrument harness `tools/ladder_backtest.mjs`
   remains and uses the production modules, but reads `RUNG_AMOUNTS_EUR` directly and must switch to
   `settings.rungAmountsEur` for dynamic sizing.
 - `tools/instrument_scorecard.mjs` holds the selection filters and the out-of-sample check
