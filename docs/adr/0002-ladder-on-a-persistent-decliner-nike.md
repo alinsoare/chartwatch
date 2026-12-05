@@ -14,11 +14,33 @@ per run:
 
 | Setup | NKE P/L per run | Open at the end | Closes per run |
 |---|---|---|---|
+| Current main rules (reference) | −€754 | 50 of 50 runs, at R3 | 0.0 |
 | Half rungs, max 20 | −€3,322 | 44 of 50 runs, mostly R3 | 0.3 |
 | Quarter + R4 safety net | −€3,018 | 50 of 50 runs, at R4 | 0.0 |
 
 The next worst are BMW.DE (−€1,184) and MBG.DE (−€1,062). In the half-rung runs, Nike's
 −€3.3k is about 29% of the median 3y profit from that start (€11.6k).
+
+### Reference: current main rules
+
+The app ships static EUR rungs (`web/reports/settings.js`): €300 / 500 / 800 / 1,300, triggers
+−23.6 / −38.2 / −61.8%, net TP 8 / 5 / 3 / 2% with 1%-per-30-days escalation, and no limit on open
+ladders. The backtest runs them with `--sizing static`. They are seed-invariant: with no open limit and
+cash for every buy, funding order never matters. Same data, €40k, end 2026-12-03:
+
+| Run | Start | Main rules | Half rungs, max 20 |
+|---|---|---|---|
+| Nike alone | 2023-12-01 | open at R3, €1,600 in, −€754 (−47%), return −1.9%, max DD 2.7% | open at R3, €8,400 in, −€3,962 (−47%), return −9.9%, max DD 13.8% |
+| Nike alone | 2025-12-03 | 1 close (+€24), open at R3, €1,600 in, −€268, return −0.6% | 2 closes (+€160), open at R3, €8,434 in, −€508, return −0.9% |
+| 80-name portfolio, NKE P/L per run | 2023-12-01 | −€754, 6% of the €11.9k median profit | −€3,322, 29% of the €11.6k median profit |
+| 80-name portfolio, NKE P/L per run | 2025-12-03 | −€244, 11% of the €2.2k median profit | −€20; the portfolio median is −€1.5k |
+| 80-name portfolio, worst DD | 2023-12-01 / 2025-12-03 | 6.4% / 6.3% | 22.1% / 17.9% |
+
+The main rules lose the same share of the Nike ladder. Each ladder is capped at €2,900 and R4 at −61.8%
+never fills, so Nike costs about a quarter as much in euros, and a much smaller share of the account.
+Most of the main rules' safety comes from small fixed amounts, not from better exits. In the 1y
+portfolio, Half rungs rarely held Nike, because other names took the 20 slots, so its NKE loss is small
+there while the account still ended negative.
 
 ## Question
 
@@ -29,15 +51,17 @@ universes where ladders recover?
 
 ## Variants
 
-The three strongest rule sets in ADR 0001, each best on a different criterion:
+The three strongest rule sets in ADR 0001, each best on a different criterion, measured against the
+current main rules above:
 
 | | Variant | Why it is in | Sizing (% of basis) | Triggers | Net TP | Other |
 |---|---|---|---|---|---|---|
+| Ref | Current main rules | What the app runs today | €300 / 500 / 800 / 1,300 fixed | −23.6 / −38.2 / −61.8 | 8 / 5 / 3 / 2 | no open limit, €2,900 per ladder |
 | A | Half rungs, max 20 | ADR 0001 Decision: preferred for risk, turnover and automation (watchlist 25.1%/yr, worst DD 20.2%) | 4 / 6.5 / 10.5 | −23.6 / −38.2 | 5 / 3 / 2 | max 20 open |
 | B | 8/13/21%, no limit | Highest watchlist return in the Decision table (28.7%/yr, worst DD 16.6%) | 8 / 13 / 21 | −23.6 / −38.2 | 8 / 5 / 3 | no open limit |
 | C | Quarter rungs + R4 safety net | Only rule set with a positive last year on the blue chips (+7.3%, stuck ladders halved) | 2 / 3.25 / 5.25 / 13.5 | −23.6 / −38.2 / −45 | 5 / 3 / 2 / 2, R4 without escalation | max 40 open, 15% cash reserve |
 
-All three use entry score ≥ 2 at the close, R2+ as resting limits at the re-anchored trigger, TP as a
+All of them use entry score ≥ 2 at the close, R2+ as resting limits at the re-anchored trigger, TP as a
 resting limit, and 1%-per-30-days escalation, except R4 in C.
 
 ## Data
@@ -76,6 +100,10 @@ node tools/ladder_portfolio_backtest.mjs --db $DB --symbols nke.csv --capital 40
 
 ```bash
 node tools/ladder_portfolio_backtest.mjs --db $DB --symbols nke.csv --capital 40000 --start 2023-12-01 --sizing pct:2/3.25/5.25/13.5@5/3/2/2 --triggers -23.6/-38.2/-45 --fixed-tp-from 4 --reserve 15 --max-open 40
+```
+
+```bash
+node tools/ladder_portfolio_backtest.mjs --db $DB --symbols nke.csv --capital 40000 --start 2023-12-01 --sizing static
 ```
 
 Add `--json` for the per-ladder detail (`openAtEnd`, `closed`, `equityCurve`).
