@@ -1597,6 +1597,32 @@ year, stuck per run. The last column repeats the three comparisons on the 76 non
 - Anomaly check on the tuning bars: IBM 2026-07-14 (−25%) and NVDA 2026-11-23 (+31.5%) were checked against
   volume and the following bars and kept as genuine moves.
 
+### R2/R3 confirmed by score ≥ 2
+
+`--rung-confirm score` replaces the resting R2/R3 buy limits with a buy at the close of a bar that has
+score ≥ 2 and closes at or below the effective trigger, the same rule as R1. The score is only known at
+the close, so the buy cannot fill at the trigger intraday. Everything else is the favorite: half rungs
+`pct:4/6.5/10.5@5/3/2`, max 20 open, seeds 1–50, €40k, the four 3y starts and the 1y start 2025-12-03,
+all ending 2026-12-03. Metrics as in the bluechip tuning above. Both baselines reproduce their earlier
+returns and drawdowns. Stuck uses the tuning definition (open at the end at −30% of invested or worse),
+so the watchlist's 0.0 is not comparable with the 1.3 in the Decision table.
+
+| Universe | R2/R3 buy | Worst DD | Stuck/run | p10 | Median | 1y | Hold | R2/R3 closes | Wins /200 |
+|---|---|---|---|---|---|---|---|---|---|
+| Watchlist | Limit at trigger | 20.2 | 0.0 | 22.9 | 25.3 | 26.1 | 35d | 12/6 | – |
+| | Score ≥ 2 at close | 17.7 | 0.0 | 20.8 | 22.4 | 23.5 | 37d | 9/5 | 16 |
+| Dow 30 + Euro Stoxx 50 | Limit at trigger | 24.6 | 2.22 | 6.6 | 10.2 | −3.9 | 30d | 8/0 | – |
+| | Score ≥ 2 at close | 20.3 | 2.85 | 7.3 | 10.5 | −2.1 | 30d | 6/0 | 106 |
+
+- On the watchlist it loses about 3 points a year and wins 16 of 200 pairs. Most deep drops never meet a
+  score ≥ 2 close below the trigger, so those ladders stay at R1 instead of averaging down and recovering
+  at the lower R2/R3 targets. The confirmed buys are not cheaper: they fill at the close, not the trigger.
+- On the blue chips it lowers worst DD by 4.3 points and lifts p10, the median and the last year a little,
+  because it skips R2 buys into names that keep falling. Without that R2 the average stays high, so more
+  ladders end stuck: 2.85 against 2.22. It fails the tuning rule on stuck and on wins (106 of 200).
+- R2/R3 stay resting limits at the trigger. The MACD trough as the rung confirmation is untested; it is
+  one of the score's triggers, and the MACD entry filters above lost for the same reason, fewer buys.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
@@ -1615,7 +1641,7 @@ year, stuck per run. The last column repeats the three comparisons on the 76 non
   `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`,
   `--trend sma200,sma200-slope,ema50-200,mom126` with `--protect none,rank,no-rungs,gated-rungs` (`+` combines),
   `--reserve pct`, `--max-open n,none`, `--seed n`, `--esc-step pct`, `--tp-cap pts,none`,
-  `--triggers -a/-b`, `--symbols file`). The single-instrument harness `tools/ladder_backtest.mjs`
+  `--triggers -a/-b`, `--rung-confirm none,score`, `--symbols file`). The single-instrument harness `tools/ladder_backtest.mjs`
   remains and uses the production modules, but reads `RUNG_AMOUNTS_EUR` directly and must switch to
   `settings.rungAmountsEur` for dynamic sizing.
 - `tools/instrument_scorecard.mjs` holds the selection filters and the out-of-sample check

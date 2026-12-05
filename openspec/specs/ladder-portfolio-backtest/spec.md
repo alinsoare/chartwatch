@@ -364,6 +364,21 @@ Every result SHALL record `maxOpen`, `seed`, `escalationStepPct`, `tpCapPts` and
 - **WHEN** a multi-instrument fixture with closes, rung adds and blocked entries runs with `maxOpen` 2, `seed` 3, `escalationStepPct` 0.5, `tpCapPts` 2 and `triggersPct` [−20]
 - **THEN** cash never goes below 0, the open count never exceeds 2, and end equity equals capital plus realized net plus open unrealized
 
+### Requirement: Score-confirmed rung buys (`--rung-confirm`)
+
+`runPortfolio` SHALL accept `rungConfirm`, `null` (default) or `"score"`, and any other value SHALL throw. With `"score"`, an R2+ rung SHALL buy only on a bar whose entry signal (score ≥ 2) fires and whose close is at or below the rung's effective trigger, filled at that close, instead of resting as a limit filled at min(open, trigger). Every other rung rule (one rung per bar, TP before rungs, cash, trend protections) SHALL be unchanged. A bar that fails the confirmation SHALL NOT count as a blocked add. Every result SHALL record `rungConfirm`. The CLI SHALL accept `--rung-confirm <none|score>[,...]`, every comma item one run, and an unknown value SHALL make `parseArgs` throw an error naming the option. A run with it set SHALL add the token `rc-<mode>` last in its `Tuning` cell.
+
+#### Scenario: A confirmed rung buys at the close
+
+- **WHEN** capital 1000 with `pct:50/50` opens A at 100 on bar 0, and bar 1 has low 70, close 75 and the entry signal
+- **THEN** with `rungConfirm` `"score"`, R2 is bought on bar 1 at 75
+
+#### Scenario: Failure — an unconfirmed bar does not buy
+
+- **WHEN** the same bar 1 has no entry signal, or has the signal and closes at 85, above the 76.4 trigger
+- **THEN** with `rungConfirm` `"score"`, no R2 is bought and `blocked.adds` is 0
+- **THEN** with `rungConfirm` null, R2 is bought at the trigger
+
 ### Requirement: Blue-chip symbol list
 
 The repository SHALL hold `tools/universes/dow30-eurostoxx50.csv` with header `symbol,name,index`. It SHALL have exactly 30 rows with index `DJIA` and 50 with index `SX5E`, and the 80 symbols SHALL be unique. Each SHALL be the Yahoo symbol of the company's home listing: its primary exchange listing in its home country or, for a company listed in two countries, the listing in its legal domicile. When the legal domicile has no listing, the company's primary euro-area listing is used. US listings use the store's `.US` suffix, which the fetcher strips.

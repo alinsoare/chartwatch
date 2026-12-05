@@ -11,6 +11,7 @@
  *   [--trend sma200,sma200-slope,ema50-200,mom126 --protect none,rank,no-rungs+gated-rungs,...]
  *   [--reserve 0,10,20,...] [--max-open 10,20,none] [--seed 1,2,...]
  *   [--esc-step 0,0.5,...] [--tp-cap 3,5,none] [--triggers -20/-35,...]
+ *   [--rung-confirm none,score]
  *   [--symbols list.csv] [--json]
  *
  * Rules, per instrument (one ladder at a time):
@@ -69,6 +70,9 @@
  *   the escalation step; --tp-cap limits each rung's net TP to its base plus
  *   that many points; --triggers replaces R2..Rn triggers (one list per run,
  *   as many values as every requested sizing has rungs minus one).
+ * - --rung-confirm score (off by default): an R2+ rung buys only at the close
+ *   of a bar with score >= 2 that closes at or below its trigger, instead of
+ *   resting as a limit. Unconfirmed bars are not counted as blocked adds.
  * - --symbols <csv>: a header with a "symbol" column replaces --universe
  *   (not both); bars still come from --db.
  * Within a day: closes first (freeing cash), then adds, then new entries.
@@ -162,6 +166,14 @@ export function parseEntry(spec) {
 
 export const TREND_MODES = ["sma200", "sma200-slope", "ema50-200", "mom126"];
 export const PROTECTIONS = ["rank", "no-rungs", "gated-rungs"];
+
+export const RUNG_CONFIRMS = ["score"];
+
+export function parseRungConfirm(spec) {
+  if (spec === "none" || spec === null) return null;
+  if (RUNG_CONFIRMS.includes(spec)) return spec;
+  throw new Error(`Unknown --rung-confirm "${spec}" (use none or ${RUNG_CONFIRMS.join(", ")})`);
+}
 
 export function parseTrend(spec) {
   if (TREND_MODES.includes(spec)) return spec;
@@ -263,8 +275,9 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null }) {
   if (trendMode !== null) parseTrend(trendMode);
+  if (rungConfirm !== null) parseRungConfirm(rungConfirm);
   for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
   if (protect.length && trendMode === null) throw new Error("protect needs a trendMode");
   if (!(reservePct >= 0 && reservePct < 100)) throw new Error(`reservePct must be in [0, 100), got ${reservePct}`);
@@ -393,13 +406,14 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       if (bar.low > trigPx) continue;
       if (noRungs && lad.entryTrendOk === false) continue;
       if (gatedRungs && okAt(lad.symbol, lad.indexToday - 1) === false) continue;
+      if (rungConfirm === "score" && (!series.get(lad.symbol).entry[lad.indexToday] || bar.close > trigPx)) continue;
       const amount = lad.settings.rungAmountsEur[next];
       if (amount > cash + 1e-9) {
         blocked.adds += 1;
         continue;
       }
       cash -= amount;
-      lad.legs.push(leg(lad.symbol, lad.legs.length, amount, Math.min(bar.open, trigPx), d));
+      lad.legs.push(leg(lad.symbol, lad.legs.length, amount, rungConfirm === "score" ? bar.close : Math.min(bar.open, trigPx), d));
       onBuy(lad, series.get(lad.symbol), lad.indexToday);
     }
 
@@ -510,6 +524,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     escalationStepPct,
     tpCapPts,
     triggersPct,
+    rungConfirm,
     from: days[0],
     to: lastDay,
     capital,
@@ -806,7 +821,7 @@ function parseTriggers(spec) {
 }
 
 export function parseArgs(argv) {
-  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], symbols: null, symbolsPath: null, json: false };
+  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], symbols: null, symbolsPath: null, json: false };
   let universeGiven = false;
   let trendGiven = false;
   let protectGiven = false;
@@ -843,6 +858,7 @@ export function parseArgs(argv) {
     else if (a === "--esc-step") opts.escStep = listOf("--esc-step", next(), parseNonNegative);
     else if (a === "--tp-cap") opts.tpCap = listOf("--tp-cap", next(), parseTpCap);
     else if (a === "--triggers") opts.triggers = listOf("--triggers", next(), parseTriggers);
+    else if (a === "--rung-confirm") opts.rungConfirm = listOf("--rung-confirm", next(), parseRungConfirm);
     else if (a === "--json") opts.json = true;
     else throw new Error(`Unknown argument ${a}`);
   }
@@ -905,7 +921,7 @@ export function loadSeries(db, symbols, start, catalog) {
 }
 
 export function renderTable(results) {
-  const showTuning = results.some((r) => r.maxOpen !== null || r.seed !== null || r.escalationStepPct !== null || r.tpCapPts !== null || r.triggersPct !== null);
+  const showTuning = results.some((r) => r.maxOpen !== null || r.seed !== null || r.escalationStepPct !== null || r.tpCapPts !== null || r.triggersPct !== null || r.rungConfirm !== null);
   const tuningCell = (r) => {
     const tokens = [
       r.maxOpen !== null && `max${r.maxOpen}`,
@@ -913,6 +929,7 @@ export function renderTable(results) {
       r.escalationStepPct !== null && `esc${r.escalationStepPct}`,
       r.tpCapPts !== null && `cap+${r.tpCapPts}`,
       r.triggersPct !== null && `trg${r.triggersPct.join("/")}`,
+      r.rungConfirm !== null && `rc-${r.rungConfirm}`,
     ].filter(Boolean);
     return tokens.length ? tokens.join(" ") : "-";
   };
@@ -975,8 +992,10 @@ async function main() {
                 opts.seed.flatMap((seed) =>
                   opts.escStep.flatMap((escalationStepPct) =>
                     opts.tpCap.flatMap((tpCapPts) =>
-                      opts.triggers.map((triggersPct) =>
-                        runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct }),
+                      opts.triggers.flatMap((triggersPct) =>
+                        opts.rungConfirm.map((rungConfirm) =>
+                          runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm }),
+                        ),
                       ),
                     ),
                   ),

@@ -577,6 +577,32 @@ const symbols = (r) => r.openAtEnd.map((l) => l.symbol).sort().join();
 }
 
 {
+  const rc = (rows, entryDays, rungConfirm = "score") => runT({ A: ohlcRows(rows, entryDays) }, "pct:50/50", 1000, { rungConfirm });
+  const fallBelow = [[100, 100, 100, 100], [90, 92, 70, 75]];
+  const fallBack = [[100, 100, 100, 100], [90, 92, 70, 85]];
+  const confirmed = rc(fallBelow, [0, 1]);
+  check(
+    "rung-confirm score: score bar closing below the trigger buys at the close",
+    confirmed.openAtEnd[0]?.rung === 2 && close(confirmed.openAtEnd[0].unrealized, 500 * 0.75 + (500 / 75) * 75 - 1000),
+    JSON.stringify(confirmed.openAtEnd),
+  );
+  const noScore = rc(fallBelow, [0]);
+  check("rung-confirm score: no score on the bar, no add and no blocked add", noScore.openAtEnd[0]?.rung === 1 && noScore.blocked.adds === 0);
+  check("rung-confirm score: score bar closing back above the trigger does not buy", rc(fallBack, [0, 1]).openAtEnd[0]?.rung === 1);
+  const off = rc(fallBack, [0], null);
+  check("rung-confirm off: the limit still fills at the trigger", off.openAtEnd[0]?.rung === 2 && off.rungConfirm === null);
+  check("rung-confirm: result records the mode", confirmed.rungConfirm === "score");
+  check("rung-confirm: parseArgs reads the list", JSON.stringify(parseArgs(["--rung-confirm", "none,score"]).rungConfirm) === JSON.stringify([null, "score"]));
+  let threw = false;
+  try {
+    parseArgs(["--rung-confirm", "macd"]);
+  } catch {
+    threw = true;
+  }
+  check("rung-confirm: unknown mode is rejected", threw);
+}
+
+{
   const rows = (r1) => ohlcRows([[100, 100, 100, 100], r1]);
   const pair = (reservePct) =>
     runT({ A: rows([90, 92, 70, 85]), B: rows([100, 100, 100, 100]) }, "pct:40/40", 1000, { reservePct });
