@@ -892,6 +892,28 @@ const symbols = (r) => r.openAtEnd.map((l) => l.symbol).sort().join();
   const c4 = fixture({ tpCapPts: 1, sizing: parseSizing("pct:50/50@4/3") });
   check("tpCapPts uses the run's own net TPs", c4.closedCount === 1 && close(c4.closed[0].price, 100 * (1 + 5 / 0.9 / 100), 1e-6), JSON.stringify(c4.closed));
   check("tpCapPts 1000 changes nothing", without(fixture({ tpCapPts: 1000 }), "tpCapPts") === without(fixture(), "tpCapPts") && fixture().tpCapPts === null);
+  const f1 = fixture({ fixedTpFromRung: 1 });
+  check("fixedTpFromRung 1 sells R1 at its unescalated 105.56", f1.closedCount === 1 && close(f1.closed[0].price, 100 * (1 + 5 / 0.9 / 100), 1e-6) && f1.fixedTpFromRung === 1, JSON.stringify(f1.closed));
+  check("fixedTpFromRung 2 leaves R1 escalated", fixture({ fixedTpFromRung: 2 }).closedCount === 0 && fixture().fixedTpFromRung === null);
+  const f1c = fixture({ fixedTpFromRung: 1, tpCapPts: 1 });
+  check("fixedTpFromRung wins over tpCapPts on its rungs", f1c.closedCount === 1 && close(f1c.closed[0].price, 100 * (1 + 5 / 0.9 / 100), 1e-6), JSON.stringify(f1c.closed));
+  for (const bad of [0, 1.5, "2"]) {
+    let threw = false;
+    try {
+      fixture({ fixedTpFromRung: bad });
+    } catch {
+      threw = true;
+    }
+    check(`fixedTpFromRung refuses ${JSON.stringify(bad)}`, threw);
+  }
+  check("fixed-tp-from: parseArgs reads the list", JSON.stringify(parseArgs(["--fixed-tp-from", "none,4"]).fixedTpFrom) === JSON.stringify([null, 4]));
+  let threwArg = false;
+  try {
+    parseArgs(["--fixed-tp-from", "0"]);
+  } catch {
+    threwArg = true;
+  }
+  check("fixed-tp-from: rung 0 is rejected", threwArg);
 }
 
 {
@@ -1011,6 +1033,7 @@ try {
       ["seed", 0, "seed0"],
       ["escalationStepPct", 0, "esc0"],
       ["tpCapPts", 0, "cap+0"],
+      ["fixedTpFromRung", 4, "tpfix-R4"],
     ]) {
       const alone = lines([plain, { ...plain, [field]: value }]);
       check(`table: ${field} ${JSON.stringify(value)} alone shows ${token}`, / Tuning$/.test(alone[0]) && alone[1].endsWith("  -") && alone[2].endsWith(`  ${token}`) && !alone[2].includes("max") === (field !== "maxOpen"), alone.join("|"));

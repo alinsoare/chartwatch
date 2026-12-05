@@ -379,6 +379,21 @@ Every result SHALL record `maxOpen`, `seed`, `escalationStepPct`, `tpCapPts` and
 - **THEN** with `rungConfirm` `"score"`, no R2 is bought and `blocked.adds` is 0
 - **THEN** with `rungConfirm` null, R2 is bought at the trigger
 
+### Requirement: Fixed net TP on deep rungs (`--fixed-tp-from`)
+
+`runPortfolio` SHALL accept `fixedTpFromRung`, `null` (default) or an integer ≥ 1, and any other value SHALL throw. When set, every rung with number ≥ `fixedTpFromRung` SHALL exit at its configured net TP with no escalation, however long the ladder has been held. Shallower rungs SHALL keep escalation and any `tpCapPts` cap. On the fixed rungs the fixed value SHALL win over `tpCapPts`. Every result SHALL record `fixedTpFromRung`. The CLI SHALL accept `--fixed-tp-from <none|N>[,...]`, where every comma item is one run, and an unknown value SHALL make `parseArgs` throw an error naming the option. A run with it set SHALL add the token `tpfix-R<N>` last in its `Tuning` cell.
+
+#### Scenario: A fixed rung ignores escalation
+
+- **WHEN** capital 1000 with `pct:50/50@5/3` opens A at 100, holds it flat for 200 bars, and bar 200 has high 107
+- **THEN** with `fixedTpFromRung` 1, the ladder sells at 100 × (1 + 5/0.9 %) ≈ 105.56
+- **THEN** with `fixedTpFromRung` 2 or null, R1's escalated TP is above 107 and nothing sells
+
+#### Scenario: Failure — invalid rung number
+
+- **WHEN** `fixedTpFromRung` is 0, 1.5 or the string "2", or `--fixed-tp-from 0` is parsed
+- **THEN** `runPortfolio` or `parseArgs` throws
+
 ### Requirement: Blue-chip symbol list
 
 The repository SHALL hold `tools/universes/dow30-eurostoxx50.csv` with header `symbol,name,index`. It SHALL have exactly 30 rows with index `DJIA` and 50 with index `SX5E`, and the 80 symbols SHALL be unique. Each SHALL be the Yahoo symbol of the company's home listing: its primary exchange listing in its home country or, for a company listed in two countries, the listing in its legal domicile. When the legal domicile has no listing, the company's primary euro-area listing is used. US listings use the store's `.US` suffix, which the fetcher strips.

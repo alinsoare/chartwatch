@@ -11,7 +11,7 @@
  *   [--trend sma200,sma200-slope,ema50-200,mom126 --protect none,rank,no-rungs+gated-rungs,...]
  *   [--reserve 0,10,20,...] [--max-open 10,20,none] [--seed 1,2,...]
  *   [--esc-step 0,0.5,...] [--tp-cap 3,5,none] [--triggers -20/-35,...]
- *   [--rung-confirm none,score]
+ *   [--rung-confirm none,score] [--fixed-tp-from none,4]
  *   [--symbols list.csv] [--json]
  *
  * Rules, per instrument (one ladder at a time):
@@ -73,6 +73,9 @@
  * - --rung-confirm score (off by default): an R2+ rung buys only at the close
  *   of a bar with score >= 2 that closes at or below its trigger, instead of
  *   resting as a limit. Unconfirmed bars are not counted as blocked adds.
+ * - --fixed-tp-from N (off by default): rungs N and deeper keep their configured
+ *   net TP with no escalation, so a deep safety-net rung exits at a fixed net
+ *   gain on the whole ladder no matter how long it has been held.
  * - --symbols <csv>: a header with a "symbol" column replaces --universe
  *   (not both); bars still come from --db.
  * Within a day: closes first (freeing cash), then adds, then new entries.
@@ -175,6 +178,12 @@ export function parseRungConfirm(spec) {
   throw new Error(`Unknown --rung-confirm "${spec}" (use none or ${RUNG_CONFIRMS.join(", ")})`);
 }
 
+export function parseFixedTpFrom(spec) {
+  if (spec === "none" || spec === null) return null;
+  if (/^[1-9]\d*$/.test(String(spec))) return Number(spec);
+  throw new Error(`Unknown --fixed-tp-from "${spec}" (use none or a rung number from 1)`);
+}
+
 export function parseTrend(spec) {
   if (TREND_MODES.includes(spec)) return spec;
   throw new Error(`Unknown --trend "${spec}" (use ${TREND_MODES.join(", ")})`);
@@ -275,7 +284,7 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null }) {
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
   for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
@@ -286,6 +295,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   if (seed !== null && protect.includes("rank")) throw new Error("seed cannot be combined with the rank protection");
   if (escalationStepPct !== null && !(typeof escalationStepPct === "number" && Number.isFinite(escalationStepPct) && escalationStepPct >= 0)) throw new Error(`escalationStepPct must be null or a finite number >= 0, got ${JSON.stringify(escalationStepPct)}`);
   if (tpCapPts !== null && !(typeof tpCapPts === "number" && Number.isFinite(tpCapPts) && tpCapPts >= 0)) throw new Error(`tpCapPts must be null or a finite number >= 0, got ${JSON.stringify(tpCapPts)}`);
+  if (fixedTpFromRung !== null && !(Number.isInteger(fixedTpFromRung) && fixedTpFromRung >= 1)) throw new Error(`fixedTpFromRung must be null or a positive integer, got ${JSON.stringify(fixedTpFromRung)}`);
   if (triggersPct !== null) {
     const rungs = sizing.kind === "static" ? defaultSettings().rungAmountsEur.length : sizing.pcts.length;
     const ok =
@@ -346,11 +356,12 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const evaluate = (lad, asOf) => {
     const input = { metadata: { asOf, equity: null, equityUndeterminable: true }, closedTrades: [], openLegs: lad.legs };
     const state = computeLadders(input, EMPTY_RANKINGS, lad.settings)[0];
-    if (tpCapPts === null) return state;
+    if (tpCapPts === null && fixedTpFromRung === null) return state;
     const base = lad.settings.rungNetTpPct;
-    if (!state.levels.some((l, k) => l.effectiveNetPct > base[k] + tpCapPts + 1e-9)) return state;
+    const capOf = (k) => (fixedTpFromRung !== null && k >= fixedTpFromRung - 1 ? base[k] : tpCapPts === null ? Infinity : base[k] + tpCapPts);
+    if (!state.levels.some((l, k) => l.effectiveNetPct > capOf(k) + 1e-9)) return state;
     // Re-evaluating with the capped nets and no escalation keeps every exit price and sellNow inside computeLadders.
-    const capped = state.levels.map((l, k) => Math.min(l.effectiveNetPct, base[k] + tpCapPts));
+    const capped = state.levels.map((l, k) => Math.min(l.effectiveNetPct, capOf(k)));
     return computeLadders(input, EMPTY_RANKINGS, { ...lad.settings, escalationStepPct: 0, rungNetTpPct: capped })[0];
   };
 
@@ -523,6 +534,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     seed,
     escalationStepPct,
     tpCapPts,
+    fixedTpFromRung,
     triggersPct,
     rungConfirm,
     from: days[0],
@@ -821,7 +833,7 @@ function parseTriggers(spec) {
 }
 
 export function parseArgs(argv) {
-  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], symbols: null, symbolsPath: null, json: false };
+  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], symbols: null, symbolsPath: null, json: false };
   let universeGiven = false;
   let trendGiven = false;
   let protectGiven = false;
@@ -859,6 +871,7 @@ export function parseArgs(argv) {
     else if (a === "--tp-cap") opts.tpCap = listOf("--tp-cap", next(), parseTpCap);
     else if (a === "--triggers") opts.triggers = listOf("--triggers", next(), parseTriggers);
     else if (a === "--rung-confirm") opts.rungConfirm = listOf("--rung-confirm", next(), parseRungConfirm);
+    else if (a === "--fixed-tp-from") opts.fixedTpFrom = listOf("--fixed-tp-from", next(), parseFixedTpFrom);
     else if (a === "--json") opts.json = true;
     else throw new Error(`Unknown argument ${a}`);
   }
@@ -921,7 +934,7 @@ export function loadSeries(db, symbols, start, catalog) {
 }
 
 export function renderTable(results) {
-  const showTuning = results.some((r) => r.maxOpen !== null || r.seed !== null || r.escalationStepPct !== null || r.tpCapPts !== null || r.triggersPct !== null || r.rungConfirm !== null);
+  const showTuning = results.some((r) => r.maxOpen !== null || r.seed !== null || r.escalationStepPct !== null || r.tpCapPts !== null || r.triggersPct !== null || r.rungConfirm !== null || r.fixedTpFromRung !== null);
   const tuningCell = (r) => {
     const tokens = [
       r.maxOpen !== null && `max${r.maxOpen}`,
@@ -930,6 +943,7 @@ export function renderTable(results) {
       r.tpCapPts !== null && `cap+${r.tpCapPts}`,
       r.triggersPct !== null && `trg${r.triggersPct.join("/")}`,
       r.rungConfirm !== null && `rc-${r.rungConfirm}`,
+      r.fixedTpFromRung !== null && `tpfix-R${r.fixedTpFromRung}`,
     ].filter(Boolean);
     return tokens.length ? tokens.join(" ") : "-";
   };
@@ -993,8 +1007,10 @@ async function main() {
                   opts.escStep.flatMap((escalationStepPct) =>
                     opts.tpCap.flatMap((tpCapPts) =>
                       opts.triggers.flatMap((triggersPct) =>
-                        opts.rungConfirm.map((rungConfirm) =>
-                          runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm }),
+                        opts.rungConfirm.flatMap((rungConfirm) =>
+                          opts.fixedTpFrom.map((fixedTpFromRung) =>
+                            runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm, fixedTpFromRung }),
+                          ),
                         ),
                       ),
                     ),

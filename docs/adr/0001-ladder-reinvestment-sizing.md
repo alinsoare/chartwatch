@@ -1623,6 +1623,62 @@ so the watchlist's 0.0 is not comparable with the 1.3 in the Decision table.
 - R2/R3 stay resting limits at the trigger. The MACD trough as the rung confirmation is untested; it is
   one of the score's triggers, and the MACD entry filters above lost for the same reason, fewer buys.
 
+### R4 safety net with a fixed 2% net TP
+
+Question: does a deep R4 rung rescue ladders that fall past R3? R4 exits at 2% net on everything invested
+in the ladder, and `--fixed-tp-from 4` keeps it there with no 30-day escalation; R1–R3 keep escalation.
+Half rungs `pct:4/6.5/10.5` (max 20 open) and quarter rungs `pct:2/3.25/5.25` (max 40), net TP 5/3/2/2,
+triggers −23.6/−38.2/R4. Same protocol and metrics as the bluechip tuning, plus the watchlist.
+
+Bounce from the R4 fill to its TP, at nominal triggers (re-anchoring can put R4 lower). The sizes are given
+as quarter-rung %, and half rungs at double the size have the same geometry:
+
+| R4 size | R4 trigger | TP vs R1 | Bounce needed |
+|---|---|---|---|
+| 8.5% | −45% | −35.7% | +16.9% |
+| 13.5% | −45% | −37.6% | +13.5% |
+| 8.5% | −55% | −42.3% | +28.3% |
+| 13.5% | −55% | −45.2% | +21.8% |
+
+- **R4 alone does nothing.** With no reserve, R4 at 10.5–27% (half) or 5.25–13.5% (quarter) and −50,
+  −55 or −61.8% left every metric within noise on the blue chips (10-seed screen), with 0 R4 closes. New R1
+  entries spend the cash before a ladder falls that far, so R4 is skipped. At −61.8% every row matched
+  the run without R4.
+- **R4 needs reserved cash.** `--reserve` 10–20% keeps cash for the deep rungs. A 10-seed screen of R4
+  size × trigger −45/−50/−55 × reserve 10/15/20 × max 30/40 picked the rows below for 50 seeds.
+
+Returns in percent per year, stuck per run.
+
+| Setup | Tune DD | Tune stuck | Tune p10 | Tune median | Tune 1y | Watchlist p10 | Watchlist median | LC DD | LC stuck | LC p10 | LC median | Wins /200 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Half, max 20 (baseline) | 24.6 | 2.22 | 6.5 | 10.2 | −3.9 | 22.9 | 25.3 | 20.4 | 0.03 | 24.4 | 27.5 | – |
+| Half, reserve 10% | 25.6 | 1.16 | 5.2 | 10.7 | −3.4 | 22.3 | 24.6 | 21.0 | 0.01 | 23.7 | 27.0 | 103 |
+| Half, R4 27% @−55, reserve 10% | 25.6 | 0.91 | 5.2 | 10.4 | −3.4 | 22.3 | 24.6 | 21.0 | 0.01 | 24.0 | 26.9 | 100 |
+| Quarter, max 40 | 16.0 | 3.52 | 7.9 | 9.7 | 0.5 | 20.8 | 21.3 | 18.6 | 0.28 | 26.1 | 27.8 | 88 |
+| Quarter, reserve 15% | 19.8 | 2.01 | 7.9 | 9.8 | 0.7 | 20.5 | 21.1 | 17.8 | 0.24 | 25.3 | 27.1 | 92 |
+| Quarter, R4 8.5% @−45, reserve 15% | 19.1 | 1.13 | 7.7 | 9.8 | 5.0 | 20.5 | 21.2 | 18.6 | 0.26 | 25.2 | 27.1 | 88 |
+| **Quarter, R4 13.5% @−45, reserve 15%** | 21.2 | 1.01 | 7.7 | 9.9 | 7.3 | 20.5 | 21.1 | 18.4 | 0.26 | 25.3 | 26.9 | 93 |
+| Quarter, R4 13.5% @−45, reserve 20% | 19.3 | 0.85 | 7.7 | 10.5 | 7.1 | 20.2 | 20.7 | 17.8 | 0.23 | 24.5 | 26.5 | 100 |
+| Quarter, R4 8.5% @−55, reserve 15% | 19.8 | 1.12 | 7.9 | 9.9 | 3.2 | 20.5 | 21.1 | 17.8 | 0.23 | 25.4 | 27.0 | 93 |
+
+- **Baseline stays.** Every quarter row fails the tuning rule on large-caps stuck (0.23–0.28 against
+  0.03), the tuning median, and wins (88–100 of 200). On the watchlist quarter rungs trail half rungs by
+  about 4 points a year with or without R4.
+- **On quarter rungs, R4 adds value beyond the reserve.** On the blue chips, R4 13.5% at −45% with a 15%
+  reserve halves stuck ladders against the reserve alone (2.01 → 1.01) and lifts the last year from +0.7%
+  to +7.3%, with the worst 1y run at −0.4%. Worst DD rises 19.8 → 21.2. Part of the stuck drop is
+  mechanical, because buying R4 low lowers the average, but the 1y gain is realized and open equity.
+- On the large caps R4 is used: 27–34 R4 closes per run, against 0–2 on the blue chips. It costs about
+  0.2 points a year there. On the watchlist it is neutral.
+- **On half rungs R4 barely matters.** The reserve does almost all of the stuck reduction, and it costs
+  p10 on the blue chips (6.5 → 5.2) and the watchlist.
+- At −45% R4 fills often enough to work and needs a +13.5–17% bounce. At −55% the bounce is +22–28%,
+  and R4 rarely closes.
+- A cap of 30 open quarter ladders cost 2.6 points a year on the watchlist and 5.2 on the large caps.
+- If a safety net is wanted over return, the candidate is quarter rungs 2/3.25/5.25/13.5%, triggers
+  −23.6/−38.2/−45, net TP 5/3/2/2 with R4 fixed, max 40 open and a 15% reserve. It trades about 4 points a
+  year on the watchlist for no losing last year on the blue chips.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
@@ -1641,7 +1697,7 @@ so the watchlist's 0.0 is not comparable with the 1.3 in the Decision table.
   `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`,
   `--trend sma200,sma200-slope,ema50-200,mom126` with `--protect none,rank,no-rungs,gated-rungs` (`+` combines),
   `--reserve pct`, `--max-open n,none`, `--seed n`, `--esc-step pct`, `--tp-cap pts,none`,
-  `--triggers -a/-b`, `--rung-confirm none,score`, `--symbols file`). The single-instrument harness `tools/ladder_backtest.mjs`
+  `--triggers -a/-b`, `--rung-confirm none,score`, `--fixed-tp-from n,none`, `--symbols file`). The single-instrument harness `tools/ladder_backtest.mjs`
   remains and uses the production modules, but reads `RUNG_AMOUNTS_EUR` directly and must switch to
   `settings.rungAmountsEur` for dynamic sizing.
 - `tools/instrument_scorecard.mjs` holds the selection filters and the out-of-sample check
