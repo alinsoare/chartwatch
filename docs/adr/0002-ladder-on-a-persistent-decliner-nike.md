@@ -1,6 +1,6 @@
 # ADR 0002: Ladder behaviour on a persistent decliner (Nike)
 
-**Status:** proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA100 entry gate, P/L-trend sizing and quarter-size A and C; decision pending.
+**Status:** proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA100 entry gate, P/L-trend sizing, half-size deep rungs, a no-re-entry rule and quarter-size A and C; decision pending.
 
 ## Rules for this ADR
 
@@ -39,6 +39,9 @@ of each of the four: a rung gate and P/L-trend sizing.
 | A | Half rungs, max 20 | ADR 0001 Decision: preferred for risk, turnover and automation | 4 / 6.5 / 10.5 | −23.6 / −38.2 | 5 / 3 / 2 | max 20 open |
 | B | 8/13/21%, no limit | Highest return in the ADR 0001 Decision table | 8 / 13 / 21 | −23.6 / −38.2 | 8 / 5 / 3 | no open limit |
 | C | Quarter rungs + R4 safety net | Fewest stuck ladders in ADR 0001 | 2 / 3.25 / 5.25 / 13.5 | −23.6 / −38.2 / −45 | 5 / 3 / 2 / 2, R4 without escalation | max 40 open, 15% cash reserve |
+| + PL30 + MACD | P/L-trend sizing plus the MACD rung gate | Smaller deep rungs, bought later | as + PL30 | as the base | as the base | R2+ as + MACD |
+| + DH30 | Half-size deep rungs | Cap the money added to a ladder that is already deep under water | R3 and deeper ×0.5 when the ladder is 30% or more under water at the fill | as the base | as the base | – |
+| + NR10 | No re-entry near the last exit | Do not reopen a ladder at the price the last one was sold at | as the base | as the base | as the base | no new R1 until the close is at least 10% below the last exit price |
 | A/4 | A at a quarter of its size | Compare rule sets at Ref's scale, not at their own | 1 / 1.625 / 2.625 (€400 / 650 / 1,050 on €40k) | as A | as A | max 20 open |
 | C/4 | C at a quarter of its size | Same | 0.5 / 0.8125 / 1.3125 / 3.375 (€200 / 325 / 525 / 1,350) | as C | as C | max 40 open, 15% cash reserve |
 | + MA20 | Rung gate on the 20-day average | Do not add to a ladder while the price is still falling | as the base | as the base | as the base | R2+ buys only after a close above SMA20 |
@@ -104,6 +107,7 @@ local copy of the tool, not from the committed one:
 - The OB gate: the copy accepts a precomputed `ob` trend series, built per bar from `obZones`
   (`web/indicators/ob.js`) on the screener's 420-bar window.
 - The MA100 entry gate: the copy adds an entry-only trend filter on the 100-day average's 10-bar slope.
+- Half-size deep rungs and the no-re-entry rule: both are options of the copy only.
 - OB-touch rungs: the copy can replace a rung's % trigger with a limit at a valid demand OB's upper
   limit.
 - P/L-trend sizing: the copy tracks each instrument's daily P/L and scales each buy. The committed tool
@@ -128,6 +132,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | Ref + M100 + MACD | 2 (+€144) | R3 | €1,600 | −€110 | 1.0% |
 | | Ref + PL20 | 0 | R3 | €1,042 | −€527 | 1.6% |
 | | Ref + PL30 | 0 | R3 | €1,360 | −€668 | 2.2% |
+| | Ref + PL30 + MACD | 0 | R4 | €1,488 | −€466 | 1.6% |
+| | Ref + DH30 | 0 | R3 | €1,200 | −€610 | 1.9% |
+| | Ref + NR10 | 0 | R3 | €1,600 | −€754 | 2.7% |
 | | A | 0 | R3 | €8,400 | −€3,962 | 13.8% |
 | | A + MA20 | 0 | R3 | €8,400 | −€3,977 | 13.7% |
 | | A + MA30 | 0 | R3 | €8,400 | −€4,112 | 13.4% |
@@ -139,6 +146,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | A + M100 + MACD | 0 | R3 | €8,400 | −€3,956 | 13.8% |
 | | A + PL20 | 0 | R3 | €5,478 | −€2,776 | 8.6% |
 | | A + PL30 | 0 | R3 | €7,140 | −€3,509 | 11.4% |
+| | A + PL30 + MACD | 0 | R3 | €5,478 | −€2,756 | 8.6% |
+| | A + DH30 | 0 | R3 | €6,300 | −€3,206 | 9.8% |
+| | A + NR10 | 0 | R3 | €8,400 | −€3,962 | 13.8% |
 | | A/4 | 0 | R3 | €2,100 | −€991 | 3.5% |
 | | B | 0 | R3 | €16,800 | −€7,925 | 26.7% |
 | | B + MA20 | 0 | R3 | €16,800 | −€7,955 | 26.6% |
@@ -151,6 +161,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | B + M100 + MACD | 0 | R3 | €16,800 | −€7,912 | 26.7% |
 | | B + PL20 | 0 | R3 | €10,956 | −€5,552 | 17.0% |
 | | B + PL30 | 0 | R3 | €14,280 | −€7,017 | 22.4% |
+| | B + PL30 + MACD | 0 | R3 | €10,956 | −€5,512 | 17.0% |
+| | B + DH30 | 0 | R3 | €12,600 | −€6,412 | 19.4% |
+| | B + NR10 | 0 | R3 | €16,800 | −€7,925 | 26.7% |
 | | C | 0 | R4 | €9,600 | −€3,198 | 10.9% |
 | | C + MA20 | 0 | R4 | €9,600 | −€3,053 | 10.5% |
 | | C + MA30 | 0 | R4 | €9,600 | −€3,018 | 10.1% |
@@ -162,6 +175,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | C + M100 + MACD | 0 | R4 | €9,600 | −€3,179 | 10.9% |
 | | C + PL20 | 0 | R4 | €4,591 | −€1,805 | 5.7% |
 | | C + PL30 | 0 | R4 | €6,216 | −€2,350 | 7.7% |
+| | C + PL30 + MACD | 0 | R4 | €4,591 | −€1,790 | 5.7% |
+| | C + DH30 | 0 | R4 | €5,850 | −€2,211 | 6.9% |
+| | C + NR10 | 0 | R4 | €9,600 | −€3,198 | 10.9% |
 | | C/4 | 0 | R4 | €2,400 | −€799 | 2.8% |
 | 2024-02-12 | Ref | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% |
 | | Ref + MA20 | 2 (+€128) | R2 | €800 | −€124 | 0.8% |
@@ -174,6 +190,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | Ref + M100 + MACD | 2 (+€129) | R3 | €1,600 | −€125 | 1.0% |
 | | Ref + PL20 | 0 | R4 | €1,488 | −€468 | 1.7% |
 | | Ref + PL30 | 2 (+€121) | R3 | €802 | −€165 | 0.9% |
+| | Ref + PL30 + MACD | 2 (+€96) | R3 | €618 | −€38 | 0.5% |
+| | Ref + DH30 | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% |
+| | Ref + NR10 | 4 (+€176) | R3 | €1,600 | +€81 | 0.8% |
 | | A | 3 (+€799) | R3 | €8,568 | −€1,819 | 7.7% |
 | | A + MA20 | 4 (+€855) | R2 | €4,290 | −€509 | 4.0% |
 | | A + MA30 | 4 (+€855) | R2 | €4,290 | −€459 | 3.9% |
@@ -185,6 +204,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | A + M100 + MACD | 5 (+€937) | R3 | €8,597 | +€419 | 4.1% |
 | | A + PL20 | 0 | R3 | €5,478 | −€2,718 | 8.7% |
 | | A + PL30 | 3 (+€701) | R3 | €4,721 | −€910 | 4.6% |
+| | A + PL30 + MACD | 4 (+€615) | R3 | €3,990 | −€256 | 2.8% |
+| | A + DH30 | 3 (+€799) | R3 | €8,568 | −€1,819 | 7.7% |
+| | A + NR10 | 3 (+€765) | R3 | €8,561 | +€250 | 4.1% |
 | | A/4 | 3 (+€199) | R3 | €2,110 | −€446 | 1.9% |
 | | B | 3 (+€1,875) | R3 | €17,588 | −€1,083 | 10.3% |
 | | B + MA20 | 2 (+€1,355) | R2 | €8,685 | −€1,400 | 8.4% |
@@ -197,6 +219,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | B + M100 + MACD | 2 (+€1,355) | R3 | €17,369 | −€1,415 | 10.3% |
 | | B + PL20 | 0 | R3 | €10,956 | −€5,436 | 17.2% |
 | | B + PL30 | 2 (+€1,282) | R3 | €8,707 | −€1,828 | 9.1% |
+| | B + PL30 + MACD | 2 (+€1,012) | R3 | €6,660 | −€442 | 5.0% |
+| | B + DH30 | 3 (+€1,875) | R3 | €17,588 | −€1,083 | 10.3% |
+| | B + NR10 | 4 (+€1,886) | R3 | €17,592 | +€827 | 8.1% |
 | | C | 3 (+€398) | R4 | €9,696 | −€1,415 | 6.2% |
 | | C + MA20 | 4 (+€426) | R2 | €2,122 | −€249 | 2.0% |
 | | C + MA30 | 4 (+€426) | R2 | €2,122 | −€224 | 1.9% |
@@ -208,6 +233,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | C + M100 + MACD | 5 (+€466) | R3 | €4,249 | +€210 | 2.1% |
 | | C + PL20 | 0 | R4 | €4,591 | −€1,776 | 5.7% |
 | | C + PL30 | 3 (+€350) | R4 | €3,923 | −€599 | 3.0% |
+| | C + PL30 + MACD | 4 (+€307) | R3 | €1,980 | −€126 | 1.4% |
+| | C + DH30 | 3 (+€398) | R4 | €9,696 | −€1,415 | 6.2% |
+| | C + NR10 | 3 (+€382) | R3 | €4,240 | +€126 | 2.1% |
 | | C/4 | 3 (+€99) | R4 | €2,406 | −€351 | 1.6% |
 | 2025-12-03 | Ref | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% |
 | | Ref + MA20 | 1 (+€24) | R2 | €800 | −€206 | 0.7% |
@@ -220,6 +248,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | Ref + M100 + MACD | 1 (+€24) | R3 | €1,600 | −€225 | 0.9% |
 | | Ref + PL20 | 1 (+€24) | R3 | €1,042 | −€198 | 0.7% |
 | | Ref + PL30 | 1 (+€24) | R3 | €1,042 | −€198 | 0.7% |
+| | Ref + PL30 + MACD | 1 (+€24) | R3 | €1,042 | −€188 | 0.7% |
+| | Ref + DH30 | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% |
+| | Ref + NR10 | 1 (+€24) | R3 | €1,600 | −€71 | 0.8% |
 | | A | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% |
 | | A + MA20 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% |
 | | A + MA30 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% |
@@ -231,6 +262,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | A + M100 + MACD | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% |
 | | A + PL20 | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% |
 | | A + PL30 | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% |
+| | A + PL30 + MACD | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% |
+| | A + DH30 | 2 (+€160) | R3 | €6,325 | −€576 | 3.2% |
+| | A + NR10 | 1 (+€80) | R3 | €8,417 | −€427 | 4.1% |
 | | A/4 | 2 (+€40) | R3 | €2,102 | −€87 | 1.0% |
 | | B | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% |
 | | B + MA20 | 1 (+€256) | R2 | €8,454 | −€2,187 | 7.5% |
@@ -243,6 +277,9 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | B + M100 + MACD | 1 (+€256) | R3 | €16,908 | −€2,382 | 9.8% |
 | | B + PL20 | 1 (+€256) | R3 | €11,026 | −€2,105 | 7.9% |
 | | B + PL30 | 1 (+€256) | R3 | €11,026 | −€2,105 | 7.9% |
+| | B + PL30 + MACD | 1 (+€256) | R3 | €11,026 | −€2,001 | 7.7% |
+| | B + DH30 | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% |
+| | B + NR10 | 1 (+€256) | R3 | €16,908 | −€762 | 8.1% |
 | | C | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% |
 | | C + MA20 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% |
 | | C + MA30 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% |
@@ -254,10 +291,13 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 | | C + M100 + MACD | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% |
 | | C + PL20 | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% |
 | | C + PL30 | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% |
+| | C + PL30 + MACD | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% |
+| | C + DH30 | 2 (+€80) | R3 | €3,156 | −€287 | 1.6% |
+| | C + NR10 | 1 (+€40) | R3 | €4,204 | −€213 | 2.1% |
 | | C/4 | 2 (+€20) | R3 | €1,051 | −€43 | 0.5% |
 
-- Every run ends with a Nike ladder open. Five runs end in profit: C + OB from 2023-12-01, and A and C
-  with + M100 or + M100 + MACD from 2024-02-12.
+- Every run ends with a Nike ladder open. Nine runs end in profit: C + OB from 2023-12-01, and from
+  2024-02-12 A and C with + M100 or + M100 + MACD and all four bases with + NR10.
 - From 2023-12-01 the MA gates change the loss by −6% to +5%. Every rung still fills, only later.
 - From 2024-02-12 the MA gates cut the loss by 60–85% for Ref, A and C. They make B worse.
 - From 2025-12-03 the MA gates more than double the loss for A and C: the rung they skip is the cheapest one.
@@ -274,6 +314,13 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
   blocks the entries of the autumn 2025 rally and A and C end in profit.
 - With the MACD rung gate added, Ref is close to break-even from the two early starts (−€110, −€125),
   and A and C keep their profit from 2024-02-12. A, B and C are unchanged over the full decline.
+- P/L-trend sizing with the MACD gate is better than the base in 10 of 12 runs: 30–44% less over the
+  full decline, 59–91% less from 2024-02-12. It is worse for A and C from 2025-12-03.
+- Half-size deep rungs cut the full-decline loss by 19–31% and do nothing else: the 30% condition is met
+  only there, and for A and C at the low of the 2025-12-03 run, where it hurts.
+- The no-re-entry rule turns all four bases profitable from 2024-02-12 and changes nothing over the full
+  decline, where the first ladder never closes. Its result swings with the distance: 5% is much worse
+  for B, 20% is better again.
 - At a quarter of their size, A and C lose about what Ref does. Summed over the three starts: Ref
   −€1,350, A/4 −€1,524, C/4 −€1,193. A/4 still puts 31% more than Ref into its first three rungs.
 - P/L-trend sizing cuts the loss over the full decline by 30–44% with PL20 and 11–27% with PL30, because
@@ -300,6 +347,9 @@ in every run except C + OB, C + OBT and Ref + M100 + MACD:
 | Ref + M100 + MACD | 82.30 | closed 2024-09-26, +€72 | 9% | 90.52 | reached | – |
 | Ref + PL20 | 73.03 | −51% | 36% | 102.24 | 183% | €0.8k |
 | Ref + PL30 | 70.86 | −49% | 36% | 99.20 | 175% | €1.0k |
+| Ref + PL30 + MACD | 52.54 | −31% | 36% | 73.56 | 104% | €0.8k |
+| Ref + DH30 | 73.37 | −51% | 36% | 102.72 | 185% | €0.9k |
+| Ref + NR10 | 68.23 | −47% | 36% | 95.52 | 165% | €1.1k |
 | A | 68.28 | −47% | 36% | 95.59 | 165% | €6.0k |
 | A + MA20 | 68.51 | −47% | 36% | 95.91 | 166% | €5.8k |
 | A + MA30 | 70.66 | −49% | 36% | 98.92 | 174% | €5.9k |
@@ -311,6 +361,9 @@ in every run except C + OB, C + OBT and Ref + M100 + MACD:
 | A + M100 + MACD | 68.18 | −47% | 36% | 95.46 | 165% | €5.8k |
 | A + PL20 | 73.12 | −51% | 36% | 102.37 | 184% | €4.2k |
 | A + PL30 | 70.92 | −49% | 36% | 99.29 | 175% | €5.3k |
+| A + PL30 + MACD | 72.59 | −50% | 36% | 101.63 | 182% | €4.1k |
+| A + DH30 | 73.45 | −51% | 36% | 102.83 | 185% | €4.8k |
+| A + NR10 | 68.28 | −47% | 36% | 95.59 | 165% | €6.0k |
 | A/4 | 68.28 | −47% | 36% | 95.59 | 165% | €1.5k |
 | B | 68.28 | −47% | 36% | 95.59 | 165% | €12.0k |
 | B + MA20 | 68.51 | −47% | 36% | 95.91 | 166% | €11.7k |
@@ -323,6 +376,9 @@ in every run except C + OB, C + OBT and Ref + M100 + MACD:
 | B + M100 + MACD | 68.18 | −47% | 36% | 95.46 | 165% | €11.7k |
 | B + PL20 | 73.12 | −51% | 36% | 102.37 | 184% | €8.4k |
 | B + PL30 | 70.92 | −49% | 36% | 99.29 | 175% | €10.6k |
+| B + PL30 + MACD | 72.59 | −50% | 36% | 101.63 | 182% | €8.2k |
+| B + DH30 | 73.45 | −51% | 36% | 102.83 | 185% | €9.7k |
+| B + NR10 | 68.28 | −47% | 36% | 95.59 | 165% | €12.0k |
 | C | 54.09 | −33% | 2% (fixed) | 55.29 | 53% | €4.2k |
 | C + MA20 | 52.89 | −32% | 2% (fixed) | 54.06 | 50% | €4.0k |
 | C + MA30 | 52.61 | −31% | 2% (fixed) | 53.78 | 49% | €3.9k |
@@ -334,6 +390,9 @@ in every run except C + OB, C + OBT and Ref + M100 + MACD:
 | C + M100 + MACD | 53.92 | −33% | 2% (fixed) | 55.12 | 53% | €4.1k |
 | C + PL20 | 59.44 | −39% | 2% (fixed) | 60.76 | 68% | €2.5k |
 | C + PL30 | 58.00 | −38% | 2% (fixed) | 59.29 | 64% | €3.2k |
+| C + PL30 + MACD | 59.11 | −39% | 2% (fixed) | 60.43 | 68% | €2.4k |
+| C + DH30 | 57.99 | −38% | 2% (fixed) | 59.28 | 64% | €3.0k |
+| C + NR10 | 54.09 | −33% | 2% (fixed) | 55.29 | 53% | €4.2k |
 | C/4 | 54.09 | −33% | 2% (fixed) | 55.29 | 53% | €1.1k |
 
 Ref, A and B buy at the same three prices and differ only in euros. C's R4 brings the TP much nearer,
@@ -660,6 +719,62 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
 - Ref + PL30 loses less than its base from all three starts (−€668 / −€165 / −€198 against
   −€754 / −€352 / −€244). The only other combination that does is Ref + MACD.
 
+### + PL30 + MACD
+
+- **Rule.** Both changes at once: the size factor of + PL30 on every buy, and the MACD histogram gate
+  on R2 and deeper.
+- The two interact. The MACD gate moves R2 from the 2024-06-28 gap to 2024-07-24, and by then Nike's
+  P/L is under its 30-day average, so R2 is ×0.7 where + PL30 alone left it full. From 2023-12-01 the
+  factors are 1 / 0.7 / 0.49 (0.34 on R4), as in + PL20.
+- 2023-12-01. Ref −€466 with €1,488 in: R4 fills at 31.98 as in + MACD, at ×0.34 (€446). A −€2,756,
+  B −€5,512, C −€1,790. The loss is 30–44% under the base. The average is higher (72.6 against 68.3).
+- 2024-02-12. Unlike + PL20, the first ladder still closes: the gated R2 at 73.25 is low enough that
+  the TP stays under the September 2024 bounce even at ×0.7. Later ladders shrink (the factor is 0.77
+  on the second ladder and 0.59 on the third) and their rungs are bought low. Ref −€38, A −€256,
+  B −€442, C −€126: all four better than the base.
+- B is better than its base here (−€442 against −€1,083). Apart from + NR10 it is the only change that
+  improves B from this start. Its last ladder holds €6,660 instead of €17,588.
+- 2025-12-03. Ref −€188 and B −€2,001, better than the base. A −€461 and C −€230, worse: the R3 at
+  32.55 is bought at ×0.49.
+- It trades less money for a higher average everywhere. On Nike that is the right trade in 10 of 12
+  runs. The two losses are the runs where the deep rung was the bargain.
+
+### + DH30
+
+- **Rule.** R3 and deeper are bought at half size when the ladder, valued at the rung's fill price, is
+  30% or more under water. R1 and R2 are never changed.
+- A 40% threshold was run first and never triggers on Nike: at every deep-rung fill the ladder is
+  23–35% under water. It equals the base in all 12 runs and has no rows.
+- At 30% the condition is met four times. From 2023-12-01: R3 on 2025-04-03 (ladder −35%) for all four
+  bases, and C's R4 on 2026-04-01 (−37% after the halved R3). From 2025-12-03: A's and C's R3 at 32.55
+  (−30.4%).
+- 2023-12-01. Ref −€610 (€1,200 in), A −€3,206, B −€6,412, C −€2,211 with R3 and R4 both halved. The
+  average rises from 68.3 to 73.4.
+- 2024-02-12. Never triggers; the deep rungs fill with the ladder 23–29% under water. Equal to the base.
+- 2025-12-03. A −€576 and C −€287, worse than the base: the halved rung is the one at the low. Ref and
+  B miss the threshold by under 2 points and equal the base.
+- The rule only acts when the ladder is already a disaster, which on Nike is one ladder, and it is
+  blind to whether the rung is cheap.
+
+### + NR10
+
+- **Rule.** After a ladder on the instrument closes, no new R1 is opened until a signal comes with the
+  close at least 10% below that exit price. The reference is always the most recent exit. Rungs are not
+  affected.
+- 2023-12-01. No effect: the only ladder never closes, so there is no exit to measure from.
+- 2024-02-12. All four bases end in profit: Ref +€81, A +€250, B +€827, C +€126. After the first
+  ladder closes at about 90, the re-entry moves from 83.10 to 80.83. After the second closes at about
+  70, every entry in the 74–75 area is blocked, which removes the base's stuck ladder. The next entries
+  are at 61.89 (and 60.00 for Ref and B), closed at R1, then 55.70 with rungs at 42.55 and 32.55, ending 6% under water.
+- 2025-12-03. After the R1 close at 63–65, the 2026-02-04 entry at 64.22 is blocked. Ref and B gain
+  (−€71, −€762 against −€244, −€2,588), because that ladder was their stuck one. A and C lose a little
+  (−€427, −€213), because for them it was a quick +€80 and +€40 close.
+- Distance matters. At 5%: from 2024-02-12 Ref −€349, A −€1,351, B −€3,843, C −€832. Fewer entries
+  are blocked, and B is far worse than its base (−€1,083). At 20%: Ref −€24,
+  A +€617, B −€285, C +€308, and A and C hold nothing at the end.
+- The rule has no expiry. On an instrument that recovers after an exit and never falls 10% below it,
+  the ladder would never reopen. That cannot show on Nike and has to be settled before a wider test.
+
 ## Decision
 
 Pending. Wider tests come after it is taken. What the Nike runs show so far:
@@ -687,6 +802,12 @@ Pending. Wider tests come after it is taken. What the Nike runs show so far:
 - OB-touch rungs make it worse for Ref, A and B: the deep rungs fill within weeks, a few percent under
   R2. C comes out near break-even from the two early starts, because its fixed 2% target is reached
   while the price is still high, but it carries its full €9,600 to get there.
+- Two changes reduce the money below R2 and with it the full-decline loss: P/L-trend sizing with the
+  MACD gate (−30% to −44%) and half-size deep rungs (−19% to −31%). Both cost A and C a little when the
+  deep rung is bought at the low. The first is better in 10 of 12 runs; the second acts in one ladder.
+- No re-entry within 10% of the last exit is the only change that makes every rule set profitable from
+  2024-02-12. It cannot help a ladder that never closes, it depends on the distance chosen, and it has
+  no expiry.
 - Ref's small loss is a matter of size. At a quarter of their size, A and C lose about the same as Ref
   over the full decline and less from the latest start, where their 5% R1 target gets them out of a
   ladder that traps Ref. Rules and size are separate choices.
