@@ -1,11 +1,11 @@
 # ADR 0002: Ladder behaviour on a persistent decliner (Nike)
 
-**Status:** proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA100 entry gate, P/L-trend sizing, half-size deep rungs, a no-re-entry rule and quarter-size A and C; decision pending.
+**Status:** proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA entry gate, P/L-trend sizing, half-size deep rungs, a no-re-entry rule and quarter-size A and C; all of them repeated on UnitedHealth, McDonald's, Prosus, Walmart and Siemens; decision pending.
 
 ## Rules for this ADR
 
-- Test only Nike. No blue-chip, watchlist or other universe runs, and none of their results here, until
-  asked. Wider tests come after a decision is taken.
+- Test only Nike, UnitedHealth, McDonald's, Prosus, Walmart and Siemens, each alone. No blue-chip, watchlist or other
+  universe runs, and none of their results here, until asked. Wider tests come after a decision is taken.
 - A new variant goes into the existing tables as a row or column. Do not add a new table or chart for it.
 - Tables and Results hold only the important numbers. Detail belongs in the variant's own chapter.
 - There is one Decision, at the end. Update it in place; do not append a second one.
@@ -18,6 +18,18 @@
 The ladder has no stop-loss. It relies on a falling instrument coming back to the blended TP. Nike
 (`NKE.US`) is the clearest case where it does not. From 2023-12-01 to 2026-12-03 it fell from 113.48 to
 36.07 (−68%), with a maximum fall of 73% and no recovery.
+
+Three more stocks were added so the rules are not judged on one chart. Same window, closes:
+
+- UnitedHealth (`UNH.US`): 547.16 to 362.97 (−34%), lowest close 62% under the highest. A second bad
+  one, but a crash with a partial recovery, not a steady decline.
+- McDonald's (`MCD.US`): 285.96 to 281.00 (−2%), range 32%. Medium and calm.
+- Prosus (`PRX.AS`): 30.30 to 30.53 (+1%), range 59%. Medium and volatile: it doubled and came back.
+
+Two good ones were added to see what each change costs where the ladder already works:
+
+- Walmart (`WMT.US`): 51.45 to 126.04 (+145%).
+- Siemens (`SIE.DE`): 156.00 to 269.25 (+73%).
 
 The app ships static EUR rungs (`web/reports/settings.js`). They are the reference every variant is
 measured against.
@@ -66,12 +78,16 @@ sizing applies to every buy, R1 included.
   with an output path and a symbol CSV: `python fetch.py <out.db> <symbols.csv>`.
 - Node 24 or later (`node:sqlite`).
 - Symbol file: a CSV with a `symbol` header and `NKE.US` on the next line.
+- `UNH.US`, `MCD.US`, `PRX.AS`, `WMT.US` and `SIE.DE` come from the same database and are run the same way, one at a time.
 
 ## Protocol
 
 1. **Nike alone.** Capital €40k, starts 2023-12-01 (3y) and 2025-12-03 (1y), end 2026-12-03. Also
    start at the 2024 local high (2024-02-12, the highest 2024 close at 107.18), so a ladder opens near
-   the top. With one instrument, seeds do not matter.
+   the top. With one instrument, seeds do not matter. The other instruments use the same first
+   and last start; their middle start is their own highest 2024 close: UnitedHealth 2024-11-11
+   (625.25), McDonald's 2024-10-18 (316.56), Prosus 2024-10-07 (41.29), Walmart 2024-12-06 (95.70),
+   Siemens 2024-12-11 (195.52).
 2. **Per ladder, record:** fill dates and prices for each rung, blended average, TP price and the bounce
    needed from the last fill, cash tied up over time, days open, and P/L at the end.
 
@@ -119,182 +135,185 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 
 ### Nike alone
 
-| Start | Variant | Closes (net) | Open at the end | In | Total P/L | Max DD |
-|---|---|---|---|---|---|---|
-| 2023-12-01 | Ref | 0 | R3 | €1,600 | −€754 | 2.7% |
-| | Ref + MA20 | 0 | R3 | €1,600 | −€757 | 2.7% |
-| | Ref + MA30 | 0 | R3 | €1,600 | −€783 | 2.6% |
-| | Ref + MA50 | 0 | R4 | €2,900 | −€780 | 2.8% |
-| | Ref + MACD | 0 | R4 | €2,900 | −€585 | 2.6% |
-| | Ref + OB | 0 | R4 | €2,900 | −€1,007 | 3.1% |
-| | Ref + OBT | 0 | R4 | €2,900 | −€1,583 | 4.4% |
-| | Ref + M100 | 0 | R3 | €1,600 | −€750 | 2.7% |
-| | Ref + M100 + MACD | 2 (+€144) | R3 | €1,600 | −€110 | 1.0% |
-| | Ref + PL20 | 0 | R3 | €1,042 | −€527 | 1.6% |
-| | Ref + PL30 | 0 | R3 | €1,360 | −€668 | 2.2% |
-| | Ref + PL30 + MACD | 0 | R4 | €1,488 | −€466 | 1.6% |
-| | Ref + DH30 | 0 | R3 | €1,200 | −€610 | 1.9% |
-| | Ref + NR10 | 0 | R3 | €1,600 | −€754 | 2.7% |
-| | A | 0 | R3 | €8,400 | −€3,962 | 13.8% |
-| | A + MA20 | 0 | R3 | €8,400 | −€3,977 | 13.7% |
-| | A + MA30 | 0 | R3 | €8,400 | −€4,112 | 13.4% |
-| | A + MA50 | 0 | R3 | €8,400 | −€4,173 | 13.3% |
-| | A + MACD | 0 | R3 | €8,400 | −€3,950 | 13.8% |
-| | A + OB | 0 | R3 | €8,400 | −€4,453 | 12.6% |
-| | A + OBT | 0 | R3 | €8,400 | −€4,824 | 12.9% |
-| | A + M100 | 0 | R3 | €8,400 | −€3,940 | 13.8% |
-| | A + M100 + MACD | 0 | R3 | €8,400 | −€3,956 | 13.8% |
-| | A + PL20 | 0 | R3 | €5,478 | −€2,776 | 8.6% |
-| | A + PL30 | 0 | R3 | €7,140 | −€3,509 | 11.4% |
-| | A + PL30 + MACD | 0 | R3 | €5,478 | −€2,756 | 8.6% |
-| | A + DH30 | 0 | R3 | €6,300 | −€3,206 | 9.8% |
-| | A + NR10 | 0 | R3 | €8,400 | −€3,962 | 13.8% |
-| | A/4 | 0 | R3 | €2,100 | −€991 | 3.5% |
-| | B | 0 | R3 | €16,800 | −€7,925 | 26.7% |
-| | B + MA20 | 0 | R3 | €16,800 | −€7,955 | 26.6% |
-| | B + MA30 | 0 | R3 | €16,800 | −€8,224 | 26.2% |
-| | B + MA50 | 0 | R3 | €16,800 | −€8,347 | 26.0% |
-| | B + MACD | 0 | R3 | €16,800 | −€7,900 | 26.7% |
-| | B + OB | 0 | R3 | €16,800 | −€8,905 | 25.0% |
-| | B + OBT | 0 | R3 | €16,800 | −€9,647 | 25.7% |
-| | B + M100 | 0 | R3 | €16,800 | −€7,879 | 26.8% |
-| | B + M100 + MACD | 0 | R3 | €16,800 | −€7,912 | 26.7% |
-| | B + PL20 | 0 | R3 | €10,956 | −€5,552 | 17.0% |
-| | B + PL30 | 0 | R3 | €14,280 | −€7,017 | 22.4% |
-| | B + PL30 + MACD | 0 | R3 | €10,956 | −€5,512 | 17.0% |
-| | B + DH30 | 0 | R3 | €12,600 | −€6,412 | 19.4% |
-| | B + NR10 | 0 | R3 | €16,800 | −€7,925 | 26.7% |
-| | C | 0 | R4 | €9,600 | −€3,198 | 10.9% |
-| | C + MA20 | 0 | R4 | €9,600 | −€3,053 | 10.5% |
-| | C + MA30 | 0 | R4 | €9,600 | −€3,018 | 10.1% |
-| | C + MA50 | 0 | R4 | €9,600 | −€3,352 | 10.7% |
-| | C + MACD | 0 | R4 | €9,600 | −€3,175 | 10.9% |
-| | C + OB | 3 (+€904) | R2 | €2,147 | +€268 | 4.0% |
-| | C + OBT | 4 (+€482) | R2 | €2,125 | −€148 | 3.0% |
-| | C + M100 | 0 | R4 | €9,600 | −€3,186 | 10.9% |
-| | C + M100 + MACD | 0 | R4 | €9,600 | −€3,179 | 10.9% |
-| | C + PL20 | 0 | R4 | €4,591 | −€1,805 | 5.7% |
-| | C + PL30 | 0 | R4 | €6,216 | −€2,350 | 7.7% |
-| | C + PL30 + MACD | 0 | R4 | €4,591 | −€1,790 | 5.7% |
-| | C + DH30 | 0 | R4 | €5,850 | −€2,211 | 6.9% |
-| | C + NR10 | 0 | R4 | €9,600 | −€3,198 | 10.9% |
-| | C/4 | 0 | R4 | €2,400 | −€799 | 2.8% |
-| 2024-02-12 | Ref | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% |
-| | Ref + MA20 | 2 (+€128) | R2 | €800 | −€124 | 0.8% |
-| | Ref + MA30 | 2 (+€128) | R2 | €800 | −€115 | 0.8% |
-| | Ref + MA50 | 2 (+€136) | R3 | €1,600 | −€140 | 1.0% |
-| | Ref + MACD | 2 (+€130) | R3 | €1,600 | −€124 | 1.0% |
-| | Ref + OB | 0 | R3 | €1,600 | −€742 | 2.7% |
-| | Ref + OBT | 0 | R4 | €2,900 | −€1,525 | 4.4% |
-| | Ref + M100 | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% |
-| | Ref + M100 + MACD | 2 (+€129) | R3 | €1,600 | −€125 | 1.0% |
-| | Ref + PL20 | 0 | R4 | €1,488 | −€468 | 1.7% |
-| | Ref + PL30 | 2 (+€121) | R3 | €802 | −€165 | 0.9% |
-| | Ref + PL30 + MACD | 2 (+€96) | R3 | €618 | −€38 | 0.5% |
-| | Ref + DH30 | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% |
-| | Ref + NR10 | 4 (+€176) | R3 | €1,600 | +€81 | 0.8% |
-| | A | 3 (+€799) | R3 | €8,568 | −€1,819 | 7.7% |
-| | A + MA20 | 4 (+€855) | R2 | €4,290 | −€509 | 4.0% |
-| | A + MA30 | 4 (+€855) | R2 | €4,290 | −€459 | 3.9% |
-| | A + MA50 | 4 (+€897) | R3 | €8,588 | −€590 | 5.2% |
-| | A + MACD | 4 (+€859) | R3 | €8,580 | −€508 | 4.9% |
-| | A + OB | 0 | R3 | €8,400 | −€3,900 | 13.9% |
-| | A + OBT | 0 | R3 | €8,400 | −€4,535 | 13.0% |
-| | A + M100 | 4 (+€880) | R3 | €8,585 | +€363 | 4.1% |
-| | A + M100 + MACD | 5 (+€937) | R3 | €8,597 | +€419 | 4.1% |
-| | A + PL20 | 0 | R3 | €5,478 | −€2,718 | 8.7% |
-| | A + PL30 | 3 (+€701) | R3 | €4,721 | −€910 | 4.6% |
-| | A + PL30 + MACD | 4 (+€615) | R3 | €3,990 | −€256 | 2.8% |
-| | A + DH30 | 3 (+€799) | R3 | €8,568 | −€1,819 | 7.7% |
-| | A + NR10 | 3 (+€765) | R3 | €8,561 | +€250 | 4.1% |
-| | A/4 | 3 (+€199) | R3 | €2,110 | −€446 | 1.9% |
-| | B | 3 (+€1,875) | R3 | €17,588 | −€1,083 | 10.3% |
-| | B + MA20 | 2 (+€1,355) | R2 | €8,685 | −€1,400 | 8.4% |
-| | B + MA30 | 2 (+€1,355) | R2 | €8,685 | −€1,299 | 8.2% |
-| | B + MA50 | 2 (+€1,440) | R3 | €17,405 | −€1,578 | 10.8% |
-| | B + MACD | 2 (+€1,364) | R3 | €17,373 | −€1,407 | 10.3% |
-| | B + OB | 0 | R3 | €16,800 | −€7,799 | 26.9% |
-| | B + OBT | 0 | R3 | €16,800 | −€9,071 | 25.7% |
-| | B + M100 | 3 (+€1,706) | R3 | €17,516 | −€1,241 | 10.3% |
-| | B + M100 + MACD | 2 (+€1,355) | R3 | €17,369 | −€1,415 | 10.3% |
-| | B + PL20 | 0 | R3 | €10,956 | −€5,436 | 17.2% |
-| | B + PL30 | 2 (+€1,282) | R3 | €8,707 | −€1,828 | 9.1% |
-| | B + PL30 + MACD | 2 (+€1,012) | R3 | €6,660 | −€442 | 5.0% |
-| | B + DH30 | 3 (+€1,875) | R3 | €17,588 | −€1,083 | 10.3% |
-| | B + NR10 | 4 (+€1,886) | R3 | €17,592 | +€827 | 8.1% |
-| | C | 3 (+€398) | R4 | €9,696 | −€1,415 | 6.2% |
-| | C + MA20 | 4 (+€426) | R2 | €2,122 | −€249 | 2.0% |
-| | C + MA30 | 4 (+€426) | R2 | €2,122 | −€224 | 1.9% |
-| | C + MA50 | 4 (+€447) | R3 | €4,247 | −€289 | 2.6% |
-| | C + MACD | 4 (+€428) | R3 | €4,245 | −€248 | 2.5% |
-| | C + OB | 0 | R4 | €9,600 | −€2,826 | 10.2% |
-| | C + OBT | 3 (+€281) | R2 | €2,115 | −€346 | 7.5% |
-| | C + M100 | 4 (+€439) | R3 | €4,246 | +€183 | 2.1% |
-| | C + M100 + MACD | 5 (+€466) | R3 | €4,249 | +€210 | 2.1% |
-| | C + PL20 | 0 | R4 | €4,591 | −€1,776 | 5.7% |
-| | C + PL30 | 3 (+€350) | R4 | €3,923 | −€599 | 3.0% |
-| | C + PL30 + MACD | 4 (+€307) | R3 | €1,980 | −€126 | 1.4% |
-| | C + DH30 | 3 (+€398) | R4 | €9,696 | −€1,415 | 6.2% |
-| | C + NR10 | 3 (+€382) | R3 | €4,240 | +€126 | 2.1% |
-| | C/4 | 3 (+€99) | R4 | €2,406 | −€351 | 1.6% |
-| 2025-12-03 | Ref | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% |
-| | Ref + MA20 | 1 (+€24) | R2 | €800 | −€206 | 0.7% |
-| | Ref + MA30 | 1 (+€24) | R2 | €800 | −€197 | 0.7% |
-| | Ref + MA50 | 1 (+€24) | R3 | €1,600 | −€260 | 1.0% |
-| | Ref + MACD | 1 (+€24) | R3 | €1,600 | −€225 | 0.9% |
-| | Ref + OB | 1 (+€24) | R2 | €800 | −€189 | 0.7% |
-| | Ref + OBT | 1 (+€24) | R2 | €800 | −€189 | 0.7% |
-| | Ref + M100 | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% |
-| | Ref + M100 + MACD | 1 (+€24) | R3 | €1,600 | −€225 | 0.9% |
-| | Ref + PL20 | 1 (+€24) | R3 | €1,042 | −€198 | 0.7% |
-| | Ref + PL30 | 1 (+€24) | R3 | €1,042 | −€198 | 0.7% |
-| | Ref + PL30 + MACD | 1 (+€24) | R3 | €1,042 | −€188 | 0.7% |
-| | Ref + DH30 | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% |
-| | Ref + NR10 | 1 (+€24) | R3 | €1,600 | −€71 | 0.8% |
-| | A | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% |
-| | A + MA20 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% |
-| | A + MA30 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% |
-| | A + MA50 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% |
-| | A + MACD | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% |
-| | A + OB | 2 (+€160) | R2 | €4,217 | −€795 | 3.1% |
-| | A + OBT | 2 (+€160) | R2 | €4,217 | −€795 | 3.1% |
-| | A + M100 | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% |
-| | A + M100 + MACD | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% |
-| | A + PL20 | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% |
-| | A + PL30 | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% |
-| | A + PL30 + MACD | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% |
-| | A + DH30 | 2 (+€160) | R3 | €6,325 | −€576 | 3.2% |
-| | A + NR10 | 1 (+€80) | R3 | €8,417 | −€427 | 4.1% |
-| | A/4 | 2 (+€40) | R3 | €2,102 | −€87 | 1.0% |
-| | B | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% |
-| | B + MA20 | 1 (+€256) | R2 | €8,454 | −€2,187 | 7.5% |
-| | B + MA30 | 1 (+€256) | R2 | €8,454 | −€2,088 | 7.3% |
-| | B + MA50 | 1 (+€256) | R3 | €16,908 | −€2,755 | 10.6% |
-| | B + MACD | 1 (+€256) | R3 | €16,908 | −€2,382 | 9.8% |
-| | B + OB | 1 (+€256) | R2 | €8,454 | −€2,005 | 7.1% |
-| | B + OBT | 1 (+€256) | R2 | €8,454 | −€2,005 | 7.1% |
-| | B + M100 | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% |
-| | B + M100 + MACD | 1 (+€256) | R3 | €16,908 | −€2,382 | 9.8% |
-| | B + PL20 | 1 (+€256) | R3 | €11,026 | −€2,105 | 7.9% |
-| | B + PL30 | 1 (+€256) | R3 | €11,026 | −€2,105 | 7.9% |
-| | B + PL30 + MACD | 1 (+€256) | R3 | €11,026 | −€2,001 | 7.7% |
-| | B + DH30 | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% |
-| | B + NR10 | 1 (+€256) | R3 | €16,908 | −€762 | 8.1% |
-| | C | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% |
-| | C + MA20 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% |
-| | C + MA30 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% |
-| | C + MA50 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% |
-| | C + MACD | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% |
-| | C + OB | 2 (+€80) | R2 | €2,104 | −€397 | 1.5% |
-| | C + OBT | 2 (+€80) | R2 | €2,104 | −€397 | 1.5% |
-| | C + M100 | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% |
-| | C + M100 + MACD | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% |
-| | C + PL20 | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% |
-| | C + PL30 | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% |
-| | C + PL30 + MACD | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% |
-| | C + DH30 | 2 (+€80) | R3 | €3,156 | −€287 | 1.6% |
-| | C + NR10 | 1 (+€40) | R3 | €4,204 | −€213 | 2.1% |
-| | C/4 | 2 (+€20) | R3 | €1,051 | −€43 | 0.5% |
+The detail columns are Nike's. The last five columns give the total P/L of the same run on each of
+the other instruments; in the 2024-02-12 block they start from that instrument's own 2024 high.
+
+| Start | Variant | Closes (net) | Open at the end | In | Total P/L | Max DD | UnitedHealth P/L | McDonald's P/L | Prosus P/L | Walmart P/L | Siemens P/L |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2023-12-01 | Ref | 0 | R3 | €1,600 | −€754 | 2.7% | +€305 | −€13 | −€142 | +€236 | +€303 |
+| | Ref + MA20 | 0 | R3 | €1,600 | −€757 | 2.7% | −€15 | −€13 | −€63 | +€236 | +€173 |
+| | Ref + MA30 | 0 | R3 | €1,600 | −€783 | 2.6% | −€34 | −€13 | −€66 | +€236 | +€173 |
+| | Ref + MA50 | 0 | R4 | €2,900 | −€780 | 2.8% | −€47 | −€13 | −€69 | +€236 | +€173 |
+| | Ref + MACD | 0 | R4 | €2,900 | −€585 | 2.6% | €0 | −€13 | −€142 | +€236 | +€173 |
+| | Ref + OB | 0 | R4 | €2,900 | −€1,007 | 3.1% | −€98 | −€13 | −€156 | +€236 | +€303 |
+| | Ref + OBT | 0 | R4 | €2,900 | −€1,583 | 4.4% | −€312 | −€13 | −€368 | +€236 | +€303 |
+| | Ref + M100 | 0 | R3 | €1,600 | −€750 | 2.7% | +€141 | +€106 | +€83 | +€72 | +€137 |
+| | Ref + M100 + MACD | 2 (+€144) | R3 | €1,600 | −€110 | 1.0% | +€109 | +€1 | +€83 | +€72 | +€137 |
+| | Ref + PL20 | 0 | R3 | €1,042 | −€527 | 1.6% | +€158 | −€13 | −€63 | +€236 | +€257 |
+| | Ref + PL30 | 0 | R3 | €1,360 | −€668 | 2.2% | +€161 | −€13 | −€63 | +€236 | +€257 |
+| | Ref + PL30 + MACD | 0 | R4 | €1,488 | −€466 | 1.6% | −€52 | −€13 | −€63 | +€236 | +€173 |
+| | Ref + DH30 | 0 | R3 | €1,200 | −€610 | 1.9% | +€305 | −€13 | −€142 | +€236 | +€303 |
+| | Ref + NR10 | 0 | R3 | €1,600 | −€754 | 2.7% | +€134 | −€13 | +€24 | +€24 | +€48 |
+| | A | 0 | R3 | €8,400 | −€3,962 | 13.8% | +€1,467 | −€71 | −€820 | +€1,277 | +€1,847 |
+| | A + MA20 | 0 | R3 | €8,400 | −€3,977 | 13.7% | −€80 | −€71 | −€395 | +€1,277 | +€1,220 |
+| | A + MA30 | 0 | R3 | €8,400 | −€4,112 | 13.4% | −€184 | −€71 | −€408 | +€1,277 | +€1,220 |
+| | A + MA50 | 0 | R3 | €8,400 | −€4,173 | 13.3% | −€250 | −€71 | −€428 | +€1,277 | +€1,220 |
+| | A + MACD | 0 | R3 | €8,400 | −€3,950 | 13.8% | €0 | −€71 | −€820 | +€1,277 | +€1,220 |
+| | A + OB | 0 | R3 | €8,400 | −€4,453 | 12.6% | −€520 | −€71 | −€894 | +€1,277 | +€1,847 |
+| | A + OBT | 0 | R3 | €8,400 | −€4,824 | 12.9% | −€675 | −€71 | −€1,209 | +€1,277 | +€1,847 |
+| | A + M100 | 0 | R3 | €8,400 | −€3,940 | 13.8% | +€725 | +€259 | +€453 | +€422 | +€598 |
+| | A + M100 + MACD | 0 | R3 | €8,400 | −€3,956 | 13.8% | +€657 | +€259 | +€453 | +€422 | +€598 |
+| | A + PL20 | 0 | R3 | €5,478 | −€2,776 | 8.6% | +€828 | −€71 | −€397 | +€1,277 | +€1,687 |
+| | A + PL30 | 0 | R3 | €7,140 | −€3,509 | 11.4% | +€843 | −€71 | −€397 | +€1,277 | +€1,687 |
+| | A + PL30 + MACD | 0 | R3 | €5,478 | −€2,756 | 8.6% | −€277 | −€71 | −€397 | +€1,277 | +€1,220 |
+| | A + DH30 | 0 | R3 | €6,300 | −€3,206 | 9.8% | +€1,467 | −€71 | −€820 | +€1,277 | +€1,847 |
+| | A + NR10 | 0 | R3 | €8,400 | −€3,962 | 13.8% | +€539 | −€71 | +€80 | +€80 | +€80 |
+| | A/4 | 0 | R3 | €2,100 | −€991 | 3.5% | +€363 | −€18 | −€198 | +€316 | +€455 |
+| | B | 0 | R3 | €16,800 | −€7,925 | 26.7% | +€3,230 | −€142 | −€1,617 | +€2,584 | +€3,333 |
+| | B + MA20 | 0 | R3 | €16,800 | −€7,955 | 26.6% | −€228 | −€142 | −€743 | +€2,584 | +€1,879 |
+| | B + MA30 | 0 | R3 | €16,800 | −€8,224 | 26.2% | −€437 | −€142 | −€771 | +€2,584 | +€1,879 |
+| | B + MA50 | 0 | R3 | €16,800 | −€8,347 | 26.0% | −€570 | −€142 | −€811 | +€2,584 | +€1,879 |
+| | B + MACD | 0 | R3 | €16,800 | −€7,900 | 26.7% | −€67 | −€142 | −€1,617 | +€2,584 | +€1,879 |
+| | B + OB | 0 | R3 | €16,800 | −€8,905 | 25.0% | −€1,112 | −€142 | −€1,770 | +€2,584 | +€3,333 |
+| | B + OBT | 0 | R3 | €16,800 | −€9,647 | 25.7% | −€1,424 | −€142 | −€2,417 | +€2,584 | +€3,333 |
+| | B + M100 | 0 | R3 | €16,800 | −€7,879 | 26.8% | +€1,816 | +€1,112 | +€876 | +€776 | +€1,486 |
+| | B + M100 + MACD | 0 | R3 | €16,800 | −€7,912 | 26.7% | +€1,464 | +€13 | +€876 | +€776 | +€1,486 |
+| | B + PL20 | 0 | R3 | €10,956 | −€5,552 | 17.0% | +€1,630 | −€142 | −€747 | +€2,584 | +€2,828 |
+| | B + PL30 | 0 | R3 | €14,280 | −€7,017 | 22.4% | +€1,659 | −€142 | −€747 | +€2,584 | +€2,828 |
+| | B + PL30 + MACD | 0 | R3 | €10,956 | −€5,512 | 17.0% | −€623 | −€142 | −€747 | +€2,584 | +€1,879 |
+| | B + DH30 | 0 | R3 | €12,600 | −€6,412 | 19.4% | +€3,230 | −€142 | −€1,617 | +€2,584 | +€3,333 |
+| | B + NR10 | 0 | R3 | €16,800 | −€7,925 | 26.7% | +€1,551 | −€142 | +€256 | +€256 | +€514 |
+| | C | 0 | R4 | €9,600 | −€3,198 | 10.9% | +€728 | −€36 | −€270 | +€634 | +€914 |
+| | C + MA20 | 0 | R4 | €9,600 | −€3,053 | 10.5% | −€40 | −€36 | −€191 | +€634 | +€606 |
+| | C + MA30 | 0 | R4 | €9,600 | −€3,018 | 10.1% | −€91 | −€36 | −€198 | +€634 | +€606 |
+| | C + MA50 | 0 | R4 | €9,600 | −€3,352 | 10.7% | −€124 | −€36 | −€208 | +€634 | +€606 |
+| | C + MACD | 0 | R4 | €9,600 | −€3,175 | 10.9% | €0 | −€36 | −€401 | +€634 | +€606 |
+| | C + OB | 3 (+€904) | R2 | €2,147 | +€268 | 4.0% | +€716 | −€36 | −€426 | +€634 | +€914 |
+| | C + OBT | 4 (+€482) | R2 | €2,125 | −€148 | 3.0% | +€382 | −€36 | −€1,238 | +€634 | +€914 |
+| | C + M100 | 0 | R4 | €9,600 | −€3,186 | 10.9% | +€361 | +€129 | +€226 | +€210 | +€298 |
+| | C + M100 + MACD | 0 | R4 | €9,600 | −€3,179 | 10.9% | +€328 | +€129 | +€226 | +€210 | +€298 |
+| | C + PL20 | 0 | R4 | €4,591 | −€1,805 | 5.7% | +€460 | −€36 | −€147 | +€634 | +€835 |
+| | C + PL30 | 0 | R4 | €6,216 | −€2,350 | 7.7% | +€460 | −€36 | −€147 | +€634 | +€835 |
+| | C + PL30 + MACD | 0 | R4 | €4,591 | −€1,790 | 5.7% | −€138 | −€36 | −€192 | +€634 | +€606 |
+| | C + DH30 | 0 | R4 | €5,850 | −€2,211 | 6.9% | +€728 | −€36 | −€270 | +€634 | +€914 |
+| | C + NR10 | 0 | R4 | €9,600 | −€3,198 | 10.9% | +€269 | −€36 | +€40 | +€40 | +€40 |
+| | C/4 | 0 | R4 | €2,400 | −€799 | 2.8% | +€104 | −€9 | −€66 | +€158 | +€227 |
+| 2024-02-12 | Ref | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% | +€251 | +€98 | −€196 | +€164 | +€231 |
+| | Ref + MA20 | 2 (+€128) | R2 | €800 | −€124 | 0.8% | −€69 | −€1 | −€117 | +€164 | +€101 |
+| | Ref + MA30 | 2 (+€128) | R2 | €800 | −€115 | 0.8% | −€88 | −€1 | −€119 | +€164 | +€101 |
+| | Ref + MA50 | 2 (+€136) | R3 | €1,600 | −€140 | 1.0% | −€101 | −€1 | −€123 | +€164 | +€101 |
+| | Ref + MACD | 2 (+€130) | R3 | €1,600 | −€124 | 1.0% | −€54 | +€98 | −€196 | +€164 | +€101 |
+| | Ref + OB | 0 | R3 | €1,600 | −€742 | 2.7% | −€152 | −€1 | −€209 | +€164 | +€231 |
+| | Ref + OBT | 0 | R4 | €2,900 | −€1,525 | 4.4% | −€549 | −€1 | −€421 | +€164 | +€231 |
+| | Ref + M100 | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% | +€110 | +€82 | +€59 | +€48 | +€89 |
+| | Ref + M100 + MACD | 2 (+€129) | R3 | €1,600 | −€125 | 1.0% | +€78 | −€23 | +€59 | +€48 | +€89 |
+| | Ref + PL20 | 0 | R4 | €1,488 | −€468 | 1.7% | +€104 | +€68 | −€117 | +€164 | +€185 |
+| | Ref + PL30 | 2 (+€121) | R3 | €802 | −€165 | 0.9% | +€107 | +€68 | −€117 | +€164 | +€185 |
+| | Ref + PL30 + MACD | 2 (+€96) | R3 | €618 | −€38 | 0.5% | −€106 | +€68 | −€117 | +€164 | +€101 |
+| | Ref + DH30 | 2 (+€136) | R3 | €1,600 | −€352 | 1.5% | +€251 | +€98 | −€196 | +€164 | +€231 |
+| | Ref + NR10 | 4 (+€176) | R3 | €1,600 | +€81 | 0.8% | +€112 | +€18 | +€40 | +€48 | +€48 |
+| | A | 3 (+€799) | R3 | €8,568 | −€1,819 | 7.7% | +€1,170 | +€464 | −€976 | +€965 | +€1,184 |
+| | A + MA20 | 4 (+€855) | R2 | €4,290 | −€509 | 4.0% | −€366 | −€55 | −€553 | +€965 | +€567 |
+| | A + MA30 | 4 (+€855) | R2 | €4,290 | −€459 | 3.9% | −€469 | −€55 | −€566 | +€965 | +€567 |
+| | A + MA50 | 4 (+€897) | R3 | €8,588 | −€590 | 5.2% | −€535 | −€55 | −€586 | +€965 | +€567 |
+| | A + MACD | 4 (+€859) | R3 | €8,580 | −€508 | 4.9% | −€286 | +€464 | −€976 | +€965 | +€567 |
+| | A + OB | 0 | R3 | €8,400 | −€3,900 | 13.9% | −€803 | −€55 | −€1,050 | +€965 | +€1,184 |
+| | A + OBT | 0 | R3 | €8,400 | −€4,535 | 13.0% | −€956 | −€55 | −€1,363 | +€965 | +€1,184 |
+| | A + M100 | 4 (+€880) | R3 | €8,585 | +€363 | 4.1% | +€556 | +€171 | +€372 | +€341 | +€436 |
+| | A + M100 + MACD | 5 (+€937) | R3 | €8,597 | +€419 | 4.1% | +€488 | +€171 | +€372 | +€341 | +€436 |
+| | A + PL20 | 0 | R3 | €5,478 | −€2,718 | 8.7% | +€536 | +€308 | −€555 | +€965 | +€1,026 |
+| | A + PL30 | 3 (+€701) | R3 | €4,721 | −€910 | 4.6% | +€551 | +€308 | −€555 | +€965 | +€1,026 |
+| | A + PL30 + MACD | 4 (+€615) | R3 | €3,990 | −€256 | 2.8% | −€561 | +€308 | −€555 | +€965 | +€567 |
+| | A + DH30 | 3 (+€799) | R3 | €8,568 | −€1,819 | 7.7% | +€1,170 | +€464 | −€976 | +€965 | +€1,184 |
+| | A + NR10 | 3 (+€765) | R3 | €8,561 | +€250 | 4.1% | +€488 | +€116 | +€74 | +€160 | +€193 |
+| | A/4 | 3 (+€199) | R3 | €2,110 | −€446 | 1.9% | +€290 | +€116 | −€238 | +€239 | +€293 |
+| | B | 3 (+€1,875) | R3 | €17,588 | −€1,083 | 10.3% | +€2,682 | +€1,027 | −€2,161 | +€1,777 | +€2,511 |
+| | B + MA20 | 2 (+€1,355) | R2 | €8,685 | −€1,400 | 8.4% | −€732 | −€14 | −€1,299 | +€1,777 | +€1,085 |
+| | B + MA30 | 2 (+€1,355) | R2 | €8,685 | −€1,299 | 8.2% | −€938 | −€14 | −€1,326 | +€1,777 | +€1,085 |
+| | B + MA50 | 2 (+€1,440) | R3 | €17,405 | −€1,578 | 10.8% | −€1,070 | −€14 | −€1,365 | +€1,777 | +€1,085 |
+| | B + MACD | 2 (+€1,364) | R3 | €17,373 | −€1,407 | 10.3% | −€573 | +€1,027 | −€2,161 | +€1,777 | +€1,085 |
+| | B + OB | 0 | R3 | €16,800 | −€7,799 | 26.9% | −€1,605 | −€14 | −€2,311 | +€1,777 | +€2,511 |
+| | B + OBT | 0 | R3 | €16,800 | −€9,071 | 25.7% | −€1,913 | −€14 | −€2,949 | +€1,777 | +€2,511 |
+| | B + M100 | 3 (+€1,706) | R3 | €17,516 | −€1,241 | 10.3% | +€1,286 | +€851 | +€616 | +€517 | +€960 |
+| | B + M100 + MACD | 2 (+€1,355) | R3 | €17,369 | −€1,415 | 10.3% | +€939 | −€242 | +€616 | +€517 | +€960 |
+| | B + PL20 | 0 | R3 | €10,956 | −€5,436 | 17.2% | +€1,102 | +€715 | −€1,303 | +€1,777 | +€2,016 |
+| | B + PL30 | 2 (+€1,282) | R3 | €8,707 | −€1,828 | 9.1% | +€1,131 | +€715 | −€1,303 | +€1,777 | +€2,016 |
+| | B + PL30 + MACD | 2 (+€1,012) | R3 | €6,660 | −€442 | 5.0% | −€1,123 | +€715 | −€1,303 | +€1,777 | +€1,085 |
+| | B + DH30 | 3 (+€1,875) | R3 | €17,588 | −€1,083 | 10.3% | +€2,682 | +€1,027 | −€2,161 | +€1,777 | +€2,511 |
+| | B + NR10 | 4 (+€1,886) | R3 | €17,592 | +€827 | 8.1% | +€1,191 | +€193 | +€421 | +€514 | +€514 |
+| | C | 3 (+€398) | R4 | €9,696 | −€1,415 | 6.2% | +€582 | +€232 | −€350 | +€480 | +€588 |
+| | C + MA20 | 4 (+€426) | R2 | €2,122 | −€249 | 2.0% | −€183 | −€27 | −€271 | +€480 | +€283 |
+| | C + MA30 | 4 (+€426) | R2 | €2,122 | −€224 | 1.9% | −€235 | −€27 | −€277 | +€480 | +€283 |
+| | C + MA50 | 4 (+€447) | R3 | €4,247 | −€289 | 2.6% | −€267 | −€27 | −€287 | +€480 | +€283 |
+| | C + MACD | 4 (+€428) | R3 | €4,245 | −€248 | 2.5% | −€143 | +€232 | −€480 | +€480 | +€283 |
+| | C + OB | 0 | R4 | €9,600 | −€2,826 | 10.2% | +€570 | −€27 | −€505 | +€480 | +€588 |
+| | C + OBT | 3 (+€281) | R2 | €2,115 | −€346 | 7.5% | +€237 | −€27 | −€1,316 | +€480 | +€588 |
+| | C + M100 | 4 (+€439) | R3 | €4,246 | +€183 | 2.1% | +€277 | +€86 | +€186 | +€170 | +€218 |
+| | C + M100 + MACD | 5 (+€466) | R3 | €4,249 | +€210 | 2.1% | +€244 | +€86 | +€186 | +€170 | +€218 |
+| | C + PL20 | 0 | R4 | €4,591 | −€1,776 | 5.7% | +€314 | +€154 | −€227 | +€480 | +€510 |
+| | C + PL30 | 3 (+€350) | R4 | €3,923 | −€599 | 3.0% | +€314 | +€154 | −€227 | +€480 | +€510 |
+| | C + PL30 + MACD | 4 (+€307) | R3 | €1,980 | −€126 | 1.4% | −€281 | +€154 | −€272 | +€480 | +€283 |
+| | C + DH30 | 3 (+€398) | R4 | €9,696 | −€1,415 | 6.2% | +€582 | +€232 | −€350 | +€480 | +€588 |
+| | C + NR10 | 3 (+€382) | R3 | €4,240 | +€126 | 2.1% | +€244 | +€58 | +€37 | +€80 | +€96 |
+| | C/4 | 3 (+€99) | R4 | €2,406 | −€351 | 1.6% | +€72 | +€58 | −€86 | +€119 | +€146 |
+| 2025-12-03 | Ref | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% | +€83 | +€46 | +€35 | +€68 | +€44 |
+| | Ref + MA20 | 1 (+€24) | R2 | €800 | −€206 | 0.7% | +€32 | +€61 | −€239 | +€68 | +€44 |
+| | Ref + MA30 | 1 (+€24) | R2 | €800 | −€197 | 0.7% | +€32 | +€63 | −€239 | +€68 | +€44 |
+| | Ref + MA50 | 1 (+€24) | R3 | €1,600 | −€260 | 1.0% | +€32 | +€46 | −€239 | +€68 | +€44 |
+| | Ref + MACD | 1 (+€24) | R3 | €1,600 | −€225 | 0.9% | +€32 | +€80 | +€35 | +€68 | +€44 |
+| | Ref + OB | 1 (+€24) | R2 | €800 | −€189 | 0.7% | +€83 | −€18 | −€278 | +€68 | +€44 |
+| | Ref + OBT | 1 (+€24) | R2 | €800 | −€189 | 0.7% | +€83 | −€18 | −€537 | +€68 | +€44 |
+| | Ref + M100 | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% | €0 | −€13 | +€35 | +€24 | +€65 |
+| | Ref + M100 + MACD | 1 (+€24) | R3 | €1,600 | −€225 | 0.9% | €0 | −€13 | +€35 | +€24 | +€65 |
+| | Ref + PL20 | 1 (+€24) | R3 | €1,042 | −€198 | 0.7% | +€67 | +€27 | −€197 | +€68 | +€44 |
+| | Ref + PL30 | 1 (+€24) | R3 | €1,042 | −€198 | 0.7% | +€67 | +€27 | −€197 | +€68 | +€44 |
+| | Ref + PL30 + MACD | 1 (+€24) | R3 | €1,042 | −€188 | 0.7% | +€32 | +€50 | −€195 | +€68 | +€44 |
+| | Ref + DH30 | 1 (+€24) | R3 | €1,600 | −€244 | 1.0% | +€83 | +€46 | +€35 | +€68 | +€44 |
+| | Ref + NR10 | 1 (+€24) | R3 | €1,600 | −€71 | 0.8% | +€55 | +€11 | +€35 | +€48 | +€48 |
+| | A | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% | +€537 | +€187 | +€372 | +€396 | +€275 |
+| | A + MA20 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% | +€269 | +€267 | −€1,081 | +€396 | +€275 |
+| | A + MA30 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% | +€269 | +€280 | −€1,081 | +€396 | +€275 |
+| | A + MA50 | 2 (+€160) | R2 | €4,217 | −€804 | 3.1% | +€269 | +€187 | −€1,081 | +€396 | +€275 |
+| | A + MACD | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% | +€269 | +€364 | +€372 | +€396 | +€275 |
+| | A + OB | 2 (+€160) | R2 | €4,217 | −€795 | 3.1% | +€537 | −€143 | +€372 | +€396 | +€275 |
+| | A + OBT | 2 (+€160) | R2 | €4,217 | −€795 | 3.1% | +€537 | −€143 | +€372 | +€396 | +€275 |
+| | A + M100 | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% | +€116 | −€69 | +€292 | +€261 | +€270 |
+| | A + M100 + MACD | 2 (+€160) | R3 | €8,434 | −€348 | 4.1% | +€116 | −€69 | +€292 | +€261 | +€270 |
+| | A + PL20 | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% | +€457 | +€88 | +€282 | +€396 | +€275 |
+| | A + PL30 | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% | +€457 | +€88 | +€308 | +€396 | +€275 |
+| | A + PL30 + MACD | 2 (+€160) | R3 | €5,500 | −€461 | 2.6% | +€269 | +€212 | +€308 | +€396 | +€275 |
+| | A + DH30 | 2 (+€160) | R3 | €6,325 | −€576 | 3.2% | +€537 | +€187 | +€372 | +€396 | +€275 |
+| | A + NR10 | 1 (+€80) | R3 | €8,417 | −€427 | 4.1% | +€160 | +€48 | −€801 | +€160 | +€80 |
+| | A/4 | 2 (+€40) | R3 | €2,102 | −€87 | 1.0% | +€134 | +€47 | +€93 | +€99 | +€69 |
+| | B | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% | +€874 | +€470 | +€358 | +€724 | +€468 |
+| | B + MA20 | 1 (+€256) | R2 | €8,454 | −€2,187 | 7.5% | +€335 | +€632 | −€2,519 | +€724 | +€468 |
+| | B + MA30 | 1 (+€256) | R2 | €8,454 | −€2,088 | 7.3% | +€335 | +€657 | −€2,519 | +€724 | +€468 |
+| | B + MA50 | 1 (+€256) | R3 | €16,908 | −€2,755 | 10.6% | +€335 | +€470 | −€2,519 | +€724 | +€468 |
+| | B + MACD | 1 (+€256) | R3 | €16,908 | −€2,382 | 9.8% | +€335 | +€826 | +€358 | +€724 | +€468 |
+| | B + OB | 1 (+€256) | R2 | €8,454 | −€2,005 | 7.1% | +€874 | −€192 | −€2,929 | +€724 | +€468 |
+| | B + OBT | 1 (+€256) | R2 | €8,454 | −€2,005 | 7.1% | +€874 | −€192 | −€4,040 | +€724 | +€468 |
+| | B + M100 | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% | −€1 | −€137 | +€358 | +€259 | +€699 |
+| | B + M100 + MACD | 1 (+€256) | R3 | €16,908 | −€2,382 | 9.8% | −€1 | −€137 | +€358 | +€259 | +€699 |
+| | B + PL20 | 1 (+€256) | R3 | €11,026 | −€2,105 | 7.9% | +€713 | +€271 | −€2,081 | +€724 | +€468 |
+| | B + PL30 | 1 (+€256) | R3 | €11,026 | −€2,105 | 7.9% | +€713 | +€271 | −€2,081 | +€724 | +€468 |
+| | B + PL30 + MACD | 1 (+€256) | R3 | €11,026 | −€2,001 | 7.7% | +€335 | +€520 | −€2,057 | +€724 | +€468 |
+| | B + DH30 | 1 (+€256) | R3 | €16,908 | −€2,588 | 10.3% | +€874 | +€470 | +€358 | +€724 | +€468 |
+| | B + NR10 | 1 (+€256) | R3 | €16,908 | −€762 | 8.1% | +€593 | +€118 | +€358 | +€514 | +€514 |
+| | C | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% | +€268 | +€93 | +€186 | +€197 | +€138 |
+| | C + MA20 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% | +€135 | +€133 | −€540 | +€197 | +€138 |
+| | C + MA30 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% | +€135 | +€140 | −€540 | +€197 | +€138 |
+| | C + MA50 | 2 (+€80) | R2 | €2,104 | −€401 | 1.6% | +€135 | +€93 | −€540 | +€197 | +€138 |
+| | C + MACD | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% | +€135 | +€182 | +€186 | +€197 | +€138 |
+| | C + OB | 2 (+€80) | R2 | €2,104 | −€397 | 1.5% | +€268 | −€72 | +€186 | +€197 | +€138 |
+| | C + OBT | 2 (+€80) | R2 | €2,104 | −€397 | 1.5% | +€268 | −€72 | +€186 | +€197 | +€138 |
+| | C + M100 | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% | +€58 | −€34 | +€146 | +€130 | +€135 |
+| | C + M100 + MACD | 2 (+€80) | R3 | €4,208 | −€173 | 2.1% | +€58 | −€34 | +€146 | +€130 | +€135 |
+| | C + PL20 | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% | +€228 | +€44 | +€141 | +€197 | +€138 |
+| | C + PL30 | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% | +€228 | +€44 | +€154 | +€197 | +€138 |
+| | C + PL30 + MACD | 2 (+€80) | R3 | €2,744 | −€230 | 1.3% | +€135 | +€106 | +€154 | +€197 | +€138 |
+| | C + DH30 | 2 (+€80) | R3 | €3,156 | −€287 | 1.6% | +€268 | +€93 | +€186 | +€197 | +€138 |
+| | C + NR10 | 1 (+€40) | R3 | €4,204 | −€213 | 2.1% | +€80 | +€24 | −€400 | +€80 | +€40 |
+| | C/4 | 2 (+€20) | R3 | €1,051 | −€43 | 0.5% | +€22 | +€23 | +€46 | +€49 | +€34 |
 
 - Every run ends with a Nike ladder open. Nine runs end in profit: C + OB from 2023-12-01, and from
   2024-02-12 A and C with + M100 or + M100 + MACD and all four bases with + NR10.
@@ -328,6 +347,18 @@ P/L is realized plus open at market. €40k, end 2026-12-03.
 - From 2024-02-12, PL20 is the worst result for every base: a smaller R2 lifts the TP out of reach of
   the September 2024 bounce, and the first ladder never closes. PL30 keeps that close and halves the loss
   for Ref, A and C.
+
+- On the other three instruments no change is better than its base from all three starts. Total P/L
+  over the three starts, Nike / UnitedHealth / McDonald's / Prosus: Ref −€1,350 / +€639 / +€131 / −€303;
+  A −€6,129 / +€3,174 / +€580 / −€1,424; B −€11,596 / +€6,786 / +€1,355 / −€3,420; C −€4,786 / +€1,578 /
+  +€289 / −€434.
+- Walmart / Siemens, three starts summed: Ref +€468 / +€578; A +€2,638 / +€3,306; B +€5,085 / +€6,312;
+  C +€1,311 / +€1,640. On Walmart no ladder reached R2, so every rung change equals its base.
+- Summed over the six instruments: Ref +€163, A +€2,145, B +€4,522, C −€402, A/4 +€536, C/4 −€296.
+- The only change that is never worse than its base on the six-instrument sum is + DH30 (Ref +€307,
+  A +€2,673, B +€6,035, C +€471). + M100 and + NR10, which were ahead on the four bad and medium
+  instruments, fall behind once the good ones are counted: A + M100 +€1,278, A + NR10 −€2,753.
+- Every MA, MACD and OB rung gate is worse than its base for Ref, A and B.
 
 ### Where the money goes
 
@@ -432,6 +463,13 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   2025-07-21 at 74.02, R3 at 44.93, blended average 51.90 and a TP at 61.71 (71% above market).
 - From 2025-12-03: one R1 close (+€24), then 64.22 / 46.56 / 37.18, average 43.33.
 - Its safety is the fixed euro amount, not the exit. It loses the same 47% of the ladder as A and B.
+- **Other instruments.** Three starts summed: UnitedHealth +€639, McDonald's +€131, Prosus −€303. UnitedHealth
+  from 2023-12-01 closes 8 ladders (+€302) and ends at R2 near break-even. McDonald's from 2023-12-01 buys
+  one R1 on 2024-01-10 at 294.09 and nothing else: it never falls to R2 and never reaches the TP, which
+  escalation has moved to 411.73, 47% above the market, after 1,058 days. Prosus closes 8 (+€205), then
+  the ladder opened 2025-11-26 at 55.40 goes to R3 and ends 22% under water, 46% below its TP.
+- **Good instruments.** Walmart +€468 (10 closes from 2023-12-01, never past R1), Siemens +€578 (12 closes).
+  Six-instrument sum +€163: €300 rungs earn little on a stock that rose 145%.
 
 ### A: half rungs, max 20
 
@@ -441,6 +479,10 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   2025-09-10 and rides to R3 at 44.90.
 - From 2025-12-03: two R1 closes (+€80 each), then 55.70 / 42.55 / 32.55. R3 filled at the low, so the
   average is 38.38 and the ladder is only 6% under water. This is the best position any ungated run has.
+- **Other instruments.** +€3,174 / +€580 / −€1,424 (UnitedHealth / McDonald's / Prosus, three starts
+  summed). The same ladders as Ref at about five times the size. Prosus from 2023-12-01: 13 closes
+  (+€1,053) against −€1,872 on the open R3.
+- **Good instruments.** Walmart +€2,638, Siemens +€3,306. Six-instrument sum +€2,145.
 
 ### B: 8/13/21%, no limit
 
@@ -450,6 +492,10 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   closed at R1. It re-enters later and lower (64.22 on 2026-02-04, R3 at 37.18), ending with a loss of
   17% on the ladder and −€1,083 in total.
 - From 2025-12-03 it is the worst (−€2,588): full size straight into a falling year.
+- **Other instruments.** +€6,786 / +€1,355 / −€3,420. Twice A in both directions; Prosus from
+  2023-12-01 ends with €17,739 in one R3 ladder and a 10.5% drawdown.
+- **Good instruments.** Walmart +€5,085, Siemens +€6,312. Six-instrument sum +€4,522, the highest, with
+  the largest single loss (Nike −€11,596).
 
 ### C: quarter rungs + R4 safety net
 
@@ -461,6 +507,11 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
 - From 2024-02-12: R4 at 39.85 on 2026-08-17, average 44.37, TP 45.35, 26% above market. This is the
   nearest TP of any run.
 - From 2025-12-03: same fills as A at half size, R4 not reached.
+- **Other instruments.** +€1,578 / +€289 / −€434. On Prosus the R4 was bought on 2026-11-25 at
+  29.82 and brings the bounce needed down to 11%, against 46% for Ref, A and B. Summed over the four
+  instruments C loses €3,353, A €3,799.
+- **Good instruments.** Walmart +€1,311, Siemens +€1,640. Six-instrument sum −€402: its small R1 earns
+  half of A's on the good ones, while its R4 keeps the Nike loss near A's.
 
 ### A/4
 
@@ -477,6 +528,11 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   re-enters at 55.70 and buys R3 at 32.55.
 - At Ref's own €1,600 the three results would be about −€755, −€340 and −€66. Size for size, A is equal
   over the full decline and better from the two later starts.
+- **Other instruments.** +€787 / +€145 / −€343 against Ref's +€639 / +€131 / −€303. Over the four
+  instruments A/4 sums to −€935 and Ref to −€883: the same result at the same size.
+- **Good instruments.** Walmart +€654, Siemens +€817, against Ref's +€468 and +€578. Six-instrument sum
+  +€536 against Ref's +€163: at equal size A's 5% R1 target turns over faster (15 closes on Walmart
+  against 10).
 
 ### C/4
 
@@ -490,6 +546,9 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   R1–R3 size.
 - C/4 is never meaningfully worse than Ref on Nike and is better from one start. Its extra exposure is
   the R4 rung: Ref's R4 was not reached here, C/4's was, in two of three starts.
+- **Other instruments.** +€198 / +€72 / −€106, four-instrument sum −€1,029. It earns less than Ref where
+  the instrument recovers and loses less on Prosus.
+- **Good instruments.** Walmart +€326, Siemens +€407. Six-instrument sum −€296.
 
 ### + MA20
 
@@ -508,6 +567,16 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   whole decline, is skipped. Average 46.76 instead of 38.38; the loss goes from −€348 to −€804 (A) and
   from −€173 to −€401 (C). Ref and B: R2 at 44.92 instead of 46.56, R3 at 37.18 skipped; slightly
   better (−€206, −€2,187) with half the money in.
+- **Other instruments.** Ref −€52 / +€47 / −€419, A −€177 / +€141 / −€2,029. UnitedHealth is where every
+  rung gate fails. The ladder opened 2024-11-13 at 605.87 got its R2 on 2025-02-21 at 439.55 in the base and
+  closed a month later; the base then closed four more ladders. With a gate the R2 comes later and higher,
+  the TP is not reached, and the ladder is still open two years later. On Prosus the gate skips the R3 at
+  33.59 (smaller loss from the two early starts) and from 2025-12-03 delays an R2 past the April 2026
+  exit (A −€1,081 against +€372). On McDonald's it never buys the R2 from the 2024 high.
+- **Good instruments.** Walmart equal to the base. Siemens Ref +€318 (base +€578), A +€2,062 (+€3,306): the
+  gate skipped the R2 at 167.06 on 2025-04-07, which the base sold three days later; the R1 from
+  2025-03-17 then stayed open until 2026-01-13, and A ends with seven fewer closes. MA30, MA50 and MACD give the
+  same result. Six-instrument sum: Ref −€725, A −€2,655.
 
 ### + MA30
 
@@ -519,6 +588,8 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   B −€1,299. These are the smallest losses from this start.
 - 2025-12-03. A and C are identical to MA20 (−€804, −€401). Ref and B buy R2 at 43.89 and skip R3:
   −€197, −€2,088.
+- **Other instruments.** Ref −€90 / +€49 / −€424, A −€384 / +€154 / −€2,055. Same mechanism as + MA20.
+- **Good instruments.** As + MA20. Six-instrument sum: Ref −€774, A −€2,960.
 
 ### + MA50
 
@@ -534,6 +605,8 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   (−€260, −€2,755). A and C are identical to MA20.
 - The slower the average, the later and higher the gated fill after a bounce. On Nike that hurts R3 in
   the 3y run and helps only when it delays a rung into a later, lower leg.
+- **Other instruments.** Ref −€116 / +€32 / −€431, A −€516 / +€61 / −€2,095. Same mechanism as + MA20.
+- **Good instruments.** As + MA20. Six-instrument sum: Ref −€909, A −€3,417.
 
 ### + MACD
 
@@ -564,6 +637,13 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   (−€225, −€2,382).
 - Against the MA gates: the same gain from 2024-02-12 with the whole ladder bought lower, and no penalty
   from 2025-12-03. Against the base over the full decline: no change, since every rung is still bought.
+- **Other instruments.** Ref −€22 / +€165 / −€303, A −€17 / +€757 / −€1,424. "Never worse than the base"
+  does not hold outside Nike. On UnitedHealth A falls from +€1,467 to €0 from 2023-12-01: R2 of the
+  2024-11-13 ladder moves from 2025-02-21 at 439.55 to 2025-04-17 at 462.88, R3 follows at 297.97, and the
+  ladder (€8,461) is still open, 32% below its TP. On McDonald's it is equal or better (a lower R2 from
+  2025-12-03). On Prosus it changes nothing for Ref, A and B and costs C its R4.
+- **Good instruments.** Walmart equal; Siemens as + MA20. Six-instrument sum: Ref −€308, A −€790,
+  B −€5,186, each worse than its base.
 
 ### + OB
 
@@ -596,6 +676,9 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   (−€189, −€2,005); A and C lose more than twice as much (−€795, −€397), as with the MA gates.
 - A demand zone on a persistent decliner marks where the last bounce started, not where the fall ends.
   Gating on it moves the rung buys up toward the bounce highs.
+- **Other instruments.** Ref −€167 / −€32 / −€643, A −€786 / −€269 / −€1,572. Worse than the base on all
+  three for Ref, A and B. C stays close to its base on UnitedHealth (+€1,554) because the R4 gets it out.
+- **Good instruments.** Equal to the base on both. Six-instrument sum: Ref −€1,734, A −€5,831; C +€670.
 
 ### + OBT
 
@@ -628,6 +711,9 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
 - Valid demand zones on a decliner are stacked a few percent apart under the last bounce. As rung
   triggers they remove the spacing that the % triggers give. Only a ladder with a small fixed target
   (C) gets out, and it does so while carrying its full size.
+- **Other instruments.** Ref −€778 / −€32 / −€1,326, B −€2,463 / −€348 / −€9,406. The worst change on
+  every instrument. B on Prosus from 2025-12-03: −€4,040 against +€358.
+- **Good instruments.** Equal to the base on both. Six-instrument sum: Ref −€4,387, A −€7,773; C +€444.
 
 ### + M100
 
@@ -654,6 +740,32 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
 - 2025-12-03. The average fell all year, the gate never closes, and the results equal the base.
 - The gain is one episode: a three-month rally that the base bought into. Whether a rule set benefits
   depends on whether it happened to be flat when that rally began.
+- **Sensitivity.** The gate was rerun with averages of 50, 100 and 200 days and shifts of 5, 10 and 20
+  bars: nine settings, of which MA100 / 10 is the one in the tables. The result does not survive.
+- A from 2024-02-12 (base −€1,819): MA100 with shift 5 / 10 / 20 gives −€3,926 / +€363 / +€522. With
+  shift 5 the first entry moves to 2024-03-11 at 101.08 and that ladder never closes. MA50 gives
+  −€1,372 / −€1,556 / −€1,294. MA200 equals the base at every shift.
+- B from 2024-02-12 (base −€1,083): −€3,880 to −€2,888 with MA50, −€7,851 / −€1,241 / −€931 with MA100,
+  +€816 to +€929 with MA200.
+- From 2023-12-01 the outcome depends on whether the setting blocks the December 2023 entry and the
+  ones that follow. MA100 / 20 and MA50 / 5 or 20 do, the first ladder starts lower and later, and A
+  ends between −€1,294 and +€522 instead of −€3,962. The other settings change nothing.
+- From 2025-12-03 MA100 never blocks. MA50 / 10, MA50 / 20 and the MA200 settings change the entries:
+  Ref goes from −€244 to between −€47 and −€71 and B from −€2,588 to between −€511 and −€762. A and C
+  are unchanged or slightly worse, except with MA200 / 20 (+€472 and +€235).
+- Across the nine settings A's full-decline result runs from −€3,965 to +€522 and B's from −€7,930 to
+  −€931. The gate is a way of changing which entries are taken. On one instrument that is the same as
+  changing the start date, and the start date is what decides the result.
+- **Other instruments.** Ref +€251 / +€175 / +€177, A +€1,397 / +€361 / +€1,117, B +€3,101 / +€1,826 /
+  +€1,850, C +€696 / +€181 / +€558. Better than the base on McDonald's (it skips the 2024-01-10 entry
+  that never closes) and on Prosus (it skips the 2025-11-26 entry at 55.40). On UnitedHealth it keeps
+  less than half the profit: it blocks 94 signals, among them ladders that closed. Four-instrument sum:
+  Ref −€743 (base −€883), A −€1,050 (−€3,799), B −€4,931 (−€6,875), C −€1,741 (−€3,353). The sensitivity
+  to the average and the shift was measured on Nike only.
+- **Good instruments.** A rising MA100 is the normal state of a good stock, so the gate blocks most
+  entries (98 to 112 on Walmart from 2023-12-01). Walmart: Ref +€144 (base +€468), A +€1,024 (+€2,638).
+  Siemens: Ref +€291, A +€1,304. Six-instrument sum: Ref −€308, A +€1,278, B −€234, C −€580, each worse
+  than its base.
 
 ### + M100 + MACD
 
@@ -672,8 +784,20 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   is the same low one as in + M100. B −€1,415 (as + MACD).
 - 2025-12-03. Equal to + MACD: Ref −€225, A −€348, B −€2,382, C −€173.
 - Against the base: Ref is better from all three starts; A and C are better or equal; B is worse from
-  2024-02-12. This is the best combination tested, and it still leaves A, B and C with the full loss
-  when the ladder is opened near the top.
+  2024-02-12. It still leaves A, B and C with the full loss when the ladder is opened near the top.
+- **Sensitivity.** With the same nine settings of the entry gate, the full-decline result for A runs
+  from −€3,956 to +€578 and for B from −€7,912 to −€1,264. Every MA50 setting and MA100 / 20 block the
+  December 2023 entry and give Ref about −€110 to −€130, A −€540 to −€710 or better, C −€270 to −€350
+  or better. MA100 / 5 and all MA200 settings leave the full loss in place. The setting in the tables
+  (MA100 / 10) is in the middle: it helps Ref and nothing else.
+- From 2024-02-12 the combination is stable for Ref (−€112 to −€135 in the six MA50 and MA100 settings)
+  and not for A (−€789 to +€578).
+- **Other instruments.** Ref +€187 / −€35 / +€177, A +€1,261 / +€361 / +€1,117, B +€2,402 / −€366 /
+  +€1,850. Four-instrument sum: Ref −€131, the best Ref result; A −€1,146; B −€7,823, worse than its
+  base; C −€1,773. On McDonald's the MACD gate keeps Ref and B from buying an R2 at 232.20 that the entry
+  gate alone bought.
+- **Good instruments.** Same as + M100 on both. Six-instrument sum: Ref +€304, better than its base
+  only through Nike; A +€1,182, B −€3,126, C −€612.
 
 ### + PL20
 
@@ -698,6 +822,11 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
 - 2025-12-03. The R1 closes are unchanged; the last ladder is 1 / 0.7 / 0.49. Ref and B lose less
   (−€198, −€2,105). A and C lose more (−€461, −€230): their R3 at 32.55 was the best buy of the decline
   and it is halved.
+- **Other instruments.** Ref +€329 / +€82 / −€377, A +€1,821 / +€325 / −€670. About half the base profit
+  on UnitedHealth and McDonald's, because the buys are smaller. On Prosus A and C lose less; Ref and B
+  lose more, because a smaller R2 misses the April 2026 close.
+- **Good instruments.** Walmart equal. Siemens slightly lower (Ref +€486, A +€2,988). Six-instrument sum:
+  Ref −€205, A +€1,147.
 
 ### + PL30
 
@@ -718,6 +847,9 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   for a single start do not show.
 - Ref + PL30 loses less than its base from all three starts (−€668 / −€165 / −€198 against
   −€754 / −€352 / −€244). The only other combination that does is Ref + MACD.
+- **Other instruments.** Ref +€335 / +€82 / −€377, A +€1,851 / +€325 / −€644. As + PL20.
+- **Good instruments.** As + PL20 on both. Six-instrument sum: Ref −€37, A +€2,278, B −€337, C +€559. It
+  is ahead of the base for A and C and behind for Ref and B.
 
 ### + PL30 + MACD
 
@@ -738,6 +870,9 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   32.55 is bought at ×0.49.
 - It trades less money for a higher average everywhere. On Nike that is the right trade in 10 of 12
   runs. The two losses are the runs where the deep rung was the bargain.
+- **Other instruments.** Ref −€126 / +€105 / −€375, A −€569 / +€449 / −€644. It inherits the MACD
+  gate's stuck ladder on UnitedHealth. "Better in 10 of 12 runs" was a Nike result.
+- **Good instruments.** Walmart equal; Siemens as + MACD. Six-instrument sum: Ref −€302, A +€463.
 
 ### + DH30
 
@@ -755,6 +890,10 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   B miss the threshold by under 2 points and equal the base.
 - The rule only acts when the ladder is already a disaster, which on Nike is one ladder, and it is
   blind to whether the rung is cheap.
+- **Other instruments.** Identical to the base on all three. No ladder was 30% under water at an R3
+  fill, so the rule never acted. It costs nothing where it is not needed.
+- **Good instruments.** Equal to the base on both. Six-instrument sum: Ref +€307, A +€2,673, B +€6,035,
+  C +€471. The whole difference to the base is Nike.
 
 ### + NR10
 
@@ -774,10 +913,37 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   A +€617, B −€285, C +€308, and A and C hold nothing at the end.
 - The rule has no expiry. On an instrument that recovers after an exit and never falls 10% below it,
   the ladder would never reopen. That cannot show on Nike and has to be settled before a wider test.
+- **Other instruments.** Ref +€301 / +€16 / +€99, A +€1,187 / +€93 / −€647, B +€3,335 / +€169 /
+  +€1,035, C +€593 / +€46 / −€323. It blocks most re-entries (144 on Prosus from 2023-12-01), so it takes
+  less than half the profit on UnitedHealth and little on McDonald's, and it avoids the stuck Prosus
+  ladder for Ref and B. Four-instrument sum: Ref −€328, A −€3,506, B −€3,321, C −€2,969, each better than
+  its base.
+- **Good instruments.** On a rising stock the price rarely falls 10% below the last exit, so almost
+  nothing is bought again: 1 or 2 closes per run and 145 signals blocked on Walmart. Walmart: Ref +€120,
+  A +€400. Siemens: Ref +€144, A +€353. Six-instrument sum: Ref −€64, A −€2,753, B −€495, C −€2,593, each
+  worse than its base.
 
 ## Decision
 
-Pending. Wider tests come after it is taken. What the Nike runs show so far:
+Pending. Wider tests come after it is taken. What the six instruments show together:
+
+- No change is better than its base on all six instruments. What helps on Nike costs profit on an
+  instrument that recovers or rises.
+- Half-size deep rungs is the only change that is never worse than its base. It acts on Nike and
+  nowhere else.
+- The rung gates (MA, MACD, OB, OB-touch) are worse than no change for Ref, A and B. On UnitedHealth
+  and Siemens a delayed or skipped R2 turned a ladder that closed within a month into one open for
+  months or years. They should be dropped.
+- The MA100 entry gate and the no-re-entry rule looked best on the bad and medium instruments. On the
+  good ones they block most entries and give up 50–90% of the profit, and on the six-instrument sum
+  they are worse than the base for every rule set, except Ref + M100 + MACD.
+- P/L-trend sizing (PL30) is ahead of the base for A and C and behind for Ref and B.
+- Six-instrument sums: Ref +€163, A +€2,145, B +€4,522, C −€402. At Ref's size: A/4 +€536, C/4 −€296.
+  A's rules earn more than Ref's at the same size; C's earn less.
+- A ladder can also be stuck without falling. McDonald's never reached R2 and never reached the TP;
+  escalation moved the TP to 47% above the market.
+
+What the Nike runs show:
 
 - The loss on an instrument that never recovers is set by how much the rungs put in. Ref, A and B lose
   the same 47% of the ladder; the euro loss follows the rung size.
@@ -811,9 +977,12 @@ Pending. Wider tests come after it is taken. What the Nike runs show so far:
 - Ref's small loss is a matter of size. At a quarter of their size, A and C lose about the same as Ref
   over the full decline and less from the latest start, where their 5% R1 target gets them out of a
   ladder that traps Ref. Rules and size are separate choices.
-- An MA100 entry gate (no new ladder while the average is rising) plus the MACD rung gate is the best
-  combination tested. Ref is better from all three starts, A and C better or equal, B worse from one.
-  Its gains come from two events: a rally it did not buy in autumn 2025, and one TP reached by 10 cents.
+- An MA100 entry gate (no new ladder while the average is rising) plus the MACD rung gate leaves Ref
+  better from all three starts, A and C better or equal, B worse from one. Its gains come from two
+  events: a rally it did not buy in autumn 2025, and one TP reached by 10 cents.
+- The entry gate is not robust. Across averages of 50, 100 and 200 days and shifts of 5, 10 and 20 bars,
+  A's full-decline result runs from −€3,965 to +€522. The gate only changes which entries are taken,
+  and on a single decliner that is what decides the result. It is not evidence for an MA entry rule.
 - Over the full decline it still does nothing for A, B and C. A ladder opened near the top is bought
   all the way down under every rule tested.
 - Ref + MACD and Ref + PL30 lose less than the base from all three starts. A + MACD and C + MACD are
