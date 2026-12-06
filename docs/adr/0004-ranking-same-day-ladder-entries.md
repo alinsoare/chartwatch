@@ -118,6 +118,34 @@ instruments).
   for Intel's entries.
 - Two instruments over two years is a narrow sample, and Oracle's last year is one drawdown.
 
+## Nvidia and AMD
+
+`NVD.DE` and `AMD.DE`, confirmed on live.deutsche-boerse.com as ordinary shares (`NVD`, `AMD`). €40k,
+`8/13/21%` rungs, from 2024-12-06 and 2025-12-06, seeds 1–5 (funding order cannot matter with two
+instruments).
+
+| Instruments | Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD |
+|---|---|---|---|---|---|---|---|
+| Both | Flat 21/21/21 | 30.9% | €12,359 | 12.3% | 8.4% | €3,342 | 5.8% |
+| Both | Decision, TP 8/5/3 | 17.7% | €7,094 | 7.3% | 5.7% | €2,298 | 5.9% |
+| Both | Flat 13/13/13 | 17.4% | €6,976 | 12.3% | 2.7% | €1,063 | 7.1% |
+| Both | R1 hold (funded) | 16.5% | €6,598 | 14.8% | 9.2% | €3,691 | 12.5% |
+| Both | TP 21/13/8 | 15.9% | €6,342 | 12.3% | 5.3% | €2,104 | 7.1% |
+| Nvidia | Decision | 5.4% | €2,141 | 4.9% | −2.4% | −€979 | 4.9% |
+| Nvidia | Flat 21/21/21 | 6.2% | €2,466 | 5.8% | −2.5% | −€995 | 5.6% |
+| Nvidia | R1 hold | −0.4% | −€163 | 5.1% | −1.2% | −€463 | 4.7% |
+| AMD | Decision | 11.9% | €4,745 | 9.3% | 8.3% | €3,321 | 3.1% |
+| AMD | Flat 21/21/21 | 23.9% | €9,550 | 9.3% | 10.9% | €4,344 | 3.1% |
+| AMD | R1 hold | 16.9% | €6,761 | 11.4% | 10.4% | €4,154 | 9.0% |
+
+- Flat 21/21/21 leads together in both windows, and on AMD it doubles the Decision over two years (23.9%
+  against 11.9%). The Decision has the lowest two-year drawdown together (7.3% against 12.3%) and closes 23
+  ladders against 7 to 8 for the wider TPs.
+- The funded R1 hold leads over the last year (9.2%) with a drawdown of 12.5% against 5.9%.
+- Nvidia is negative over the last year under every variant, and its R1 hold is negative in both windows, so
+  the ladders help there.
+- AMD carries most of the return; two instruments over two years is a narrow sample.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
