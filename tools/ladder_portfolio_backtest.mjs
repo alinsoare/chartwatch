@@ -14,7 +14,7 @@
  *   [--rung-confirm none,score] [--fixed-tp-from none,4]
  *   [--min-history none,420] [--entry-fill none,next-open] [--priority none,classifier]
  *   [--ladder none,scaled] [--swing-exit none,lower-low]
- *   [--symbols list.csv] [--json]
+ *   [--drop-trigger fvg,ob,macd] [--symbols list.csv] [--json]
  *
  * Rules, per instrument (one ladder at a time):
  * - Entry: score >= 2 on the bar's close, scored on the most recent
@@ -79,6 +79,8 @@
  *   the escalation step; --tp-cap limits each rung's net TP to its base plus
  *   that many points; --triggers replaces R2..Rn triggers (one list per run,
  *   as many values as every requested sizing has rungs minus one).
+ * - --drop-trigger fvg,ob,macd (off by default): the listed score triggers never fire in any run, so the
+ *   score loses their points and the distance points only they unlocked. Entries only; the MACD exit event stays.
  * - --rung-confirm score (off by default): an R2+ rung buys only at the close
  *   of a bar with score >= 2 that closes at or below its trigger, instead of
  *   resting as a limit. Unconfirmed bars are not counted as blocked adds.
@@ -946,7 +948,12 @@ function leg(symbol, n, amount, price, day) {
   };
 }
 
-export function screenSignals(bars, pointSize, fromIndex = 0) {
+export const TRIGGER_NAMES = ["fvg", "ob", "macd"];
+const TRIGGER_OVERRIDES = { fvg: "fvgD1", ob: "obD1", macd: "macd" };
+
+export function screenSignals(bars, pointSize, fromIndex = 0, dropTriggers = []) {
+  // A dropped trigger never fires, so its score point and the distance points only it unlocked disappear.
+  const signalOverrides = Object.fromEntries(dropTriggers.map((t) => [TRIGGER_OVERRIDES[t], { ok: false, insufficient: false }]));
   const entry = new Array(bars.length).fill(false);
   const exit = new Array(bars.length).fill(false);
   const exitPeak = new Array(bars.length).fill(-1);
@@ -956,7 +963,7 @@ export function screenSignals(bars, pointSize, fromIndex = 0) {
   for (let i = fromIndex; i < bars.length; i++) {
     const sliceStart = Math.max(0, i - SCAN_BAR_CAP + 1);
     const slice = bars.slice(sliceStart, i + 1);
-    const sc = scoreInstrument({ enabled: true, seriesByTimeframe: { h1: [], d1: slice }, pointSize, candleTrigger: true });
+    const sc = scoreInstrument({ enabled: true, seriesByTimeframe: { h1: [], d1: slice }, pointSize, candleTrigger: true, signalOverrides });
     // Distance points only count when a trigger fired, so the score without the candle trigger
     // is recoverable from this one call.
     const hasCandle = sc.reasons.some((r) => r.source === SOURCE_CANDLE);
@@ -1072,7 +1079,7 @@ const parseChoice = (values) => (spec) => {
 };
 
 export function parseArgs(argv) {
-  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], minHistory: [null], entryFill: [null], priority: [null], ladder: [null], swingExit: [null], symbols: null, symbolsPath: null, json: false };
+  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], minHistory: [null], entryFill: [null], priority: [null], ladder: [null], swingExit: [null], dropTriggers: [], symbols: null, symbolsPath: null, json: false };
   let universeGiven = false;
   let trendGiven = false;
   let protectGiven = false;
@@ -1116,7 +1123,12 @@ export function parseArgs(argv) {
     else if (a === "--priority") opts.priority = listOf("--priority", next(), parseChoice(["classifier"]));
     else if (a === "--ladder") opts.ladder = listOf("--ladder", next(), parseChoice(["scaled"]));
     else if (a === "--swing-exit") opts.swingExit = listOf("--swing-exit", next(), parseChoice(["lower-low"]));
-    else if (a === "--json") opts.json = true;
+    else if (a === "--drop-trigger") {
+      opts.dropTriggers = listOf("--drop-trigger", next(), (t) => {
+        if (!TRIGGER_NAMES.includes(t)) throw new Error(`unknown trigger "${t}" (use ${TRIGGER_NAMES.join(", ")})`);
+        return t;
+      });
+    } else if (a === "--json") opts.json = true;
     else throw new Error(`Unknown argument ${a}`);
   }
   if (!["watchlist", "catalog"].includes(opts.universe)) throw new Error("--universe must be watchlist or catalog");
@@ -1168,7 +1180,7 @@ function fmt(n, d = 0) {
   return n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-export function loadSeries(db, symbols, start, catalog, { swing = false } = {}) {
+export function loadSeries(db, symbols, start, catalog, { swing = false, dropTriggers = [] } = {}) {
   const query = db.prepare("select ts as time, open, high, low, close from bars where timeframe = 'd1' and symbol = ? order by ts");
   const series = new Map();
   const missing = [];
@@ -1197,7 +1209,7 @@ export function loadSeries(db, symbols, start, catalog, { swing = false } = {}) 
       atr: atrSeries(bars),
       psarAbove: psarSeries(bars),
       ...detectCandlePatterns(bars),
-      ...screenSignals(bars, pointSize, fromIndex),
+      ...screenSignals(bars, pointSize, fromIndex, dropTriggers),
     });
   }
   return { series, missing, adjusted };
@@ -1271,7 +1283,7 @@ async function main() {
       ? readWatchlist()
       : [...catalog].filter(([, c]) => c.enabled && c.instrumentType === "REAL").map(([t]) => t);
   const needSwing = opts.entry.some((e) => SWING_ENTRY_KINDS.includes(parseEntry(e).kind)) || opts.swingExit.some((x) => x !== null);
-  const { series, missing, adjusted } = loadSeries(db, wanted, opts.start, catalog, { swing: needSwing });
+  const { series, missing, adjusted } = loadSeries(db, wanted, opts.start, catalog, { swing: needSwing, dropTriggers: opts.dropTriggers });
 
   const results = opts.entry.flatMap((entryMode) =>
     opts.exit.flatMap((exitMode) =>

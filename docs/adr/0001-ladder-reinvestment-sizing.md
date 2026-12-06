@@ -1714,6 +1714,91 @@ score ≥ 2 entry at the close, plain TP exit. Half rungs are `pct:4/6.5/10.5@5/
   large-cap results that 8/13/21% returns more and costs more drawdown, so half rungs remain a
   choice of lower risk over return.
 
+### Breakeven stop and next-Fibonacci TP
+
+Question: does locking breakeven once a rung is well in profit, and widening its TP one Fibonacci step,
+beat the plain TP? `--exit tp-be`, with `8/13/21%` sizing, score ≥ 2 entry at the close and no open-ladder
+limit, from the same windows as above. Two rules, read at each close, per ladder:
+
+- **Rule 1, once per ladder:** a close above the midpoint between the held average and the TP sets a stop
+  at the held average and raises the active rung's net TP to the next Fibonacci level (8→13, 5→8, 3→5).
+- **Rule 2:** a close under the active rung's entry price switches rule 1 off for that ladder. The TP is
+  already the decision level, so this only cancels the boost. On R2 and R3 it often fires at once,
+  because the close usually sits under the fill price.
+
+A stop is checked before the TP on the same bar, the pessimistic order, because the intrabar order is
+unknown. Net is end equity minus capital, so it counts open ladders at the last close. Runs are one pass in
+alphabetical order, not a seed average, so use them to compare exits against each other.
+
+Net TP 8/5/3, boosted to 13/8/5:
+
+| Case | Exit | Closed | Net | Return | Max DD | Exits |
+|---|---|---|---|---|---|---|
+| S0LR.DE 2025-01 | TP | 6 | €306 | 3.1% | 8.4% | 6 TP |
+| | TP + rules | 7 | €347 | 3.5% | 8.4% | 6 TP, 1 stop |
+| 1YD.DE 2025-01 | TP | 8 | €709 | 7.1% | 8.1% | 8 TP |
+| | TP + rules | 9 | €730 | 7.3% | 8.1% | 8 TP, 1 stop |
+| Watchlist, 3 years | TP | 120 | €11,932 | 119.3% | 14.4% | 120 TP |
+| | TP + rules | 114 | €9,320 | 93.2% | 16.4% | 99 TP, 15 stops |
+| Watchlist, last year | TP | 45 | €2,442 | 24.4% | 6.4% | 45 TP |
+| | TP + rules | 38 | €2,168 | 21.7% | 6.8% | 37 TP, 1 stop |
+
+Net TP one step lower, 5/3/2, boosted to 8/5/3:
+
+| Case | Exit | Closed | Net | Return | Max DD | Exits |
+|---|---|---|---|---|---|---|
+| S0LR.DE 2025-01 | TP | 9 | €225 | 2.2% | 8.4% | 9 TP |
+| | TP + rules | 9 | €211 | 2.1% | 8.4% | 8 TP, 1 stop |
+| 1YD.DE 2025-01 | TP | 10 | €635 | 6.3% | 8.1% | 10 TP |
+| | TP + rules | 13 | €603 | 6.0% | 7.9% | 8 TP, 5 stops |
+| Watchlist, 3 years | TP | 154 | €10,112 | 101.1% | 17.6% | 154 TP |
+| | TP + rules | 159 | €8,383 | 83.8% | 16.4% | 139 TP, 20 stops |
+| Watchlist, last year | TP | 65 | €2,286 | 22.9% | 5.8% | 65 TP |
+| | TP + rules | 63 | €1,841 | 18.4% | 9.4% | 55 TP, 8 stops |
+
+- **The rules lose on the watchlist at both TP scales.** Over three years they trail by €2,600 at 8/5/3
+  and €1,700 at 5/3/2, and the last year is also lower. The stops close ladders at about zero (−€163 and
+  −€170 in total) that plain TP would have held to a profit, and the widened TP is reached less often
+  than the original one. At 8/5/3 the median hold rises from 65 to 84 days.
+- **On the two single names the rules are within €45 of plain TP**: slightly ahead at 8/5/3, slightly
+  behind at 5/3/2. That is noise next to the watchlist gap.
+- **A lower TP scale does not help.** Plain TP at 5/3/2 earns less than 8/5/3 in all four cases (for
+  example €10,112 against €11,932 over three years on the watchlist) and has the higher three-year
+  drawdown, 17.6% against 14.4%.
+- **The Decision is unchanged:** `8/13/21%` with plain TP 8/5/3. Neither the breakeven stop nor the
+  Fibonacci TP ships.
+
+### Score without the FVG trigger
+
+Question: does the score need the bullish D1 FVG touch? `--drop-trigger fvg` stops it from firing, so the
+score loses its point and the distance points only it unlocked. Entries only. The Decision strategy
+(`8/13/21%`, plain TP 8/5/3, no open-ladder limit, score ≥ 2 at the close).
+
+Watchlist, 30 seeds, median with p10–p90:
+
+| Window | Score | Realized CAGR | Return | Max DD | Ladders |
+|---|---|---|---|---|---|
+| 3 years | all triggers | 30.1% (27.9–34.4) | 115.5% | 17.2% | 129 |
+| 3 years | without FVG | 28.3% (25.1–31.5) | 103.9% | 17.3% | 120 |
+| Last year | all triggers | 34.9% (30.5–40.3) | 28.5% | 6.7% | 61 |
+| Last year | without FVG | 36.3% (32.7–40.8) | 29.6% | 6.0% | 62 |
+
+Single names from 2025-01, one run each:
+
+| Instrument | Score | Ladders | Net | Return | Open at end |
+|---|---|---|---|---|---|
+| S0LR.DE | all triggers | 7 | €306 | 3.1% | 1 |
+| S0LR.DE | without FVG | 7 | €306 | 3.1% | 1 |
+| 1YD.DE | all triggers | 9 | €709 | 7.1% | 1 |
+| 1YD.DE | without FVG | 9 | €786 | 7.9% | 0 |
+
+- **FVG helps a little over three years**: dropping it costs 1.8 points a year and about 9 ladders. The
+  p10–p90 ranges overlap.
+- **In the last year dropping it is level to slightly better** (+1.4 points, ranges overlap more).
+- **Both are within noise at this sample**, so the score keeps all three triggers. On S0LR.DE FVG fired
+  on 3 of 89 signal bars and none became an entry. 1YD.DE entered on different signals and ended with
+  no open ladder.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
@@ -1728,7 +1813,7 @@ score ≥ 2 entry at the close, plain TP exit. Half rungs are `pct:4/6.5/10.5@5/
   dynamically.
 - The original multi-run harnesses (`tools/ladder_backtest_*.mjs`) were deleted; this ADR is their only
   record. `tools/ladder_portfolio_backtest.mjs` replaces them for shared-cash comparisons
-  (`--sizing` with an optional `@` net-TP list, `--exit tp,tp-macd,tp-peak,atr:k,psar,resistance,tp-candle`,
+  (`--sizing` with an optional `@` net-TP list, `--exit tp,tp-macd,tp-peak,atr:k,psar,resistance,tp-candle,tp-be`,
   `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`,
   `--trend sma200,sma200-slope,ema50-200,mom126` with `--protect none,rank,no-rungs,gated-rungs` (`+` combines),
   `--reserve pct`, `--max-open n,none`, `--seed n`, `--esc-step pct`, `--tp-cap pts,none`,

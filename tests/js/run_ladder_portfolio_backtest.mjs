@@ -1947,6 +1947,20 @@ const firstConfirming = (bars) => {
     check("loadSeries swing: the point size matters in this fixture", !same(swingReadings(bars, 0.01), swingReadings(bars, 0.5)));
     check("loadSeries swing: an unknown symbol reads with point size 0.01", same(withSwing.series.get("CCC").swing, swingReadings(bars, 0.01)));
     check("loadSeries swing: the other fields are unchanged", same(withSwing.series.get("AAA").entry, plain.series.get("AAA").entry) && withSwing.series.get("AAA").assetClass === "ETF");
+    const dropped = loadSeries(db, ["AAA"], startDay, catalog, { dropTriggers: ["fvg"] }).series.get("AAA");
+    const allOff = loadSeries(db, ["AAA"], startDay, catalog, { dropTriggers: ["fvg", "ob", "macd"] }).series.get("AAA");
+    const base = plain.series.get("AAA");
+    check("dropTriggers: dropping a trigger never adds an entry", dropped.entry.every((e, k) => !e || base.entry[k]));
+    check("dropTriggers: dropping every trigger leaves no entry", allOff.entry.every((e) => !e));
+    check("dropTriggers: the other fields are unchanged", base.exit.every((e, k) => e === dropped.exit[k]));
+    check("parseArgs --drop-trigger", isDeepStrictEqual(parseArgs(["--drop-trigger", "fvg,ob"]).dropTriggers, ["fvg", "ob"]) && parseArgs([]).dropTriggers.length === 0);
+    let badTrigger = false;
+    try {
+      parseArgs(["--drop-trigger", "candle"]);
+    } catch {
+      badTrigger = true;
+    }
+    check("parseArgs --drop-trigger rejects an unknown trigger", badTrigger);
     const off = loadSeries(db, ["AAA"], startDay, catalog, { swing: false });
     check("loadSeries swing false: no readings", !("swing" in off.series.get("AAA")));
     db.close();
