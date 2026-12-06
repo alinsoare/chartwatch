@@ -1849,6 +1849,51 @@ Single names from 2025-01, one run each, `8/13/21%`:
   funded hold on this watchlist, so whether the ladder is worth running over holding is open until it is
   tested on a window with a sustained fall.
 
+### Flat net TP on every rung
+
+Question: does one net TP for all three rungs work as well as 8/5/3? `8/13/21%` sizing, plain TP, no
+open-ladder limit, score ≥ 2 at the close. Watchlist, €40k, 30 seeds, median with p10–p90. The 1%-per-30-days
+escalation still applies as a floor.
+
+| Window | Net TP | Return | Net | Max DD | Ladders |
+|---|---|---|---|---|---|
+| 3 years | 3/3/3 | 98.6% (78.6–119.7) | €39,433 | 18.4% | 233 |
+| 3 years | 5/5/5 | 101.7% (88.1–120.4) | €40,674 | 18.6% | 166 |
+| 3 years | 8/8/8 | 109.4% (95.7–125.4) | €43,778 | 16.5% | 123 |
+| 3 years | 13/13/13 | 114.9% (101.4–130.4) | €45,962 | 16.1% | 89 |
+| 3 years | 8/5/3 (Decision) | 115.5% (100.3–136.9) | €46,196 | 17.2% | 129 |
+| Last year | 3/3/3 | 31.6% (27.7–35.9) | €12,649 | 6.5% | 130 |
+| Last year | 5/5/5 | 31.1% (24.5–35.8) | €12,421 | 6.8% | 87 |
+| Last year | 8/8/8 | 29.5% (25.5–35.0) | €11,797 | 6.7% | 62 |
+| Last year | 13/13/13 | 31.5% (25.2–39.1) | €12,589 | 7.8% | 43 |
+| Last year | 8/5/3 (Decision) | 28.5% (25.4–36.7) | €11,380 | 6.7% | 61 |
+
+Single names from 2025-01, one run each:
+
+| Instrument | Net TP | Closed | Realized | Net | Return | Max DD |
+|---|---|---|---|---|---|---|
+| S0LR.DE | 3/3/3 | 9 | €255 | €74 | 0.7% | 8.4% |
+| S0LR.DE | 5/5/5 | 9 | €409 | €225 | 2.2% | 8.4% |
+| S0LR.DE | 8/8/8 | 6 | €505 | €319 | 3.2% | 8.4% |
+| S0LR.DE | 13/13/13 | 6 | €830 | €639 | 6.4% | 8.4% |
+| 1YD.DE | 3/3/3 | 21 | €887 | €887 | 8.9% | 7.4% |
+| 1YD.DE | 5/5/5 | 10 | €689 | €682 | 6.8% | 8.1% |
+| 1YD.DE | 8/8/8 | 8 | €985 | €979 | 9.8% | 8.1% |
+| 1YD.DE | 13/13/13 | 5 | €1,015 | €1,158 | 11.6% | 8.1% |
+
+- **Over three years a higher flat TP is better.** Each step up gains 3–7 points and the median drawdown
+  falls from 18.4% to 16.1%. 13/13/13 is within a point of 8/5/3 (114.9% against 115.5%), so a flat 13 matches
+  the declining TP without a rule per rung.
+- **In the last year the four are level**, within 2 points with overlapping ranges. 3/3/3 equals 13/13/13
+  there with a lower drawdown (6.5% against 7.8%), so that window favours no TP.
+- **A small TP only adds trades**: 233 ladders at 3/3/3 against 89 at 13/13/13, for less return over three
+  years.
+- **On the single names 13/13/13 is best**, €639 on S0LR.DE (twice 8/5/3's €306) and €1,158 on 1YD.DE
+  (against €709). 3/3/3 on 1YD.DE is the outlier, with 21 closed ladders and none open.
+- **Against the wider TPs above**, 13/13/13 beats 21/13/8 and 21/8/3 over three years (114.9% against
+  104.6% and 102.4%) but not in the last year (31.5% against 35.3% and 35.9%).
+- Differences of about 2 points are within noise at this sample. The Decision keeps 8/5/3.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
