@@ -235,6 +235,33 @@ The MicroSectors Solactive FANG ETN was dropped because it is not on the site.
   traded.
 - The list behaves like fewer than 25 independent bets because of the duplicates above.
 
+### Without the near-duplicates
+
+`tools/universes/eu-etf-25-dedup.csv`: the same 25 funds in turnover order, keeping a fund only when its weekly
+return correlation with every fund already kept is under 0.90 (from 2023-12-01), the cap used for the ETF side
+of ADR 0001's universe. That keeps 12: `XEON`, `EUNK`, `SPYN`, `D5BG`, `EXS3`, `XB4A`, `USCP`, `IBCH`, `ENOA`,
+`SC0U`, `XMK9`, `LYMD` (all `.DE`); the highest correlation left is 0.88. Dropped: the four DAX and three Euro
+Stoxx 50 funds, `XSX6` and `IUSK` (0.95 or more with `EUNK`), `IS3U`, `XMAW`, `SXRJ` and `IBCF`. Same account,
+rungs, windows and seeds as above. All 30 seeds gave the same result: with 12 mostly uncorrelated funds there
+are almost no same-day funding conflicts.
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD | Closed (2y / 1y) |
+|---|---|---|---|---|---|---|---|
+| R1 hold (funded) | 31.8% | €12,736 | 12.5% | 11.9% | €4,762 | 4.9% | 0 / 0 |
+| Flat 13/13/13 | 28.8% | €11,513 | 10.8% | 10.6% | €4,256 | 5.8% | 22 / 9 |
+| Flat 21/21/21 | 28.8% | €11,503 | 12.8% | 11.2% | €4,494 | 5.4% | 14 / 3 |
+| TP 21/13/8 | 28.8% | €11,503 | 12.8% | 11.2% | €4,494 | 5.4% | 14 / 3 |
+| TP 21/8/3 | 28.8% | €11,503 | 12.8% | 11.2% | €4,494 | 5.4% | 14 / 3 |
+| Breakeven stop, next-Fibonacci TP | 26.5% | €10,614 | 11.0% | 9.2% | €3,691 | 6.1% | 29 / 16 |
+| Decision, TP 8/5/3 | 26.1% | €10,432 | 10.6% | 8.8% | €3,503 | 5.8% | 31 / 14 |
+| Half rungs 4/6.5/10.5, TP 5/3/2, max 20 | 12.3% | €4,920 | 5.5% | 4.6% | €1,843 | 2.9% | 46 / 24 |
+
+- Against the full 25 the Decision gains 4 points over two years (26.1% against 22.1%) with a lower drawdown
+  (10.6% against 13.0%); half rungs fall from 21.0% to 12.3%.
+- The hold's lead over the Decision narrows from 12.6 points to 5.7 over two years; over the last year the
+  wider TPs lead the Decision by 2.4 points.
+- Ten or eleven of the 12 funds are open at the end, so most of the account is held, not traded.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
