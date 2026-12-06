@@ -1,6 +1,6 @@
 # ADR 0003: How far a rise goes, measured on the OB indicator's swings
 
-**Status:** proposed — measurements, plus a test of the swing structure as a ladder gate (ADR 0002): it does not protect entries. Not tested as a TP or rung-distance rule.
+**Status:** proposed — measurements, plus two tests of the swing structure: as a ladder gate (ADR 0002) it does not protect entries, and as the ladder trigger no configuration beat the Ref baseline on both P/L and stuck money from both early starts. Not tested as a TP or rung-distance rule.
 
 ## Context
 
@@ -140,6 +140,211 @@ detail are in ADR 0002 under + ST, + HL, + RM50, + RM33 and + HH.
 - "Last high is an HH" is true on most bars, as the uptrend count above shows, so + HH hardly gates
   R1. On the deeper rungs it delays the buy until after a bounce, like the rung gates of ADR 0002.
 
+## Tested as a ladder trigger
+
+The swing structure as the entry itself: open a ladder on the retracement of a rise that has just made a
+higher high. Instruments: the 173 enabled rows of `data/symbols.csv` (37 stocks, 122 ETFs, 14 others),
+one €40k portfolio, ranked on each day by the classifier value of `tools/classify_instrument.py` (ported
+to `tools/classifier.mjs`, ties alphabetical). An instrument may open a ladder only once its decision
+bar is its 420th daily bar or later (`--min-history 420`); rung buys and exits are not affected. From
+2023-12-01, 22 instruments have fewer than 420 bars: 8 never reach 420 (`A1P0.DE`, `C8PX.DE`, `DFNC.DE`,
+`DRON.DE`, `ED3F.DE`, `S5SD.DE`, `C7A0.DU`, `EVSD.DE`) and 14 reach it later (the date is the 420th
+bar): `4MMR.DE` (2026-05-20), `AAKI.DE` (2025-12-11), `ASWC.DE` (2025-02-25), `CD91.DE` (2025-08-07),
+`FTGA.DE` (2026-08-26), `LHTC.DE` (2025-12-17), `BNK.PA` (2025-12-05), `F500.DE` (2025-06-17), `NADQ.DE`
+(2025-06-25), `VUAA.DE` (2026-08-28), `EGAS.L` (2026-05-14), `IART.DE` (2026-09-16), `IVCS.DE`
+(2026-07-01), `URNU.DE` (2023-12-06). The 2024-02-12 start has the same list without `URNU.DE`.
+`SMSEUR.MI`'s last bar is 2026-12-02, earlier than the others' 2026-12-03, so its open ladder is valued
+at its own last close. Starts: 2023-12-01 and 2024-02-12 as in ADR 0002, and 2025-12-03 (one year);
+every run ends 2026-12-03. The verdict uses the two early starts. Fifteen instruments are not quoted
+in EUR (12 USD, 1 GBP, 1 NOK, 1 SEK); as in ADR 0001, prices are used in the quote currency with no
+FX conversion.
+
+A ladder opens at the next open after a trigger. T1 (`swing-hh`): the last confirmed swing high is a
+higher high than the one before, and the close is under the midpoint of the rise into it. T2
+(`swing-hh-hl`): T1, and the rise started from a higher low. A trigger fires once per higher high, is
+cancelled for good by a confirmed lower low, and is dropped when it cannot be funded. The exit is the
+take profit alone (TP), or the take profit plus the lower-low exit (LL): the whole ladder is sold at the
+next open after a confirmed lower low newer than the one known when it opened. Two variants carry ADR
+0002's letters: A is 4 / 6.5 / 10.5% rungs, net TP 5 / 3 / 2%, at most 20 open; B is 8 / 13 / 21% rungs,
+net TP 8 / 5 / 3%, no limit. Each runs with the plain ladder (ADR 0002's triggers) and with the scaled
+ladder: R2 rests at the rise's low, R3 half a rise lower, and the net TPs are 50 / 30 / 20% of the rise.
+Ref is ADR 0002's Ref (the app's static rungs, score entry) with the same eligibility and priority, and
+with R1 filled at the next open instead of the close, so it enters the way the swing runs do.
+
+Four readings move the results. (1) A pivot is read from the bar after its confirmation index, for the
+trigger and for the lower-low exit, because the indicator treats the newest bar as still forming. (2)
+The swing structure is computed on the 420 bars up to each bar, the chart's window, so it never depends
+on bars no chart shows. (3) No TP or rung fill is simulated on the R1 fill bar; the ladder is first
+evaluated on the next bar. (4) A missing classifier measure scores 0 points with its weight kept; the
+Python classifier drops the weight, so they differ on histories under 757 closes. The tool now counts
+rungs by exact invested amount and values open ladders at the last close. ADR 0001 and 0002's figures
+predate both and have not been rerun, so their Ref figures are not comparable with this section's Ref.
+
+Swing readings before a split use the price scale current on that bar, because the confirmation
+distance is a fixed price amount. Known limit: Ref's score entry is still computed on split-adjusted
+bars for the three instruments with a split inside the tested period (`P500.DE`, `6AQQ.DE`,
+`BNKE.PA`); this predates the test and was not changed.
+
+Verdict: a configuration is adopted only if, from both 2023-12-01 and 2024-02-12, its P/L (end equity
+minus capital) is above Ref's and its stuck money (the money in ladders more than 50% from their TP at
+the end) is below Ref's, on unrounded values. The 2025-12-03 start is shown, not judged.
+
+Commands, from the repository root, once per start (`S=2023-12-01`, `2024-02-12`, `2025-12-03`). `DB` is
+the market database and `symbols173.csv` has a `symbol` header and the 173 tickers:
+
+```bash
+COMMON="--db $DB --symbols symbols173.csv --capital 40000 --min-history 420 --priority classifier --start $S --json"
+SW="--entry swing-hh,swing-hh-hl --swing-exit none,lower-low"
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:4/6.5/10.5@5/3/2 --max-open 20 $SW
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:8/13/21@8/5/3 $SW
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:4/6.5/10.5 --max-open 20 --ladder scaled $SW
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:8/13/21 --ladder scaled $SW
+node tools/ladder_portfolio_backtest.mjs --db $DB --symbols symbols173.csv --capital 40000 --min-history 420 --priority classifier --start $S --json --sizing static --entry score --entry-fill next-open
+```
+
+P/L (end equity minus capital) and stuck money at the end (number and invested money), from 2023-12-01 /
+2024-02-12 / 2025-12-03:
+
+| Configuration | P/L | Stuck at the end | Verdict |
+|---|---|---|---|
+| Ref | +€25,870 / +€23,958 / +€5,643 | 3 (€6,100) / 3 (€6,100) / 2 (€1,900) | – |
+| A plain T1 TP | +€28,137 / +€13,909 / +€6,187 | 1 (€2,795) / 2 (€14,630) / 0 (€0) | fails P/L (2024-02-12), stuck money (2024-02-12) |
+| A plain T1 LL | +€10,554 / +€9,515 / +€3,368 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| A plain T2 TP | +€23,138 / +€13,487 / +€4,246 | 2 (€12,316) / 2 (€19,728) / 0 (€0) | fails P/L (both starts), stuck money (both starts) |
+| A plain T2 LL | +€11,362 / +€9,801 / +€3,300 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| B plain T1 TP | +€23,809 / +€16,368 / +€8,828 | 0 (€0) / 1 (€9,667) / 0 (€0) | fails P/L (both starts), stuck money (2024-02-12) |
+| B plain T1 LL | +€19,467 / +€16,497 / +€5,094 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| B plain T2 TP | +€10,783 / +€14,984 / +€6,546 | 1 (€21,110) / 1 (€18,908) / 0 (€0) | fails P/L (both starts), stuck money (both starts) |
+| B plain T2 LL | +€11,472 / +€8,996 / +€4,419 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| A scaled T1 TP | +€24,704 / +€17,413 / +€13,512 | 1 (€11,750) / 2 (€19,684) / 1 (€1,671) | fails P/L (both starts), stuck money (both starts) |
+| A scaled T1 LL | +€20,024 / +€16,639 / +€5,273 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| A scaled T2 TP | +€28,137 / +€28,976 / +€5,318 | 1 (€9,274) / 1 (€8,795) / 1 (€1,642) | fails stuck money (both starts) |
+| A scaled T2 LL | +€16,825 / +€15,332 / +€6,572 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| B scaled T1 TP | +€17,152 / −€14,682 / +€9,714 | 2 (€47,065) / 3 (€48,287) / 0 (€0) | fails P/L (both starts), stuck money (both starts) |
+| B scaled T1 LL | +€23,182 / +€19,803 / +€6,027 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+| B scaled T2 TP | +€14,459 / +€3,351 / +€15,412 | 1 (€19,237) / 2 (€39,007) / 1 (€3,356) | fails P/L (both starts), stuck money (both starts) |
+| B scaled T2 LL | +€23,270 / +€20,276 / +€8,530 | 0 (€0) / 0 (€0) / 0 (€0) | fails P/L (both starts) |
+
+Ladders that reached R2 out of all ladders opened, for stocks, ETFs and others:
+
+| Configuration | 2023-12-01 | 2024-02-12 | 2025-12-03 |
+|---|---|---|---|
+| Ref | 52/365, 23/599, 20/133 | 49/339, 22/568, 18/125 | 18/152, 10/278, 9/53 |
+| A plain T1 TP | 12/76, 2/92, 1/26 | 5/73, 3/95, 2/21 | 4/40, 1/60, 2/10 |
+| A plain T1 LL | 6/243, 2/380, 1/75 | 5/231, 2/357, 1/70 | 2/84, 1/158, 0/20 |
+| A plain T2 TP | 8/73, 1/94, 2/19 | 7/54, 2/98, 1/18 | 1/28, 1/62, 2/8 |
+| A plain T2 LL | 3/193, 2/403, 0/63 | 3/179, 2/384, 0/61 | 1/60, 2/157, 0/20 |
+| B plain T1 TP | 5/24, 1/27, 0/12 | 3/27, 1/30, 0/6 | 1/19, 0/28, 0/2 |
+| B plain T1 LL | 1/153, 0/204, 1/41 | 1/142, 0/193, 1/36 | 1/55, 0/83, 0/10 |
+| B plain T2 TP | 3/25, 0/30, 0/10 | 3/26, 1/31, 0/6 | 0/17, 0/25, 0/5 |
+| B plain T2 LL | 0/131, 0/227, 0/38 | 0/120, 0/211, 0/36 | 0/38, 0/96, 0/8 |
+| A scaled T1 TP | 38/64, 27/87, 6/15 | 25/59, 25/86, 4/10 | 18/38, 25/73, 5/7 |
+| A scaled T1 LL | 110/199, 121/309, 30/66 | 102/189, 116/300, 29/61 | 32/58, 61/132, 11/19 |
+| A scaled T2 TP | 32/62, 38/105, 3/11 | 25/54, 41/108, 5/14 | 11/24, 20/65, 6/8 |
+| A scaled T2 LL | 82/154, 152/346, 27/57 | 74/144, 147/330, 26/55 | 23/43, 74/137, 9/16 |
+| B scaled T1 TP | 22/48, 14/65, 4/18 | 13/28, 4/27, 0/5 | 8/22, 5/26, 2/3 |
+| B scaled T1 LL | 68/135, 45/178, 15/35 | 56/131, 43/171, 15/34 | 19/43, 22/80, 5/10 |
+| B scaled T2 TP | 17/32, 10/38, 0/8 | 12/28, 8/37, 0/3 | 8/19, 15/47, 2/3 |
+| B scaled T2 LL | 52/112, 85/224, 17/43 | 47/105, 82/212, 16/41 | 13/31, 35/89, 4/9 |
+
+- Nothing is adopted. A scaled T2 TP is the only configuration that beats Ref's P/L from both early
+  starts (+€28,137 and +€28,976 against +€25,870 and +€23,958); it fails only on stuck money (€9,274
+  and €8,795 against €6,100). A plain T1 TP beats Ref on both criteria from 2023-12-01 (+€28,137,
+  €2,795 stuck) and fails both from 2024-02-12.
+- The lower-low exit removes the stuck money: all 24 runs with it end with none, against 18 of 24 TP
+  runs that end with some and Ref's 3, 3 and 2 ladders. It costs profit: P/L is lower than the same
+  configuration without it in 17 of 24 pairs. In B scaled T1 from 2023-12-01 it makes 155 sales at a
+  total of −€30,271 against 189 TP sales at +€53,308.
+- It pays in 7 pairs, mostly where the TP run ended with a large stuck ladder (€19k to €48k): B scaled
+  T1 TP from 2024-02-12 (+€34,485), B scaled T2 TP from 2024-02-12 (+€16,925), B scaled T2 TP from
+  2023-12-01 (+€8,810), B scaled T1 TP from 2023-12-01 (+€6,030) and B plain T2 TP from 2023-12-01
+  (+€689). The other two are small, with €1,642 and €9,667 stuck: A scaled T2 TP from 2025-12-03
+  (+€1,254) and B plain T1 TP from 2024-02-12 (+€128).
+- Swing ladders reach R2 far less often than Ref's with the plain ladder (1.9%, 1.7% and 1.7% of the
+  ladders of the eight plain configurations, from the three starts, against Ref's 8.7%, 8.6% and
+  7.7%) and far more often with the scaled ladder (42.1%, 41.0% and 43.2%). The scaled R2 sits at the
+  rise's low, the plain R2 23.6% under R1.
+- Swing runs hold few ladders: 47 to 194 with TP only, 129 to 698 with the lower-low exit, against
+  Ref's 1,097, 1,032, 483.
+- B scaled T1 TP from 2024-02-12 is the loss: −€14,682, against +€17,152 from 2023-12-01. It ends with 4
+  open ladders, 3 of them stuck: €48,287 in all (more than the €40k start, as the basis grew with
+  realized profit); `MC.PA` at R3 (€17,959 invested, −€8,955, opened 2024-03-21), `NOV.DE` at R3
+  (€19,542 invested, −€12,669, opened 2024-09-24) and `RHM.DE` at R2 (€10,786 invested, −€6,415, opened
+  2025-10-07). Open loss −€28,240 on €52,571, realized +€13,558. The 8 / 13 / 21% rungs have no limit
+  and no stop, and three ladders had not recovered by 2026-12-03. The lower-low exit turns the same
+  run into +€19,803.
+- T2 is not better than T1: its P/L is lower in 14 of 24 pairs.
+- From 2025-12-03, which is not judged, 9 of 16 configurations beat Ref's +€5,643. One year is too short
+  to read the stuck ladders.
+
+### Against the score entry with rungs that grow
+
+Ref's rungs are fixed euro amounts; every swing run sizes its rungs from the basis. Two more baselines
+on the same protocol, both with the score entry: Ref's rungs as a share of the basis (€300 / 500 / 800 /
+1,300 on €40k is 0.75 / 1.25 / 2 / 3.25%), and the B rungs (8 / 13 / 21%, net TP 8 / 5 / 3%, no limit),
+bought at the close as ADR 0001 tests them and at the next open as the swing runs enter. Not part of the
+verdict.
+
+```bash
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:0.75/1.25/2/3.25@8/5/3/2 --entry score --entry-fill next-open
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:8/13/21@8/5/3 --entry score
+node tools/ladder_portfolio_backtest.mjs $COMMON --sizing pct:8/13/21@8/5/3 --entry score --entry-fill next-open
+```
+
+| Configuration | P/L | Stuck at the end | Max drawdown | Ladders |
+|---|---|---|---|---|
+| Ref | +€25,870 / +€23,958 / +€5,643 | 3 (€6,100) / 3 (€6,100) / 2 (€1,900) | 20.0% / 19.8% / 11.6% | 1,097 / 1,032 / 483 |
+| Ref, rungs as % of basis | +€26,406 / +€23,689 / +€5,907 | 5 (€9,508) / 7 (€9,335) / 2 (€2,014) | 20.3% / 20.2% / 11.2% | 939 / 860 / 456 |
+| B rungs, score entry, at the close | +€56,919 / +€28,646 / +€6,155 | 0 (€0) / 1 (€23,607) / 0 (€0) | 23.1% / 20.5% / 13.3% | 148 / 100 / 51 |
+| B rungs, score entry, next open | +€48,427 / +€30,836 / +€4,200 | 2 (€34,428) / 2 (€58,699) / 0 (€0) | 20.3% / 23.8% / 13.0% | 140 / 119 / 45 |
+| A scaled T2 TP | +€28,137 / +€28,976 / +€5,318 | 1 (€9,274) / 1 (€8,795) / 1 (€1,642) | 25.0% / 23.7% / 14.4% | 178 / 176 / 97 |
+| B plain T1 TP | +€23,809 / +€16,368 / +€8,828 | 0 (€0) / 1 (€9,667) / 0 (€0) | 33.7% / 24.4% / 14.0% | 63 / 63 / 49 |
+
+- Growing Ref's rungs changes little. They stay under 4% of the basis, so P/L moves by a few hundred
+  euros and the stuck money rises to about €9,400.
+- With the same B rungs, the score entry earns more than the swing trigger from both early starts
+  (+€48,427 and +€30,836 at the next open against B plain T1's +€23,809 and +€16,368). The swing trigger
+  is ahead only from 2025-12-03.
+- The B rungs with the score entry beat every swing configuration on P/L from both early starts and
+  leave the largest stuck ladders after the B scaled runs: €23,607 to €58,699 in one or two ladders.
+- That run depends on its start. Bought at the close it makes +€56,919 from 2023-12-01 and +€28,646
+  from ten weeks later. About 17,000 entry signals are blocked for cash from the early starts, against
+  Ref's 285 and 318, so which signals are funded decides the result.
+- Against Ref with growing rungs, A scaled T2 TP has more P/L and less stuck money from both early
+  starts (€9,274 and €8,795 against €9,508 and €9,335). The margin on stuck money is a few hundred
+  euros of one ladder; against Ref as agreed it fails.
+
+### The stuck ladders
+
+Ladders more than 25% under their average cost at the end, in Ref, the two B score-entry runs and the
+two scaled runs with the most stuck money. Prices in the quote currency.
+
+| Instrument | Ladder | Average cost | Low since opening | Best since that low | Last close | Against cost |
+|---|---|---|---|---|---|---|
+| `MC.PA` | Ref, R3, opened 2024-04-02 | 588.80 | 375.65 (2026-10-13) | 431.15 | 400.05 | −32% |
+| `MC.PA` | A scaled T2 TP from 2023-12-01, R3, opened 2024-03-21 | 807.91 | 375.65 (2026-10-13) | 431.15 | 400.05 | −50% |
+| `MC.PA` | B scaled T1 TP from 2024-02-12, R3, opened 2024-03-21 | 797.97 | 375.65 (2026-10-13) | 431.15 | 400.05 | −50% |
+| `NOV.DE` | Ref, R4, opened 2024-07-09 | 61.98 | 30.24 (2026-03-27) | 45.32 (2026-07-29) | 38.74 | −38% |
+| `NOV.DE` | B scaled T1 TP from 2024-02-12, R3, opened 2024-09-24 | 110.15 | 30.24 (2026-03-27) | 45.32 (2026-07-29) | 38.74 | −65% |
+| `BTCE.DE` | Ref, R3, opened 2025-08-11 | 66.73 | 41.22 (2026-12-03) | 45.68 | 43.89 | −34% |
+| `BTCE.DE` | B score entry at the close from 2024-02-12, R3, opened 2025-01-31 | 59.99 | 41.22 (2026-12-03) | 45.68 | 43.89 | −27% |
+| `BTCE.DE` | B score entry at next open from 2024-02-12, R3, opened 2025-01-30 | 59.55 | 41.22 (2026-12-03) | 45.68 | 43.89 | −26% |
+| `RHM.DE` | B score entry at next open from 2024-02-12, R3, opened 2026-01-28 | 1,170.11 | 692.30 (2026-11-20) | 814.00 | 769.60 | −34% |
+| `RHM.DE` | B scaled T1 TP from 2024-02-12, R2, opened 2025-10-07 | 1,899.03 | 692.30 (2026-11-20) | 814.00 | 769.60 | −59% |
+| `MIH.F` | B score entry at next open from 2023-12-01, R1, opened 2026-03-02 | 28.52 | 14.36 (2026-11-25) | 18.20 | 18.04 | −37% |
+| `ALI=F` | B score entry at next open from 2023-12-01, R1, opened 2026-05-20 | 3,910.75 | 2,726.50 (2026-11-26) | 2,871.25 | 2,847.00 | −27% |
+
+- None recovered. Each instrument fell to a low inside the last year of the data, most inside the last
+  two months, and stands 4 to 28% above it. Back to the average cost needs 30 to 190%.
+- The closest was `NOV.DE`: 50% off its low by 2026-07-29 and still 27% under Ref's average cost.
+- The same four instruments carry nearly all the stuck money in every configuration: `MC.PA`,
+  `NOV.DE`, `RHM.DE` and `BTCE.DE`.
+- The scaled ladder makes a stuck ladder deeper. Its R2 and R3 sit at the rise's low and half a rise
+  under it, close to R1, so the average cost stays high: about 800 on `MC.PA` against Ref's 588.80, and
+  −50% against −32% for the same fall.
+- `RHM.DE`, `MIH.F`, `ALI=F` and `BTCE.DE` made their low in the last two weeks of the data. For them
+  "not recovered" means still falling when the test ended.
+
 ## Decision
 
 Pending. What is settled so far:
@@ -162,4 +367,6 @@ Pending. What is settled so far:
   swings is one or two moves.
 - A rise is measured after the fact, wick to wick. A ladder buys after the low and sells before the
   high, so the tradable part is smaller.
-- The measurement needs a committed tool before anyone else can reproduce it.
+- The trigger results reproduce from the committed commands in "Tested as a ladder trigger"
+  (`tools/ladder_portfolio_backtest.mjs`, `tools/classifier.mjs`). The rise percentiles still have no
+  committed tool: they need one before anyone else can reproduce them.

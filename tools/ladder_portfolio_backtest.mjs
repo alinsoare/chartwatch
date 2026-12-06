@@ -12,6 +12,8 @@
  *   [--reserve 0,10,20,...] [--max-open 10,20,none] [--seed 1,2,...]
  *   [--esc-step 0,0.5,...] [--tp-cap 3,5,none] [--triggers -20/-35,...]
  *   [--rung-confirm none,score] [--fixed-tp-from none,4]
+ *   [--min-history none,420] [--entry-fill none,next-open] [--priority none,classifier]
+ *   [--ladder none,scaled] [--swing-exit none,lower-low]
  *   [--symbols list.csv] [--json]
  *
  * Rules, per instrument (one ladder at a time):
@@ -76,6 +78,18 @@
  * - --fixed-tp-from N (off by default): rungs N and deeper keep their configured
  *   net TP with no escalation, so a deep safety-net rung exits at a fixed net
  *   gain on the whole ladder no matter how long it has been held.
+ * - Swing triggers: --entry swing-hh / swing-hh-hl fire on a bar whose reading (confirmed pivots in the
+ *   SCAN_BAR_CAP bars up to it) shows a higher high and a close under the midpoint of the rise L..H (swing-hh-hl
+ *   also needs a higher low); R1 fills at the next open and a trigger that cannot be funded is dropped.
+ *   --min-history N: an R1 signal counts only from the Nth bar. --entry-fill next-open: close-filled modes fill
+ *   at the next open. --priority classifier: a day's R1 entries are funded by classifier value (not with
+ *   --seed or --protect rank). --ladder scaled: R2 at L, R3 at L - (H - L) / 2, net TPs 50r/30r/20r with
+ *   r = H / L - 1 (swing entries, pct sizing of three rungs without @, no --triggers or --rung-confirm).
+ *   --swing-exit lower-low: sells a ladder at the next open after a newer confirmed lower low.
+ *   Each comma item is one run; "none" is the off value. Swing readings are computed in loadSeries only for runs
+ *   that need them. Runs that use any of these (or a swing entry) also report rungReach (ladders, and those
+ *   reaching rung 2 or deeper, per asset class) and stuckAtEnd (open ladders whose exit price is more than 50%
+ *   above the last close); the new option keys are written only when set.
  * - --symbols <csv>: a header with a "symbol" column replaces --universe
  *   (not both); bars still come from --db.
  * Within a day: closes first (freeing cash), then adds, then new entries.
@@ -92,6 +106,8 @@ import { computeRange } from "../web/screener/range.js";
 import { isMacdPositivePeak, selectDistanceTarget } from "../web/screener/signals.js";
 import { detectCandlePatterns } from "../web/indicators/candles.js";
 import { smaSeededEma } from "../web/indicators/series-math.js";
+import { computeSwingStructure } from "../web/indicators/ob-structure.js";
+import { classifierRaw } from "./classifier.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCAN_BAR_CAP = 420;
@@ -159,12 +175,12 @@ const BULLISH_PATTERNS = ["star", "engulfing", "hammer"];
 const CONFIRM_BARS = 3;
 
 export function parseEntry(spec) {
-  if (["score", "macd", "macd-limit", "monthly"].includes(spec)) return { label: spec, kind: spec };
+  if (["score", "macd", "macd-limit", "monthly", "swing-hh", "swing-hh-hl"].includes(spec)) return { label: spec, kind: spec };
   const t = /^(score|score\+candle):(\d+)$/.exec(spec ?? "");
   if (t) return { label: spec, kind: t[1] === "score" ? "score-min" : "candle-score-min", min: Number(t[2]) };
   const m = /^(candle|confirm)(?::([a-z-]+))?$/.exec(spec ?? "");
   if (m && (!m[2] || BULLISH_PATTERNS.includes(m[2]))) return { label: spec, kind: m[1], pattern: m[2] ?? null };
-  throw new Error(`Unknown entry mode "${spec}" (use score, score:N, score+candle:N, monthly, macd, macd-limit, candle, confirm, optionally :${BULLISH_PATTERNS.join("|")})`);
+  throw new Error(`Unknown entry mode "${spec}" (use score, score:N, score+candle:N, monthly, macd, macd-limit, swing-hh, swing-hh-hl, candle, confirm, optionally :${BULLISH_PATTERNS.join("|")})`);
 }
 
 export const TREND_MODES = ["sma200", "sma200-slope", "ema50-200", "mom126"];
@@ -249,7 +265,87 @@ function firstMondayOf(day) {
   return d.toISOString().slice(0, 10);
 }
 
-function entryRule(entry) {
+const SWING_PARAMS = { pivotBars: 3, confirmPoints: 50 };
+const SWING_MIN_BARS = SWING_PARAMS.pivotBars * 3 + 1;
+const SWING_ENTRY_KINDS = ["swing-hh", "swing-hh-hl"];
+
+/**
+ * Reading for bar i from the confirmed pivots of the SCAN_BAR_CAP bars up to i. The indicator treats its newest
+ * bar as still forming, so a pivot is first read on the bar after its confirmationBarIndex.
+ * Fields: H / Hp = last confirmed high and the one before; L / Lp = last confirmed low before H and the one before L;
+ * lowerLowTime = bar time of the latest confirmed low strictly under the confirmed low before it.
+ */
+export function swingReadingAt(bars, i, pointSize) {
+  const reading = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+  if (i + 1 < SWING_MIN_BARS) return reading;
+  const { pivots } = computeSwingStructure(bars.slice(Math.max(0, i - SCAN_BAR_CAP + 1), i + 1), pointSize, SWING_PARAMS);
+  const confirmed = pivots.filter((p) => p.isConfirmed);
+  const before = (from, isHigh) => {
+    for (let k = from - 1; k >= 0; k--) if (confirmed[k].isHigh === isHigh) return k;
+    return -1;
+  };
+  const hi = before(confirmed.length, true);
+  if (hi >= 0) {
+    reading.H = { time: confirmed[hi].barTime, high: confirmed[hi].high };
+    const hpi = before(hi, true);
+    if (hpi >= 0) reading.Hp = { time: confirmed[hpi].barTime, high: confirmed[hpi].high };
+    const li = before(hi, false);
+    if (li >= 0) {
+      reading.L = { time: confirmed[li].barTime, low: confirmed[li].low };
+      const lpi = before(li, false);
+      if (lpi >= 0) reading.Lp = { time: confirmed[lpi].barTime, low: confirmed[lpi].low };
+    }
+  }
+  let prevLow = null;
+  for (const p of confirmed) {
+    if (p.isHigh) continue;
+    if (prevLow !== null && p.low < prevLow) reading.lowerLowTime = p.barTime;
+    prevLow = p.low;
+  }
+  return reading;
+}
+
+/**
+ * scales[i] is the product of the split factors cleanBars applied to bar i, i.e. the ratio of its adjusted to its
+ * traded price. The confirmation distance is absolute, so reading i uses pointSize * scales[i]: that is the distance
+ * the structure had on bar i, before a later split rescaled the history.
+ */
+export function swingReadings(bars, pointSize, scales = null) {
+  return bars.map((_, i) => swingReadingAt(bars, i, scales ? pointSize * scales[i] : pointSize));
+}
+
+export function splitScales(bars, adjustments) {
+  const splits = adjustments.filter((a) => a.kind === "split");
+  if (!splits.length) return null;
+  return bars.map((b) => {
+    const day = dayKey(b.time);
+    return splits.reduce((acc, a) => (a.date > day ? acc * a.factor : acc), 1);
+  });
+}
+
+/**
+ * Per bar: null, or { hTime, rise: { low, high } } when the trigger fires on that bar. Fire and cancel sets are keyed
+ * by H's bar time and only grow, so a repainted pivot cannot fire twice or revive a cancelled high.
+ */
+export function swingTriggers(bars, readings, kind) {
+  const needHigherLow = kind === "swing-hh-hl";
+  const fired = new Set();
+  const cancelled = new Set();
+  return bars.map((bar, i) => {
+    const r = readings[i];
+    if (!r?.H) return null;
+    if (r.lowerLowTime !== null && r.lowerLowTime > r.H.time) cancelled.add(r.H.time);
+    if (cancelled.has(r.H.time) || fired.has(r.H.time)) return null;
+    if (!r.Hp || !r.L || !(r.H.high > r.Hp.high)) return null;
+    if (needHigherLow && !(r.Lp && r.L.low > r.Lp.low)) return null;
+    if (!(bar.close < (r.L.low + r.H.high) / 2)) return null;
+    fired.add(r.H.time);
+    return { hTime: r.H.time, rise: { low: r.L.low, high: r.H.high } };
+  });
+}
+
+function entryRule(entry, swingSignals) {
+  if (SWING_ENTRY_KINDS.includes(entry.kind)) return (s, i) => swingSignals(s)[i] !== null;
   const bullAt = (s, k) => k >= 0 && s.bullish?.[k] != null && (!entry.pattern || s.bullish[k] === entry.pattern);
   if (entry.kind === "score") return (s, i) => s.entry[i];
   if (entry.kind === "score-min") return (s, i) => (s.score?.[i] ?? 0) >= entry.min;
@@ -284,7 +380,7 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null }) {
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
   for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
@@ -304,6 +400,19 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       triggersPct.every((t, k) => typeof t === "number" && t > -100 && t < 0 && (k === 0 || t < triggersPct[k - 1]));
     if (!ok) throw new Error(`triggersPct must list ${rungs - 1} strictly decreasing values in (-100, 0), got ${JSON.stringify(triggersPct)}`);
   }
+  if (minHistory !== null && !(Number.isInteger(minHistory) && minHistory >= 1)) throw new Error(`minHistory must be null or an integer >= 1, got ${JSON.stringify(minHistory)}`);
+  if (entryFill !== null && entryFill !== "next-open") throw new Error(`entryFill must be null or "next-open", got ${JSON.stringify(entryFill)}`);
+  if (entryFill !== null && ["monthly", "macd-limit"].includes(parseEntry(entryMode).kind)) throw new Error(`entryFill "next-open" cannot be combined with the ${entryMode} entry`);
+  if (priority !== null && priority !== "classifier") throw new Error(`priority must be null or "classifier", got ${JSON.stringify(priority)}`);
+  if (priority !== null && (protect.includes("rank") || seed !== null)) throw new Error("priority cannot be combined with the rank protection or a seed");
+  if (swingExit !== null && swingExit !== "lower-low") throw new Error(`swingExit must be null or "lower-low", got ${JSON.stringify(swingExit)}`);
+  if (ladder !== null && ladder !== "scaled") throw new Error(`ladder must be null or "scaled", got ${JSON.stringify(ladder)}`);
+  if (ladder !== null) {
+    const swingEntry = SWING_ENTRY_KINDS.includes(parseEntry(entryMode).kind);
+    if (!swingEntry || sizing.kind !== "pct" || sizing.pcts.length !== 3 || sizing.netTps || triggersPct !== null || rungConfirm !== null) {
+      throw new Error("ladder \"scaled\" needs a swing entry, a pct sizing with three rungs and no @ net TPs, and neither triggersPct nor rungConfirm");
+    }
+  }
   const rank = protect.includes("rank");
   const rng = seed === null ? null : mulberry32(seed);
   const noRungs = protect.includes("no-rungs");
@@ -318,8 +427,29 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const okAt = (symbol, i) => (i < 0 ? null : trendOf(symbol).ok[i] ?? null);
   const exit = parseExit(exitMode);
   const entryKind = parseEntry(entryMode).kind;
-  const entersOn = entryRule(parseEntry(entryMode));
+  const readingsCache = new Map();
+  const readingsOf = (s) => {
+    if (s.swing) return s.swing;
+    if (!readingsCache.has(s)) readingsCache.set(s, swingReadings(s.bars, s.pointSize ?? 0.01, s.splitScales ?? null));
+    return readingsCache.get(s);
+  };
+  const swingCache = new Map();
+  const swingSignals = (s) => {
+    if (!swingCache.has(s)) swingCache.set(s, swingTriggers(s.bars, readingsOf(s), entryKind));
+    return swingCache.get(s);
+  };
+  // The reading on bar j holds a lower low newer than the one the ladder's decision bar showed.
+  const newerLowerLow = (lad, s, j) => {
+    const t = readingsOf(s)[j]?.lowerLowTime ?? null;
+    return t !== null && t > (lad.lowerLowAtDecision ?? -Infinity);
+  };
+  const entersOn = entryRule(parseEntry(entryMode), swingSignals);
+  const nextOpen = entryFill !== null || SWING_ENTRY_KINDS.includes(entryKind);
   const pending = new Map();
+  const classifierAt = ({ symbol, decision }) => {
+    const s = series.get(symbol);
+    return s.classifier ? s.classifier[decision] : classifierRaw(s.bars.slice(0, decision + 1).map((b) => b.close));
+  };
   const onBuy = (lad, s, i) => {
     lad.lastBuyIndex = i;
     lad.bestPeakHigh = null;
@@ -353,16 +483,39 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   let minCash = capital;
   const equityCurve = [];
 
+  // computeLadders counts a rung as reached when its shortfall is under one share's price (whole-share buys); the
+  // tool buys fractional volumes. Its outputs are invariant under prices / S and volumes * S, and a power of two
+  // keeps that bit-exact, so a tiny share price leaves only the exact invested-amount comparison.
+  const PRICE_UNIT = 2 ** 64;
+  const scaled = (state, legs) => ({
+    ...state,
+    legs,
+    basePrice: state.basePrice * PRICE_UNIT,
+    currentPrice: state.currentPrice * PRICE_UNIT,
+    blendedAverage: state.blendedAverage * PRICE_UNIT,
+    levels: state.levels.map((l) => ({
+      ...l,
+      blendedAverage: l.blendedAverage * PRICE_UNIT,
+      exitPrice: l.exitPrice * PRICE_UNIT,
+      distanceToTarget: l.distanceToTarget === null ? null : l.distanceToTarget * PRICE_UNIT,
+    })),
+  });
+  // Invested amounts can land an ulp under the rung amount and computeLadders' epsilon is absolute, so large rung
+  // amounts need a relative tolerance: the thresholds sit just under the amounts. Buys read lad.settings, and the
+  // active level's exit price comes from the held average, so nothing the tool reads moves.
+  const RUNG_TOLERANCE = 1e-12;
   const evaluate = (lad, asOf) => {
-    const input = { metadata: { asOf, equity: null, equityUndeterminable: true }, closedTrades: [], openLegs: lad.legs };
-    const state = computeLadders(input, EMPTY_RANKINGS, lad.settings)[0];
-    if (tpCapPts === null && fixedTpFromRung === null) return state;
+    const openLegs = lad.legs.map((l) => ({ ...l, volume: l.volume * PRICE_UNIT, openPrice: l.openPrice / PRICE_UNIT, currentPrice: l.currentPrice / PRICE_UNIT }));
+    const input = { metadata: { asOf, equity: null, equityUndeterminable: true }, closedTrades: [], openLegs };
+    const settings = { ...lad.settings, rungAmountsEur: lad.settings.rungAmountsEur.map((a) => a * (1 - RUNG_TOLERANCE)) };
+    const state = computeLadders(input, EMPTY_RANKINGS, settings)[0];
+    if (tpCapPts === null && fixedTpFromRung === null) return scaled(state, lad.legs);
     const base = lad.settings.rungNetTpPct;
     const capOf = (k) => (fixedTpFromRung !== null && k >= fixedTpFromRung - 1 ? base[k] : tpCapPts === null ? Infinity : base[k] + tpCapPts);
-    if (!state.levels.some((l, k) => l.effectiveNetPct > capOf(k) + 1e-9)) return state;
+    if (!state.levels.some((l, k) => l.effectiveNetPct > capOf(k) + 1e-9)) return scaled(state, lad.legs);
     // Re-evaluating with the capped nets and no escalation keeps every exit price and sellNow inside computeLadders.
     const capped = state.levels.map((l, k) => Math.min(l.effectiveNetPct, capOf(k)));
-    return computeLadders(input, EMPTY_RANKINGS, { ...lad.settings, escalationStepPct: 0, rungNetTpPct: capped })[0];
+    return scaled(computeLadders(input, EMPTY_RANKINGS, { ...settings, escalationStepPct: 0, rungNetTpPct: capped })[0], lad.legs);
   };
 
   for (const day of days) {
@@ -382,7 +535,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       lad.indexToday = i;
       const state = evaluate(lad, asOf);
       const active = state.levels[state.activeRung - 1];
-      const sale = exitFill(exit, lad, s, i, bar, active);
+      const sale = lad.lowerLowPending ? { reason: "lower-low", price: bar.open } : exitFill(exit, lad, s, i, bar, active);
       if (active.reached && !sale) heldPastTp += 1;
       if (sale) {
         exitReasons[sale.reason] = (exitReasons[sale.reason] ?? 0) + 1;
@@ -404,6 +557,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         open.delete(symbol);
         closedToday.add(symbol);
       } else {
+        if (swingExit !== null && newerLowerLow(lad, s, i)) lad.lowerLowPending = true;
         states.push({ symbol, lad, state, bar, day });
       }
     }
@@ -411,9 +565,15 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     for (const { lad, state, bar, day: d } of states) {
       const next = state.activeRung;
       if (next >= lad.settings.rungAmountsEur.length) continue;
-      const trigPct = state.effectiveTriggers[next];
-      if (trigPct == null) continue;
-      const trigPx = state.basePrice * (1 + trigPct / 100);
+      let trigPx;
+      if (lad.levels) {
+        trigPx = lad.levels[next];
+        if (!(trigPx > 0)) continue;
+      } else {
+        const trigPct = state.effectiveTriggers[next];
+        if (trigPct == null) continue;
+        trigPx = state.basePrice * (1 + trigPct / 100);
+      }
       if (bar.low > trigPx) continue;
       if (noRungs && lad.entryTrendOk === false) continue;
       if (gatedRungs && okAt(lad.symbol, lad.indexToday - 1) === false) continue;
@@ -431,7 +591,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     const candidates = [];
     const claimed = new Set();
     const taken = (symbol) => open.has(symbol) || claimed.has(symbol);
-    const fund = ({ symbol, i, price, decision }) => {
+    const fund = ({ symbol, i, price, decision, rise }) => {
       if (maxOpen !== null && open.size >= maxOpen) {
         blocked.entries += 1;
         return;
@@ -443,8 +603,19 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         return;
       }
       cash -= amount;
-      const lad = { symbol, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)], entryTrendOk: trendMode === null ? null : okAt(symbol, decision) };
-      onBuy(lad, series.get(symbol), i);
+      let levels = null;
+      if (ladder !== null && rise) {
+        const r = rise.high / rise.low - 1;
+        settings.rungNetTpPct = [50 * r, 30 * r, 20 * r];
+        levels = [null, rise.low, rise.low - (rise.high - rise.low) / 2];
+      }
+      const s = series.get(symbol);
+      const lad = { symbol, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)], entryTrendOk: trendMode === null ? null : okAt(symbol, decision), rise: rise ?? null, levels };
+      if (swingExit !== null) {
+        lad.lowerLowAtDecision = readingsOf(s)[decision]?.lowerLowTime ?? null;
+        lad.lowerLowPending = newerLowerLow(lad, s, i);
+      }
+      onBuy(lad, s, i);
       open.set(symbol, lad);
     };
     // Without rank each candidate is funded as found, so a second bar of the same symbol and day
@@ -453,24 +624,33 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     for (const { symbol, i } of todays) {
       const s = series.get(symbol);
       let price;
+      let rise;
       let decision = i;
       if (entryKind === "macd-limit") {
         const order = pending.get(symbol);
         if (order && i > order.expiresIndex) pending.delete(symbol);
         const live = pending.get(symbol);
-        if (!taken(symbol) && entersOn(s, i)) pending.set(symbol, { limit: s.bars[i].open, expiresIndex: i + LIMIT_LIFE_BARS, signalIndex: i });
+        if (!taken(symbol) && entersOn(s, i) && (minHistory === null || i + 1 >= minHistory)) pending.set(symbol, { limit: s.bars[i].open, expiresIndex: i + LIMIT_LIFE_BARS, signalIndex: i });
         if (!live || taken(symbol) || closedToday.has(symbol) || s.bars[i].low > live.limit) continue;
         pending.delete(symbol);
         price = Math.min(s.bars[i].open, live.limit);
         decision = live.signalIndex;
+      } else if (entryKind !== "monthly" && nextOpen) {
+        // A ladder still open at the end of decision bar d stays taken on d + 1; one that closes on d + 1 is in closedToday.
+        if (i < 1 || taken(symbol) || closedToday.has(symbol)) continue;
+        decision = i - 1;
+        if (dayKey(s.bars[decision].time) < start || !entersOn(s, decision)) continue;
+        price = s.bars[i].open;
+        if (SWING_ENTRY_KINDS.includes(entryKind)) rise = swingSignals(s)[decision].rise;
       } else {
         if (taken(symbol) || !entersOn(s, i)) continue;
         if (closedToday.has(symbol)) continue;
         price = entryKind === "monthly" ? s.bars[i].open : s.bars[i].close;
         if (entryKind === "monthly") decision = i - 1;
       }
-      const candidate = { symbol, i, price, decision };
-      if (!rank && !rng) {
+      if (minHistory !== null && decision + 1 < minHistory) continue;
+      const candidate = { symbol, i, price, decision, rise };
+      if (!rank && !rng && priority === null) {
         fund(candidate);
         continue;
       }
@@ -484,6 +664,11 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         [candidates[k], candidates[j]] = [candidates[j], candidates[k]];
       }
       for (const c of candidates) fund(c);
+    }
+    if (priority !== null) {
+      const keyed = candidates.map((c) => ({ c, raw: classifierAt(c) }));
+      keyed.sort((a, b) => b.raw - a.raw || a.c.symbol.localeCompare(b.c.symbol));
+      for (const { c } of keyed) fund(c);
     }
     if (rank) {
       const key = (c) => {
@@ -512,10 +697,25 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   }
 
   const lastDay = days[days.length - 1];
-  const openAtEnd = [...open.values()].map((lad) => {
-    const state = evaluate(lad, new Date(`${lastDay}T00:00:00Z`));
-    return { symbol: lad.symbol, openDate: lad.openDate, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized };
-  });
+  for (const lad of open.values()) for (const l of lad.legs) l.currentPrice = lastClose.get(lad.symbol);
+  const endStates = [...open.values()].map((lad) => ({ lad, state: evaluate(lad, new Date(`${lastDay}T00:00:00Z`)) }));
+  const openAtEnd = endStates.map(({ lad, state }) => ({ symbol: lad.symbol, openDate: lad.openDate, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized }));
+  const reported = [minHistory, entryFill, priority, ladder, swingExit].some((v) => v !== null) || SWING_ENTRY_KINDS.includes(entryKind);
+  let rungReach;
+  let stuckAtEnd;
+  if (reported) {
+    rungReach = { STOCK: { ladders: 0, reachedR2: 0 }, ETF: { ladders: 0, reachedR2: 0 }, OTHER: { ladders: 0, reachedR2: 0 } };
+    const count = (symbol, rung) => {
+      const cls = series.get(symbol).assetClass;
+      const slot = rungReach[cls === "STOCK" || cls === "ETF" ? cls : "OTHER"];
+      slot.ladders += 1;
+      if (rung >= 2) slot.reachedR2 += 1;
+    };
+    for (const c of closed) count(c.symbol, c.rung);
+    for (const l of openAtEnd) count(l.symbol, l.rung);
+    const stuck = endStates.filter(({ lad, state }) => state.levels[state.activeRung - 1].exitPrice > 1.5 * lastClose.get(lad.symbol));
+    stuckAtEnd = { count: stuck.length, invested: stuck.reduce((sum, { state }) => sum + state.invested, 0) };
+  }
   const unrealized = openAtEnd.reduce((s, l) => s + (l.unrealized ?? 0), 0);
   const invested = openAtEnd.reduce((s, l) => s + l.invested, 0);
   const endEquity = cash + invested + unrealized;
@@ -537,6 +737,12 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     fixedTpFromRung,
     triggersPct,
     rungConfirm,
+    ...(minHistory !== null && { minHistory }),
+    ...(entryFill !== null && { entryFill }),
+    ...(priority !== null && { priority }),
+    ...(ladder !== null && { ladder }),
+    ...(swingExit !== null && { swingExit }),
+    ...(reported && { rungReach, stuckAtEnd }),
     from: days[0],
     to: lastDay,
     capital,
@@ -832,8 +1038,20 @@ function parseTriggers(spec) {
   return values;
 }
 
+function parseMinHistory(spec) {
+  if (spec === "none") return null;
+  if (/^\d+$/.test(spec) && Number(spec) >= 1) return Number(spec);
+  throw new Error(`"${spec}" is not an integer >= 1 or none`);
+}
+
+const parseChoice = (values) => (spec) => {
+  if (spec === "none") return null;
+  if (values.includes(spec)) return spec;
+  throw new Error(`"${spec}" is not none or ${values.join("|")}`);
+};
+
 export function parseArgs(argv) {
-  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], symbols: null, symbolsPath: null, json: false };
+  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], minHistory: [null], entryFill: [null], priority: [null], ladder: [null], swingExit: [null], symbols: null, symbolsPath: null, json: false };
   let universeGiven = false;
   let trendGiven = false;
   let protectGiven = false;
@@ -872,6 +1090,11 @@ export function parseArgs(argv) {
     else if (a === "--triggers") opts.triggers = listOf("--triggers", next(), parseTriggers);
     else if (a === "--rung-confirm") opts.rungConfirm = listOf("--rung-confirm", next(), parseRungConfirm);
     else if (a === "--fixed-tp-from") opts.fixedTpFrom = listOf("--fixed-tp-from", next(), parseFixedTpFrom);
+    else if (a === "--min-history") opts.minHistory = listOf("--min-history", next(), parseMinHistory);
+    else if (a === "--entry-fill") opts.entryFill = listOf("--entry-fill", next(), parseChoice(["next-open"]));
+    else if (a === "--priority") opts.priority = listOf("--priority", next(), parseChoice(["classifier"]));
+    else if (a === "--ladder") opts.ladder = listOf("--ladder", next(), parseChoice(["scaled"]));
+    else if (a === "--swing-exit") opts.swingExit = listOf("--swing-exit", next(), parseChoice(["lower-low"]));
     else if (a === "--json") opts.json = true;
     else throw new Error(`Unknown argument ${a}`);
   }
@@ -879,7 +1102,13 @@ export function parseArgs(argv) {
   if (!(opts.capital > 0)) throw new Error("--capital must be positive");
   if (trendGiven !== protectGiven) throw new Error("--trend and --protect must be given together");
   opts.exit.forEach(parseExit);
-  opts.entry.forEach(parseEntry);
+  for (const spec of opts.entry) {
+    try {
+      parseEntry(spec);
+    } catch (err) {
+      throw new Error(`--entry: ${err.message}`);
+    }
+  }
   if (opts.symbolsPath !== null) {
     if (universeGiven) throw new Error("--symbols cannot be combined with --universe");
     opts.symbols = readSymbolList(opts.symbolsPath);
@@ -895,6 +1124,22 @@ export function parseArgs(argv) {
       if (bad) throw new Error(`--triggers ${bad.join("/")} needs ${rungs - 1} value(s) for sizing "${spec}"`);
     }
   }
+  if (opts.entryFill.some((x) => x !== null) && opts.entry.some((e) => ["monthly", "macd-limit"].includes(parseEntry(e).kind))) {
+    throw new Error("--entry-fill next-open cannot be combined with the monthly or macd-limit entry");
+  }
+  if (opts.priority.some((x) => x !== null) && (opts.seed.some((x) => x !== null) || opts.protect.some((p) => p.includes("rank")))) {
+    throw new Error("--priority cannot be combined with --seed or --protect rank");
+  }
+  if (opts.ladder.some((x) => x !== null)) {
+    const swingOnly = opts.entry.every((e) => SWING_ENTRY_KINDS.includes(parseEntry(e).kind));
+    const threeRungPct = opts.sizing.every((spec) => {
+      const sizing = parseSizing(spec);
+      return sizing.kind === "pct" && sizing.pcts.length === 3 && !sizing.netTps;
+    });
+    if (!swingOnly || !threeRungPct || opts.triggers.some((t) => t !== null) || opts.rungConfirm.some((x) => x !== null)) {
+      throw new Error("--ladder scaled needs every --entry to be a swing mode, every --sizing a pct list of three rungs without @ net TPs, and neither --triggers nor --rung-confirm");
+    }
+  }
   return opts;
 }
 
@@ -902,7 +1147,7 @@ function fmt(n, d = 0) {
   return n == null ? "—" : n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-export function loadSeries(db, symbols, start, catalog) {
+export function loadSeries(db, symbols, start, catalog, { swing = false } = {}) {
   const query = db.prepare("select ts as time, open, high, low, close from bars where timeframe = 'd1' and symbol = ? order by ts");
   const series = new Map();
   const missing = [];
@@ -921,9 +1166,13 @@ export function loadSeries(db, symbols, start, catalog) {
       continue;
     }
     const pointSize = catalog.get(symbol)?.pointSize ?? 0.01;
+    const scales = splitScales(bars, cleaned.adjustments);
     series.set(symbol, {
       bars,
       pointSize,
+      ...(scales && { splitScales: scales }),
+      assetClass: catalog.get(symbol)?.assetClass ?? null,
+      ...(swing && { swing: swingReadings(bars, pointSize, scales) }),
       atr: atrSeries(bars),
       psarAbove: psarSeries(bars),
       ...detectCandlePatterns(bars),
@@ -934,19 +1183,25 @@ export function loadSeries(db, symbols, start, catalog) {
 }
 
 export function renderTable(results) {
-  const showTuning = results.some((r) => r.maxOpen !== null || r.seed !== null || r.escalationStepPct !== null || r.tpCapPts !== null || r.triggersPct !== null || r.rungConfirm !== null || r.fixedTpFromRung !== null);
-  const tuningCell = (r) => {
-    const tokens = [
-      r.maxOpen !== null && `max${r.maxOpen}`,
-      r.seed !== null && `seed${r.seed}`,
-      r.escalationStepPct !== null && `esc${r.escalationStepPct}`,
-      r.tpCapPts !== null && `cap+${r.tpCapPts}`,
-      r.triggersPct !== null && `trg${r.triggersPct.join("/")}`,
-      r.rungConfirm !== null && `rc-${r.rungConfirm}`,
-      r.fixedTpFromRung !== null && `tpfix-R${r.fixedTpFromRung}`,
+  // The new option keys are absent, not null, on runs that leave them unset.
+  const set = (v) => v != null;
+  const tuningTokens = (r) =>
+    [
+      set(r.maxOpen) && `max${r.maxOpen}`,
+      set(r.seed) && `seed${r.seed}`,
+      set(r.escalationStepPct) && `esc${r.escalationStepPct}`,
+      set(r.tpCapPts) && `cap+${r.tpCapPts}`,
+      set(r.triggersPct) && `trg${r.triggersPct.join("/")}`,
+      set(r.rungConfirm) && `rc-${r.rungConfirm}`,
+      set(r.fixedTpFromRung) && `tpfix-R${r.fixedTpFromRung}`,
+      set(r.minHistory) && `min${r.minHistory}`,
+      set(r.entryFill) && "fill-next",
+      set(r.priority) && "prio-cls",
+      set(r.ladder) && "scaled",
+      set(r.swingExit) && "ll-exit",
     ].filter(Boolean);
-    return tokens.length ? tokens.join(" ") : "-";
-  };
+  const showTuning = results.some((r) => tuningTokens(r).length > 0);
+  const tuningCell = (r) => (tuningTokens(r).length ? tuningTokens(r).join(" ") : "-");
   const showProtect = results.some((r) => r.trendMode !== null || r.protect.length > 0 || r.reservePct !== 0);
   const rows = [
     ["Entry", "Exit", "Sizing", "Closed", "R1/R2/R3/R4", "Blocked E/A", "Realized net", "CAGR real.", "Open", "Open unreal.", "End equity", "Return", "Max DD", "Max deployed", "Max ladder", ...(showProtect ? ["Protect"] : []), ...(showTuning ? ["Tuning"] : [])],
@@ -994,7 +1249,8 @@ async function main() {
     : opts.universe === "watchlist"
       ? readWatchlist()
       : [...catalog].filter(([, c]) => c.enabled && c.instrumentType === "REAL").map(([t]) => t);
-  const { series, missing, adjusted } = loadSeries(db, wanted, opts.start, catalog);
+  const needSwing = opts.entry.some((e) => SWING_ENTRY_KINDS.includes(parseEntry(e).kind)) || opts.swingExit.some((x) => x !== null);
+  const { series, missing, adjusted } = loadSeries(db, wanted, opts.start, catalog, { swing: needSwing });
 
   const results = opts.entry.flatMap((entryMode) =>
     opts.exit.flatMap((exitMode) =>
@@ -1008,8 +1264,18 @@ async function main() {
                     opts.tpCap.flatMap((tpCapPts) =>
                       opts.triggers.flatMap((triggersPct) =>
                         opts.rungConfirm.flatMap((rungConfirm) =>
-                          opts.fixedTpFrom.map((fixedTpFromRung) =>
-                            runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm, fixedTpFromRung }),
+                          opts.fixedTpFrom.flatMap((fixedTpFromRung) =>
+                            opts.minHistory.flatMap((minHistory) =>
+                              opts.entryFill.flatMap((entryFill) =>
+                                opts.priority.flatMap((priority) =>
+                                  opts.ladder.flatMap((ladder) =>
+                                    opts.swingExit.map((swingExit) =>
+                                      runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm, fixedTpFromRung, minHistory, entryFill, priority, ladder, swingExit }),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

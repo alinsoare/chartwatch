@@ -2,6 +2,12 @@
 
 **Status:** proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA entry gate, P/L-trend sizing, half-size deep rungs, a no-re-entry rule, swing-structure gates (ADR 0003), stop-losses, fewer rungs, other rung spacings and quarter-size A and C; all of them repeated on UnitedHealth, McDonald's, Prosus, Walmart and Siemens, and on all 80 stocks and the top 50 by score as one €40k portfolio, and over the last year with score gates; decision pending.
 
+**Note (2026-12-06):** the figures in this ADR were produced before
+`tools/ladder_portfolio_backtest.mjs` counted rungs by exact invested amount and valued open ladders
+at the last close. Before that, a ladder holding only R1 of an instrument priced above a rung's
+shortfall was counted as a deeper rung: it sold at that rung's lower TP and skipped rung buys. The
+figures have not been rerun.
+
 ## Rules for this ADR
 
 - Test only Nike, UnitedHealth, McDonald's, Prosus, Walmart and Siemens, each alone, and the 80 stocks

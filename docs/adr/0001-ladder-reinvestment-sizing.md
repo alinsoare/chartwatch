@@ -2,6 +2,12 @@
 
 **Status:** accepted — keep static EUR rung sizing for now; findings below guide a future reinvestment feature.
 
+**Note (2026-12-06):** the figures in this ADR were produced before
+`tools/ladder_portfolio_backtest.mjs` counted rungs by exact invested amount and valued open ladders
+at the last close. Before that, a ladder holding only R1 of an instrument priced above a rung's
+shortfall was counted as a deeper rung: it sold at that rung's lower TP and skipped rung buys. The
+figures have not been rerun.
+
 ## Context
 
 Rungs are sized with fixed EUR amounts from `settings.js`: `RUNG_AMOUNTS_EUR = [300, 500, 800, 1300]`,

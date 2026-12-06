@@ -42,6 +42,7 @@ node tests/js/run_reports_screener_check.mjs  # auto screener fetch dedupe (dev-
 node tests/js/run_ladder_portfolio_backtest.mjs  # shared-cash ladder backtest (dev-time only)
 node tests/js/run_instrument_scorecard.mjs  # instrument scorecard (dev-time only)
 node tests/js/run_candles.mjs  # candlestick reversal patterns
+node tests/js/run_classifier_fixtures.mjs  # classifier port vs Python fixtures (dev-time only)
 ```
 
 `tools/ladder_portfolio_backtest.mjs` replays ladders across a universe from
