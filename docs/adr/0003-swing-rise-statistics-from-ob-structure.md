@@ -1,6 +1,6 @@
 # ADR 0003: How far a rise goes, measured on the OB indicator's swings
 
-**Status:** proposed — measurements only. Nothing here has been backtested as an entry, rung or TP rule.
+**Status:** proposed — measurements, plus a test of the swing structure as a ladder gate (ADR 0002): it does not protect entries. Not tested as a TP or rung-distance rule.
 
 ## Context
 
@@ -114,9 +114,38 @@ LL (`ob.js`, the `isFromImpulse` filter). Both HL → HH and LL → HH rises can
 LL → LH rise never does. So "how far does a rise go when a demand zone is drawn" is the HH rows
 together, and "how far does a continuation go" is HL → HH alone.
 
+## Tested as a ladder gate
+
+Five gates built from this structure were run on ADR 0002's protocol (six stocks alone, 80 stocks and
+the top 50 as one €40k portfolio, three starts, four rule sets). The numbers and the per-variant
+detail are in ADR 0002 under + ST, + HL, + RM50, + RM33 and + HH.
+
+| Gate | Rule | Ref on 80 stocks, P/L from the three starts | Six-stock sum, Ref |
+|---|---|---|---|
+| None | – | +€11,899 / +€11,402 / +€2,221 | +€163 |
+| + ST | R1 only when the structure trend is up | +€9,564 / +€9,579 / +€2,259 | +€655 |
+| + HL | R1 only when the last swing low is a higher low | +€7,829 / +€7,922 / +€1,699 | +€863 |
+| + RM50 | R1 only when the last swing low plus the instrument's median rise still reaches the R1 target | +€10,845 / +€10,762 / +€1,990 | +€315 |
+| + RM33 | Same with the 33rd percentile | +€10,721 / +€10,556 / +€1,840 | +€291 |
+| + HH | Every rung only while the last swing high is a higher high | +€10,289 / +€9,592 / +€1,741 | −€942 |
+
+- No gate beats no gate on the portfolio from either early start. The six-stock sums improve only
+  because the entry gates keep Nike's later ladders out.
+- The structure at the entry bar does not sort the ladders. Of the 615 ungated ladders from
+  2023-12-01, those opened on a lower low closed as often as those opened on a higher low (88%) and
+  earned €21.7 per ladder against €17.8.
+- The five ladders left furthest from their TP were all opened with the trend up on a higher low.
+- The room test applies to a quarter of the entries. Most ladders open in a fall, after a swing high
+  and before the next low is confirmed, where there is no low to measure from.
+- "Last high is an HH" is true on most bars, as the uptrend count above shows, so + HH hardly gates
+  R1. On the deeper rungs it delays the buy until after a bounce, like the rung gates of ADR 0002.
+
 ## Decision
 
 Pending. What is settled so far:
+
+- Do not use the swing structure as an R1 gate or a rung gate. It lowers the number of ladders and
+  the profit together and leaves the stuck ladders in.
 
 - Keep `pivotBars` at 3. It is the setting the port was verified at against the source indicator, it
   needs three bars of retreat before a swing counts, and it calls fewer uptrends (53 against 89). At 2
@@ -127,8 +156,8 @@ Pending. What is settled so far:
 
 ## Open points
 
-- None of this is a tested rule. The next step would be a ladder run with the TP or the rung distance
-  taken from an instrument's own percentiles, against the fixed percentages of ADR 0001 and 0002.
+- The percentiles are untested as a TP or rung distance. The next step would be a ladder run with
+  either taken from an instrument's own percentiles, against the fixed percentages of ADR 0001 and 0002.
 - Single-instrument samples are small (3 to 8 swings per group on `S0LR.DE`). A percentile from so few
   swings is one or two moves.
 - A rise is measured after the fact, wick to wick. A ladder buys after the low and sells before the
