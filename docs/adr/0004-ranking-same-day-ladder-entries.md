@@ -146,6 +146,27 @@ instruments).
   the ladders help there.
 - AMD carries most of the return; two instruments over two years is a narrow sample.
 
+## UiPath
+
+`9UV.F`, confirmed on live.deutsche-boerse.com as an ordinary share (`9UV`). The Xetra listing has only 25
+bars on Yahoo, so the Frankfurt listing is used (1,435 bars since 2021-04); it is thinner and the backtest
+does not model its spreads. €40k, `8/13/21%` rungs, from 2024-12-06 and 2025-12-06, one run each (a single
+instrument has no funding order).
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD | Closed (2y / 1y) |
+|---|---|---|---|---|---|---|---|
+| Flat 21/21/21 | 24.6% | €9,853 | 11.2% | 7.0% | €2,790 | 11.2% | 4 / 1 |
+| Flat 13/13/13 | 13.2% | €5,271 | 11.2% | 3.7% | €1,469 | 11.2% | 6 / 1 |
+| TP 21/13/8 | 11.2% | €4,497 | 11.2% | 2.4% | €951 | 11.2% | 4 / 1 |
+| Decision, TP 8/5/3 | 8.4% | €3,373 | 11.2% | 2.4% | €951 | 11.2% | 8 / 1 |
+| R1 hold (funded) | −1.9% | −€762 | 5.5% | −3.0% | −€1,206 | 3.9% | 0 / 0 |
+
+- Flat 21/21/21 leads in both windows; the Decision is last of the four ladder variants over two years.
+- The R1 hold is negative in both windows, so the ladders add profit here.
+- Every ladder variant ends with one open ladder at about −€750 to −€860 unrealized.
+- Every variant closes one ladder in the last year, so the last-year differences are one exit price; over two
+  years there are 4 to 8 closed ladders.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
