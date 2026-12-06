@@ -20,39 +20,38 @@ Preferred strategy for when reinvestment ships, chosen after the comparisons bel
 
 | Rung | Size (% of basis) | Trigger | Net TP |
 |---|---|---|---|
-| R1 | 4% | score ≥ 2, bought at the close | 5% |
-| R2 | 6.5% | −23.6% | 3% |
-| R3 | 10.5% | −38.2% | 2% |
+| R1 | 8% | score ≥ 2, bought at the close | 8% |
+| R2 | 13% | −23.6% | 5% |
+| R3 | 21% | −38.2% | 3% |
 
-- Open ladders: at most 20. When more signals than free slots arrive on one day, which ones are funded is
-  not settled. The tests picked at random.
+- Open ladders: no limit. On the watchlist a cap of 20 is close to neutral (25.4% against 25.1%), so it is
+  not needed to ship this. If one is added later, which same-day signals get free slots is not settled,
+  and the tests picked at random.
 - Exit: a resting sell limit at the formula TP, with the 1%-per-30-days escalation. There is no
   indicator-based exit.
-- Universe: the watchlist.
+- Universe: the watchlist. On the full catalog use `8/12/18/27%`.
 
-It was chosen for lower risk and faster turnover, not the highest return. On the watchlist over three
-years:
+It was chosen for return. On the watchlist over three years, against the lower-risk alternative of half
+rungs at 5/3/2 with a cap of 20:
 
 | Strategy | Yearly return (median) | Last year | Worst DD | Median hold | Stuck ladders per run |
 |---|---|---|---|---|---|
+| 8/13/21%, 8/5/3, no limit | 28.7% | 24.2% | 16.6% | 74 days | 2.4 |
 | Half rungs, 5/3/2, max 20 | 25.1% (p10–p90 22.9–27.3) | 26.1% | 20.2% | 35 days | 1.3 |
-| 8/13/21%, 8/5/3, no limit (previous) | 28.7% | 24.2% | 16.6% | 74 days | 2.4 |
 
-The previous strategy earns about 3.6 points a year more over three years. It also has a lower worst
-drawdown: 16.6% against 20.2%. Half rungs at 5/3/2 with the cap hold half as long. They leave fewer ladders stuck below −30%, and they win 48 of 50 last-year runs against the
-previous strategy. A single stuck instrument costs half as much of the account: CBUK.DE lost €345
-against €690.
+`8/13/21%` earns about 3.6 points a year more over three years and has the lower worst drawdown, 16.6%
+against 20.2%. On single instruments from 2025-01 it also earned more on both S0LR.DE and 1YD.DE, at about
+twice the capital deployed and twice the drawdown (see "Single instruments" below).
 
-The cap keeps the number of positions manageable. On the watchlist it is close to neutral against no
-limit: 25.1% against 25.4%, winning 93 of 200 seeds. Its effect depends on the universe. On the full
-catalog it costs about 3 points a year, and half 8/5/3 at max 20 does better there. On 10 or fewer
-instruments the cap never binds.
+The cost is time and tail loss. It holds more than twice as long, leaves more ladders stuck below −30%,
+and loses to the half-rung strategy in 48 of 50 last-year runs. A single stuck instrument costs twice as
+much of the account: CBUK.DE lost €690 against €345. Half rungs at 5/3/2 stay the choice for someone who
+wants lower risk and faster turnover over return.
 
-It is also the simplest rule set to run and fully automatable. Every order is a price-level order
-placed in advance: the R1 buy at the signal close, the R2/R3 buy limits, and the TP sell limit. Nothing
-needs to be watched on the charts. Dynamic exits such as the ATR trail and `tp-candle` beat plain TP in
-several tests. But they need a decision at each daily close, and their edge comes mostly from holding
-past TP rather than from the indicator.
+Every order is a price-level order placed in advance: the R1 buy at the signal close, the R2/R3 buy
+limits, and the TP sell limit. Nothing needs to be watched on the charts. Dynamic exits such as the ATR
+trail and `tp-candle` beat plain TP in several tests. But they need a decision at each daily close, and
+their edge comes mostly from holding past TP rather than from the indicator.
 
 ## Findings
 
@@ -1679,14 +1678,44 @@ Returns in percent per year, stuck per run.
   −23.6/−38.2/−45, net TP 5/3/2/2 with R4 fixed, max 40 open and a 15% reserve. It trades about 4 points a
   year on the watchlist for no losing last year on the blue chips.
 
+### Single instruments: S0LR.DE and 1YD.DE
+
+Question: on one name at a time, does 8/13/21% beat the half-rung strategy? Each run is one
+instrument alone with €10k, from 2025-01-02 to 2026-12-03, max 20 open (never binding with one name),
+score ≥ 2 entry at the close, plain TP exit. Half rungs are `pct:4/6.5/10.5@5/3/2`, the other
+`pct:8/13/21@8/5/3`. Net is end equity minus capital, so it counts the open ladder at the last close.
+
+| Instrument | Strategy | Realized | Open unrealized | Net | Return | Max DD | Max deployed | R1/R2/R3 |
+|---|---|---|---|---|---|---|---|---|
+| S0LR.DE | 4/6.5/10.5%, TP 5/3/2 | €203 | −€90 | €112 | 1.1% | 4.2% | 20.3% | 9/0/0 |
+| S0LR.DE | 8/13/21%, TP 8/5/3 | €491 | −€185 | €306 | 3.1% | 8.4% | 41.0% | 5/1/0 |
+| 1YD.DE | 4/6.5/10.5%, TP 5/3/2 | €316 | −€3 | €313 | 3.1% | 4.1% | 20.1% | 8/1/1 |
+| 1YD.DE | 8/13/21%, TP 8/5/3 | €716 | −€6 | €709 | 7.1% | 8.1% | 40.6% | 6/1/1 |
+
+- **8/13/21% earns more on both names**: 2.0 and 4.0 points over the window, and 2.7 and 2.3 times the
+  net profit. This matches the watchlist result in the Decision, where it leads by about 3.6 points a year.
+- **The extra return is more capital at risk, not a better signal.** It deploys about twice as much
+  (41% against 20%) and its worst drawdown is about twice as deep (8.4 and 8.1% against 4.2 and 4.1%).
+  Return per point of peak deployment is 0.05 against 0.08 on S0LR.DE and 0.15 against 0.17 on 1YD.DE, so
+  most of the gap is size.
+- **Both enter on the same signals.** Entries are MACD-trough or OB-touch plus a distance point, and
+  MACD led on S0LR.DE (8 of 10 preferred entries). The higher TP only makes ladders last longer, so
+  8/13/21% sees fewer signals: 6 closed ladders against 9 on S0LR.DE.
+- **The half-rung strategy's edge is the stuck ladder, and it did not show here.** S0LR.DE's open ladder
+  is down €90 at half size and €185 at full size. Half rungs halve the loss, but with one name there is
+  no shared-cash effect and no slot cap, so the cases the Decision relies on are not exercised.
+- Two single-name runs on 23 months do not overturn the Decision. They agree with the watchlist and
+  large-cap results that 8/13/21% returns more and costs more drawdown, so half rungs remain a
+  choice of lower risk over return.
+
 ## Consequences
 
-- If reinvestment ships: use the realized-profit basis above, `4/6.5/10.5%` (net TP 5/3/2) capped at 20
-  open ladders for a narrow watchlist and `8/12/18/27%` for the full universe, with sizes frozen at ladder
-  open.
-- The open-ladder cap and a rule for which same-day signals get the free slots now exist in
-  `tools/ladder_portfolio_backtest.mjs` (`--max-open`, `--seed`) but not in the app. Both are needed there
-  before the cap can ship.
+- If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
+  watchlist and `8/12/18/27%` for the full universe, with sizes frozen at ladder open. Half rungs
+  `4/6.5/10.5%` (net TP 5/3/2, max 20 open) are the lower-risk alternative.
+- The open-ladder cap and a rule for which same-day signals get the free slots exist in
+  `tools/ladder_portfolio_backtest.mjs` (`--max-open`, `--seed`) but not in the app. They are needed only
+  if the half-rung alternative ships.
 - Decide and enforce a cap on the sum of rung percentages before shipping.
 - `web/reports/ladder.js` derives all bounds from `settings.rungAmountsEur.length`, so N rungs need only
   matching `rungTriggersPct`/`rungNetTpPct` slices; the engine change is computing `rungAmountsEur`
