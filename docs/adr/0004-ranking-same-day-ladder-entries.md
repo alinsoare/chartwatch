@@ -167,6 +167,41 @@ instrument has no funding order).
 - Every variant closes one ladder in the last year, so the last-year differences are one exit price; over two
   years there are 4 to 8 closed ladders.
 
+## Two single ETFs
+
+Both on live.deutsche-boerse.com and run alone on €40k with `8/13/21%` rungs from 2024-12-06 and 2025-12-06.
+R1 is 8% of the account, so a slow single fund shows as a small portfolio return. Fund sizes were not checked.
+
+**VanEck Gold Miners UCITS ETF** (`G2X.DE`, site symbol `G2X`; 2,930 bars since 2015-05). The Junior Gold
+Miners fund is a separate listing (`G2XJ`).
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD | Closed (2y / 1y) |
+|---|---|---|---|---|---|---|---|
+| Flat 21/21/21 | 15.9% | €6,369 | 6.6% | 10.0% | €3,998 | 6.6% | 6 / 3 |
+| Flat 13/13/13 | 13.6% | €5,458 | 2.2% | 7.9% | €3,166 | 2.2% | 9 / 4 |
+| TP 21/13/8 | 12.2% | €4,883 | 2.8% | 6.5% | €2,588 | 2.8% | 6 / 3 |
+| Decision, TP 8/5/3 | 11.2% | €4,474 | 2.1% | 6.2% | €2,498 | 2.1% | 15 / 8 |
+| R1 hold (funded) | 10.8% | €4,301 | 7.4% | 0.9% | €363 | 3.9% | 0 / 0 |
+
+- Wider TPs lead; the Decision has the lowest drawdown and ends with no open ladder.
+- Over two years the hold is close to the Decision (10.8% against 11.2%) at a much higher drawdown (7.4%
+  against 2.1%); over the last year it returns 0.9%.
+
+**State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF (Acc)** (`ZPDH.DE`, site symbol `ZPDH`;
+2,902 bars since 2015-07). This is the Xetra UCITS fund, not the US-listed XLV.
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD | Closed (2y / 1y) |
+|---|---|---|---|---|---|---|---|
+| Decision, TP 8/5/3 | 2.2% | €874 | 1.9% | 1.5% | €589 | 0.9% | 1 / 2 |
+| TP 21/13/8 | 2.2% | €874 | 1.9% | 1.9% | €743 | 0.9% | 1 / 1 |
+| Flat 13/13/13 | 2.2% | €874 | 1.9% | 2.3% | €908 | 0.9% | 1 / 2 |
+| Flat 21/21/21 | 2.2% | €874 | 1.9% | 1.9% | €743 | 0.9% | 1 / 1 |
+| R1 hold (funded) | 2.3% | €922 | 1.9% | 2.6% | €1,044 | 0.9% | 0 / 0 |
+
+- The fund moved little: every variant closes one ladder over two years and ends with one open ladder worth
+  about €72, so the TP choice does not matter here.
+- The R1 hold matches or slightly beats every ladder, because there was nothing to average down on.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
