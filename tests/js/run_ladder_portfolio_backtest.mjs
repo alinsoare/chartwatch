@@ -277,6 +277,38 @@ const run = (series, sizing, capital, exitMode, entryMode = "score") =>
 }
 
 {
+  // pct:50/50@8/5 from 1000: R1 = 500 at 100, net TP 8% → 108.89, midpoint 104.44; boosted net TP 13% → 114.44.
+  const ohlc = (rows) => ({
+    A: { bars: rows.map(([o, h, l, c], i) => ({ time: T0 + i * DAY, open: o, high: h, low: l, close: c })), entry: rows.map((_, i) => i === 0) },
+  });
+  const be = (rows) => run(ohlc(rows), "pct:50/50@8/5", 1000, "tp-be");
+  const flat = [100, 100, 100, 100];
+  const mid = [102, 105, 101, 105];
+  const tpBoost = 100 * (1 + 0.13 / 0.9);
+
+  const boosted = be([flat, mid, [105, 115, 104, 110]]);
+  check("tp-be: past the midpoint the TP moves to the next Fibonacci net", boosted.closed[0]?.reason === "tp" && close(boosted.closed[0].price, tpBoost) && close(boosted.realizedNet, 65), JSON.stringify(boosted.closed));
+
+  const underMid = be([flat, [102, 104.4, 101, 104], [104, 109, 103, 108]]);
+  check("tp-be: a close under the midpoint keeps the decision TP", close(underMid.closed[0]?.price, 100 * (1 + 0.08 / 0.9)), JSON.stringify(underMid.closed));
+
+  const stopped = be([flat, mid, [104, 106, 99, 100]]);
+  check("tp-be: the stop sells at breakeven when the low reaches it", stopped.closed[0]?.reason === "sl-be" && close(stopped.closed[0].price, 100) && close(stopped.realizedNet, 0), JSON.stringify(stopped.closed));
+
+  const gapped = be([flat, mid, [98, 99, 97, 98]]);
+  check("tp-be: a gap under the stop fills at the open", close(gapped.closed[0]?.price, 98) && close(gapped.realizedNet, -10), JSON.stringify(gapped.closed));
+
+  const sameBar = be([flat, mid, [105, 120, 99, 110]]);
+  check("tp-be: the stop is checked before the TP on the same bar", sameBar.closed[0]?.reason === "sl-be", JSON.stringify(sameBar.closed));
+
+  const dipped = be([flat, [100, 101, 98, 99], [99, 106, 99, 105], [105, 109, 104, 108]]);
+  check("tp-be: a close under the rung entry switches the boost off for the ladder", dipped.closed[0]?.reason === "tp" && close(dipped.closed[0].price, 100 * (1 + 0.08 / 0.9)), JSON.stringify(dipped.closed));
+
+  const once = be([flat, mid, [105, 106, 104, 106], [106, 107, 105, 107], [107, 113, 106, 112]]);
+  check("tp-be: the stop and the raised TP are set once", once.closedCount === 0 && once.openAtEndCount === 1, JSON.stringify(once.closed));
+}
+
+{
   const bar = (i, c, o = c) => ({ time: T0 + i * DAY, open: o, high: Math.max(o, c), low: Math.min(o, c), close: c });
   const split = [bar(0, 300), bar(1, 306), bar(2, 5.2, 5.1), bar(3, 5.3)];
   const cs = cleanBars(split);

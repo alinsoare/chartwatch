@@ -46,6 +46,13 @@
  *   histogram-peak-bar high since the last rung buy), live from the next bar
  *   so the MACD bar has settled; a bar with an exit event never sells, the
  *   target only ratchets up, and a rung buy resets it.
+ * - Exit "tp-be": TP as "tp", plus two rules read at each close, per ladder. Rule 2: a close under
+ *   the active rung's entry price switches rule 1 off for the ladder (the TP is already the decision
+ *   level). Rule 1, once per ladder and only while rule 2 has not fired: a close above the midpoint
+ *   between the held average and the TP sets a stop at the held average (breakeven) and raises the
+ *   active rung's configured net TP to the next Fibonacci level (8->13, 5->8, 3->5). From the next bar
+ *   the stop sells at min(open, stop) when the low reaches it; with daily bars a stop is checked
+ *   before the TP on the same bar, the pessimistic order.
  * - Signal exits act at the close of the signal bar: "tp-macd" (close >= TP
  *   with a MACD exit event), "atr:k" (armed once a close reaches TP, sells on a
  *   close under max(formula TP, highest close since - k * ATR(14))), "psar"
@@ -170,7 +177,8 @@ export function dayKey(time) {
 
 const LIMIT_LIFE_BARS = 2;
 
-export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "psar", "resistance", "tp-candle"];
+export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "psar", "resistance", "tp-candle", "tp-be"];
+const FIB_NET_TPS = [2, 3, 5, 8, 13, 21, 34];
 const BULLISH_PATTERNS = ["star", "engulfing", "hammer"];
 const CONFIRM_BARS = 3;
 
@@ -368,7 +376,7 @@ function entryRule(entry, swingSignals) {
 }
 
 export function parseExit(spec) {
-  if (["tp", "tp-macd", "tp-peak", "psar", "resistance", "tp-candle"].includes(spec)) return { label: spec, kind: spec };
+  if (["tp", "tp-macd", "tp-peak", "psar", "resistance", "tp-candle", "tp-be"].includes(spec)) return { label: spec, kind: spec };
   const m = /^atr:(\d+(?:\.\d+)?)$/.exec(spec ?? "");
   if (m && Number(m[1]) > 0) return { label: spec, kind: "atr", k: Number(m[1]) };
   throw new Error(`Unknown exit mode "${spec}" (use ${EXIT_MODES.join(", ")})`);
@@ -535,7 +543,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       lad.indexToday = i;
       const state = evaluate(lad, asOf);
       const active = state.levels[state.activeRung - 1];
-      const sale = lad.lowerLowPending ? { reason: "lower-low", price: bar.open } : exitFill(exit, lad, s, i, bar, active);
+      const stopSale = lad.stopPx != null && bar.low <= lad.stopPx ? { reason: "sl-be", price: Math.min(bar.open, lad.stopPx) } : null;
+      const sale = stopSale ?? (lad.lowerLowPending ? { reason: "lower-low", price: bar.open } : exitFill(exit, lad, s, i, bar, active));
       if (active.reached && !sale) heldPastTp += 1;
       if (sale) {
         exitReasons[sale.reason] = (exitReasons[sale.reason] ?? 0) + 1;
@@ -558,6 +567,18 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         closedToday.add(symbol);
       } else {
         if (swingExit !== null && newerLowerLow(lad, s, i)) lad.lowerLowPending = true;
+        if (exit.kind === "tp-be" && !lad.beDone && !lad.beOff) {
+          const avg = active.blendedAverage;
+          if (price < lad.legs[lad.legs.length - 1].openPrice) lad.beOff = true;
+          else if (price > avg + (active.exitPrice - avg) / 2) {
+            const k = state.activeRung - 1;
+            const nets = lad.settings.rungNetTpPct.slice();
+            nets[k] = FIB_NET_TPS.find((f) => f > nets[k]) ?? nets[k];
+            lad.settings.rungNetTpPct = nets;
+            lad.stopPx = avg;
+            lad.beDone = true;
+          }
+        }
         states.push({ symbol, lad, state, bar, day });
       }
     }
@@ -775,7 +796,7 @@ function exitFill(exit, lad, s, i, bar, active) {
   const limit = (target, reason) => (bar.high >= target ? { reason, price: Math.max(bar.open, target) } : null);
   const atClose = (reason) => ({ reason, price: close });
 
-  if (exit.kind === "tp") return limit(formulaTp, "tp");
+  if (exit.kind === "tp" || exit.kind === "tp-be") return limit(formulaTp, "tp");
   if (exit.kind === "resistance") return limit(Math.max(formulaTp, lad.resistance ?? -Infinity), "resistance");
   if (exit.kind === "atr") {
     if (lad.trailHigh == null && !active.reached) return null;
