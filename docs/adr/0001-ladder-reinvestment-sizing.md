@@ -1919,6 +1919,8 @@ the backtest does not model their spreads.
 | 1 year | TP 21/13/8 | 12.6% (7.2–19.3) | €5,021 | 8.3% | 11 |
 | 1 year | TP 21/8/3 | 14.4% (7.2–21.2) | €5,759 | 8.1% | 11 |
 | 1 year | Flat 13/13/13 | 15.6% (7.0–22.4) | €6,243 | 9.0% | 20 |
+| 2 years | Flat 21/21/21 | 15.4% (2.3–23.6) | €6,152 | 15.2% | 13 |
+| 1 year | Flat 21/21/21 | 11.2% (7.2–16.9) | €4,496 | 8.8% | 11 |
 
 - **The ladder beats a funded hold here**, by 21 points over two years and 9.5 in the last year. On the
   earlier watchlist the hold won. The hold ends with 12 positions open and a 17.9% two-year drawdown.
@@ -1926,6 +1928,8 @@ the backtest does not model their spreads.
   with a lower drawdown, but the p10–p90 ranges overlap heavily.
 - **21/13/8 and 21/8/3 are identical over two years**: the deep rungs rarely fill at this size. This was not
   checked against the trade logs.
+- **Flat 21/21/21 is below both** the Decision and flat 13 in each window. Its two-year net equals 21/13/8
+  and 21/8/3, so the 21% R1 target alone decides those runs; the only gain over them is a wider p90.
 - The Decision keeps 8/5/3; the gaps to flat 13 are within noise at this sample.
 
 ## Consequences
