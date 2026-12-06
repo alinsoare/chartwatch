@@ -202,6 +202,39 @@ Miners fund is a separate listing (`G2XJ`).
   about €72, so the TP choice does not matter here.
 - The R1 hold matches or slightly beats every ladder, because there was nothing to average down on.
 
+## Top 25 European ETFs by turnover
+
+`tools/universes/eu-etf-25.csv`: the first 25 rows of live.deutsche-boerse.com's ETF search with EUR funds,
+long only, EUR trading currency, listed by the end of 2016, product fee up to 1.06% and accumulating,
+sorted by turnover in euro. Symbols are the Xetra symbols on each fund's page, run as `<symbol>.DE`. All 25
+have at least three years of EUR history with no gaps; the shortest is `ENOA.DE`, with 2,597 bars since
+2016-09. The page shows one day's turnover (2026-12-04), so the ranking changes from day to day. The list
+holds near-duplicates, kept because the request was the top 25 by turnover: four DAX funds (`EXS1`, `DBXD`,
+`EL4A`, `CG1G`), three Euro Stoxx 50 funds (`XESC`, `SXRT`, `LYSX`) and several MSCI Europe and USA funds.
+The MicroSectors Solactive FANG ETN was dropped because it is not on the site.
+
+€40k, `8/13/21%` rungs, from 2024-12-06 and 2025-12-06, median of 30 seeds with p10–p90 for return.
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD | Closed (2y / 1y) |
+|---|---|---|---|---|---|---|---|
+| R1 hold (funded) | 34.7% (34.7–34.7) | €13,864 | 15.6% | 12.0% (12.0–12.7) | €4,798 | 6.4% | 0 / 0 |
+| TP 21/13/8 | 27.4% (27.3–28.4) | €10,960 | 15.7% | 9.8% (9.8–10.6) | €3,938 | 8.5% | 12 / 1 |
+| TP 21/8/3 | 27.4% (27.3–28.4) | €10,960 | 15.7% | 9.8% (9.8–10.6) | €3,938 | 8.5% | 12 / 1 |
+| Flat 21/21/21 | 27.4% (27.3–28.4) | €10,960 | 15.7% | 9.8% (9.8–10.6) | €3,938 | 8.5% | 12 / 1 |
+| Flat 13/13/13 | 25.2% (24.8–26.0) | €10,078 | 13.0% | 9.7% (9.0–10.2) | €3,878 | 9.3% | 17 / 6 |
+| Breakeven stop, next-Fibonacci TP | 23.7% (22.7–26.0) | €9,500 | 13.2% | 8.9% (8.3–10.1) | €3,566 | 9.5% | 26.5 / 13.5 |
+| Decision, TP 8/5/3 | 22.1% (21.1–23.3) | €8,842 | 13.0% | 8.5% (7.7–9.8) | €3,382 | 9.3% | 25.5 / 12 |
+| Half rungs 4/6.5/10.5, TP 5/3/2, max 20 | 21.0% (20.7–21.2) | €8,388 | 11.0% | 7.8% (7.6–8.0) | €3,117 | 6.5% | 77 / 40 |
+
+- The funded R1 hold beats every ladder: 12.6 points over the Decision over two years and 3.5 over the last
+  year. The Decision's two-year drawdown is lower (13.0% against 15.6%).
+- The spread across seeds is 1 to 2 points for every variant, so funding order matters little on a list this
+  correlated.
+- The three 21% variants are identical: R2 and R3 almost never fill when the funds move together. They close
+  one ladder over the last year and 12 of the 25 are open at the end, so most of the account is held, not
+  traded.
+- The list behaves like fewer than 25 independent bets because of the duplicates above.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
