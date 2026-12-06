@@ -26,6 +26,27 @@ The seeded median is itself a sample. Three different sets of 30 seeds, median r
 - A single order is very noisy: within one set, runs span −8.9% to 8.3% on the design window and −3.0% to 34.3% on the holdout. The same strategy unseeded, in file order, returned 0.8% over two years against a 20.8% median.
 - Any comparison with a deterministic rank is therefore made against the seeded median, with that spread in mind, and against a deterministic control.
 
+## Stocks against ETFs
+
+The Decision run on each half of the universe on its own €40k, median of 30 seeds (1–30), with p10–p90 for
+return. Each half has fewer instruments than the full list, so the numbers are not the same account as the
+mixed run.
+
+| Window | Universe | Return | Net | Max DD | Closed | Open at end |
+|---|---|---|---|---|---|---|
+| 2 years | Stocks (50) | 14.5% (2.2–34.3) | €5,790 | 14.6% | 23.5 | 10 |
+| 2 years | ETFs (41) | 41.0% (31.2–45.5) | €16,417 | 20.7% | 54 | 12 |
+| 2 years | All 91 | 20.8% | €8,323 | 16.4% | 29 | 9.5 |
+| 1 year | Stocks (50) | 10.7% (2.2–18.2) | €4,297 | 10.4% | 34.5 | 10 |
+| 1 year | ETFs (41) | 15.5% (11.3–20.8) | €6,185 | 9.9% | 33 | 12 |
+| 1 year | All 91 | 12.9% | €5,140 | 9.4% | 30.5 | 12 |
+
+- The ETFs return 41.0% against 14.5% over two years and 15.5% against 10.7% over the last year. Over two
+  years they close more than twice as many ladders (54 against 23.5) with a much tighter spread across seeds,
+  and carry a higher drawdown (20.7% against 14.6%); in the last year the drawdowns are level.
+- The mixed list sits between the two over two years and below both over the last year.
+- Not checked: which ETFs carry the result, or whether it holds outside these two years, which favoured ETFs.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
