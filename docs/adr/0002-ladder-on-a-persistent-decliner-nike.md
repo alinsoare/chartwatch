@@ -109,7 +109,10 @@ sizing applies to every buy, R1 included.
 5. **Where the portfolio's money goes.** Every variant under every score rule (none, + SG, + SG6,
    + SG3, + SG2, + SG1), 80 stocks, three starts. At the end of each run: open ladders, money in, loss at
    market, bounce needed to the TP, ladders more than 50% from their TP, average cash tied up.
-6. **Per ladder, record:** fill dates and prices for each rung, blended average, TP price and the bounce
+6. **Half-size deep rungs with the other changes.** + DH30 added to every other change (score rules
+   left out), for all six rule sets: the six instruments alone, the 80-stock and the top-50 portfolio,
+   three starts each.
+7. **Per ladder, record:** fill dates and prices for each rung, blended average, TP price and the bounce
    needed from the last fill, cash tied up over time, days open, and P/L at the end.
 
 Commands, from the repository root:
@@ -388,6 +391,10 @@ date; they are filled in the 2025-12-03 block only.
   A +€2,673, B +€6,035, C +€471). + M100 and + NR10, which were ahead on the four bad and medium
   instruments, fall behind once the good ones are counted: A + M100 +€1,278, A + NR10 −€2,753.
 - Every MA, MACD and OB rung gate is worse than its base for Ref, A and B.
+- + DH30 added to another change, six-instrument sum without → with it: on + M100, + PL20, + PL30 and
+  + NR10 it gains for every rule set and is worse on no instrument (Ref + M100 −€308 → −€164, A + PL20
+  +€1,147 → +€1,776, B + M100 −€234 → +€1,278, C + PL30 +€559 → +€1,065). On a rung gate it loses on
+  one or two instruments for Ref, A and B, and their sum falls on six of the eight gate combinations.
 
 - Portfolio, three starts: Ref +€11,899 / +€11,402 / +€2,221 (drawdown 6.3–6.6%); A +€21,786 / +€22,369 /
   −€4,093 (12.7–15.1%); B +€23,672 / +€14,556 / +€53 (13.7–17.1%); C +€16,532 / +€16,701 / +€2,917
@@ -1228,6 +1235,36 @@ Detailed reasoning per variant, for whoever continues the tests. Shared mechanic
   2023-12-01. B +€24,717 / +€16,621 / +€53 is at or above its base from all three starts.
 - **Top 50.** Ref +€8,740 / +€8,052 / +€1,553, level with the base (+€8,675 / +€8,044 / +€1,567). Few ladders in the
   top 50 go deep enough for it to act.
+- **Combined with the other changes.** + DH30 was added to each of the 12 other changes for all six
+  rule sets (A/4 and C/4 were given every change for this). The combinations have no rows; the numbers
+  below are the six-instrument sum over three starts, without → with + DH30.
+- On the base, + M100, + PL20, + PL30 and + NR10 it is worse on none of the six instruments, for every
+  rule set. Ref: + M100 −€308 → −€164, + PL20 −€205 → −€83, + PL30 −€37 → +€70, + NR10 −€64 → −€8.
+  A: + M100 +€1,278 → +€1,575, + PL20 +€1,147 → +€1,776, + PL30 +€2,278 → +€2,696, + NR10 −€2,753 →
+  −€2,456. B: + M100 −€234 → +€1,278, + PL20 −€2,538 → −€994, + PL30 −€337 → +€783, + NR10 −€495 → +€85.
+  C: + M100 −€580 → +€177, + PL20 −€86 → +€646, + PL30 +€559 → +€1,065, + NR10 −€2,593 → −€1,834. The
+  whole gain is Nike.
+- On a rung gate (+ MA20/30/50, + MACD, + OB, + OBT, and the two MACD pairs) it is worse on one or two
+  instruments for Ref, A, B and A/4, and their sum falls on six of the eight (only + MA30 and + OB gain):
+  Ref + MACD −€308 → −€421, Ref + M100 + MACD +€304 → +€294, A + MACD −€790 → −€1,188, A + M100 + MACD
+  +€1,182 → +€721, A + PL30 + MACD +€463 → +€79, B + MA50 −€9,849 → −€11,165. Likely cause, not checked
+  per ladder: a gate delays the deep rung to a lower fill, and halving it gives up the cheapest buy.
+  For C and C/4 only + OBT falls (C + OB +€670 → +€1,254, C + MACD −€1,583 → −€1,180).
+- Best six-instrument sum per rule set with + DH30: Ref base +€307, A + PL30 +€2,696 (base +€2,673),
+  B base +€6,035, C + OB +€1,254 (base +€471), A/4 + PL30 +€672 (base +€669), C/4 + PL30 + MACD +€467
+  (base −€79).
+- 80-stock portfolio, Ref, without → with + DH30. From the two early starts it adds up to €304 to every
+  change except + OB (+€10,274 → +€10,220 from 2023-12-01), + OBT (+€8,938 → +€8,217 / +€7,656 → +€7,058)
+  and + M100 + MACD (−€66 twice). Over the last year it costs up to €343 (base −€181, + NR10 −€309, + OBT −€343) and
+  gains only on + PL20, + PL30 and + PL30 + MACD (+€78 to +€97).
+- No Ref combination with + DH30 reaches Ref + DH30 alone (+€12,162 / +€11,521 / +€2,040). The nearest
+  are + OB (+€10,220 / +€9,189 / +€1,688) and + PL20 (+€10,076 / +€9,254 / +€1,459). Ref + M100 + DH30
+  earns +€6,823 / +€6,535 / +€1,385 at a 4.1–4.8% drawdown.
+- Top 50, Ref: every combination moves by under €120, except + OB (−€258 / −€155 / 0) and + OBT (−€620 /
+  −€620 / 0).
+- A, B and C on the portfolios: no pattern. Adding + DH30 moves a result by up to about €9,100 in either
+  direction (top 50: A + OB +€20,297 → +€11,226, B + NR10 +€31,119 → +€21,972; 80 stocks: C + M100 + MACD
+  +€9,046 → +€12,486), which is the funding-order noise, not the rule.
 
 ### + NR10
 
@@ -1270,6 +1307,9 @@ Pending. Wider tests come after it is taken. What the six instruments show toget
   instrument that recovers or rises.
 - Half-size deep rungs is the only change that is never worse than its base. It acts on Nike and
   nowhere else.
+- It can be added to the MA100 entry gate, P/L-trend sizing and the no-re-entry rule without loss on
+  any of the six instruments, for every rule set. It should not be added to a rung gate: there the sum falls on six of eight gate
+  combinations for Ref, A and B.
 - The rung gates (MA, MACD, OB, OB-touch) are worse than no change for Ref, A and B. On UnitedHealth
   and Siemens a delayed or skipped R2 turned a ladder that closed within a month into one open for
   months or years. They should be dropped.
@@ -1286,7 +1326,8 @@ What the 80-stock portfolio shows:
 
 - The single-stock findings hold. With Ref, which is never short of cash, every rung gate, the entry
   gate, P/L-trend sizing and the no-re-entry rule earn less than no change from all three starts.
-  Half-size deep rungs is level with it.
+  Half-size deep rungs is level with it. Adding it to another change does not close the gap: no Ref
+  combination reaches Ref with half-size deep rungs alone.
 - Ref earns +€11,899 over three years (30%) with a 6.4% drawdown. A, B and C earn up to twice that at
   two to three times the drawdown, and A loses €4,093 over the last year, where Ref makes €2,221.
 - A, B and C keep the account full, and the order in which entries are funded moves their result by
