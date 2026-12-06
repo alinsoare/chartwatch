@@ -1894,6 +1894,40 @@ Single names from 2025-01, one run each:
   104.6% and 102.4%) but not in the last year (31.5% against 35.3% and 35.9%).
 - Differences of about 2 points are within noise at this sample. The Decision keeps 8/5/3.
 
+### Exchange-listed watchlist, two years and one year
+
+The earlier watchlist mixed Yahoo tickers for US, London, Sydney and Hong Kong shares and several non-Xetra
+ETFs. `tools/universes/diversified-91.csv` replaces it with instruments that all exist on
+live.deutsche-boerse.com, so the results are not comparable with the tables above. It has 50 ordinary shares
+(NY 16, LON 12, SYD 10, HK 12) priced in EUR on their Xetra or Frankfurt listing, and 41 ETFs. Every
+instrument has at least three years of history and no gap filter failures. The greedy selection keeps weekly
+return correlations at most 0.55 between stocks and 0.90 between ETFs. Only 42 ETFs on the site had enough
+history, so the ETF side stops at 41 rather than 50. Frankfurt listings of foreign shares can be thin;
+the backtest does not model their spreads.
+
+€40k, 30 seeds, median with p10–p90. Starts are 2024-12-06 and 2025-12-06; sizing is `8/13/21%`.
+
+| Window | Strategy | Return | Net | Max DD | Closed |
+|---|---|---|---|---|---|
+| 2 years | R1 hold (funded) | -0.1% (-1.4–3.9) | -€36 | 17.9% | 0 |
+| 2 years | Decision, TP 8/5/3 | 20.8% (10.6–37.2) | €8,323 | 16.4% | 29 |
+| 2 years | TP 21/13/8 | 15.4% (2.3–21.1) | €6,152 | 15.2% | 13 |
+| 2 years | TP 21/8/3 | 15.4% (2.3–21.1) | €6,152 | 15.2% | 13 |
+| 2 years | Flat 13/13/13 | 25.3% (12.5–35.7) | €10,126 | 14.6% | 20.5 |
+| 1 year | R1 hold (funded) | 3.4% (3.4–4.2) | €1,353 | 10.5% | 0 |
+| 1 year | Decision, TP 8/5/3 | 12.9% (5.2–22.4) | €5,140 | 9.4% | 30.5 |
+| 1 year | TP 21/13/8 | 12.6% (7.2–19.3) | €5,021 | 8.3% | 11 |
+| 1 year | TP 21/8/3 | 14.4% (7.2–21.2) | €5,759 | 8.1% | 11 |
+| 1 year | Flat 13/13/13 | 15.6% (7.0–22.4) | €6,243 | 9.0% | 20 |
+
+- **The ladder beats a funded hold here**, by 21 points over two years and 9.5 in the last year. On the
+  earlier watchlist the hold won. The hold ends with 12 positions open and a 17.9% two-year drawdown.
+- **Flat 13/13/13 is ahead of the Decision** by about 4.5 points over two years and 2.7 in the last year,
+  with a lower drawdown, but the p10–p90 ranges overlap heavily.
+- **21/13/8 and 21/8/3 are identical over two years**: the deep rungs rarely fill at this size. This was not
+  checked against the trade logs.
+- The Decision keeps 8/5/3; the gaps to flat 13 are within noise at this sample.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
