@@ -47,6 +47,46 @@ mixed run.
 - The mixed list sits between the two over two years and below both over the last year.
 - Not checked: which ETFs carry the result, or whether it holds outside these two years, which favoured ETFs.
 
+## Ten large instruments, every variant
+
+Five domains, one stock and one ETF each, all from the 91-instrument list: Technology (`MSF.DE`, `XUTC.DE`),
+Healthcare (`UNH.DE`, `ESIH.DE`), Financials (`BRYN.DE`, `LYBK.DE`), Industrials (`CAT1.DE`, `ZPDI.DE`),
+Energy (`WOP0.F`, `XUEN.DE`). The stocks are large companies; ETF fund sizes were not checked. €40k,
+`8/13/21%` rungs, several R1s a day allowed, from 2024-12-06 and 2025-12-06. Runs with seeds are the median
+of 30; the ranked and gated runs are single deterministic runs. All 30 seeds of the Decision gave the same
+result: with 10 instruments funding order almost never matters.
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD |
+|---|---|---|---|---|---|---|
+| Flat 21/21/21 | 38.9% | €15,578 | 17.4% | 22.7% | €9,063 | 8.0% |
+| TP 21/8/3 | 35.6% | €14,255 | 17.4% | 22.2% | €8,893 | 8.0% |
+| TP 21/13/8 | 34.6% | €13,832 | 17.4% | 21.0% | €8,394 | 8.1% |
+| Breakeven stop, next-Fibonacci TP | 29.4% | €11,743 | 16.7% | 10.8% | €4,307 | 11.8% |
+| Flat 13/13/13 | 28.7% | €11,461 | 17.4% | 12.4% | €4,966 | 12.2% |
+| Decision, TP 8/5/3 | 25.6% | €10,241 | 17.2% | 8.6% | €3,451 | 11.9% |
+| No FVG trigger | 24.8% | €9,901 | 16.7% | 7.4% | €2,974 | 11.6% |
+| Swing gate p90 | 24.5% | €9,788 | 16.1% | 7.8% | €3,121 | 12.4% |
+| Flat 8/8/8 | 23.9% | €9,542 | 17.2% | 9.5% | €3,786 | 11.9% |
+| Flat 5/5/5 | 22.4% | €8,961 | 17.3% | 6.6% | €2,630 | 11.7% |
+| R1 hold (funded) | 22.0% | €8,818 | 14.8% | 16.7% | €6,700 | 7.7% |
+| Flat 3/3/3 | 20.2% | €8,078 | 16.0% | 4.3% | €1,740 | 11.4% |
+| Swing gate median | 20.1% | €8,038 | 11.0% | 6.5% | €2,588 | 9.7% |
+| Half rungs 4/6.5/10.5, TP 5/3/2, max 20 | 10.6% | €4,228 | 8.5% | 3.3% | €1,327 | 5.9% |
+| Swing gate p33 | 3.7% | €1,479 | 0.9% | 2.3% | €927 | 0.9% |
+
+- Wider TPs win here by 9 to 13 points over two years and 12 to 14 over the last year, with the same
+  drawdown over two years and a lower one over the last (8.0% against 11.9%). ADR 0001's preference for
+  8/5/3 came from the broader list and this ten-instrument sample does not overturn it.
+- The funded R1 hold beats the Decision over the last year (16.7% against 8.6%) with a lower drawdown, and
+  loses to every wider-TP ladder over two years.
+- The classifier order, the classifier with one R1 a day, and the shadow-ladder rank, with and without the
+  cap, equal the Decision within €2 over two years and €98 over the last year. With 10 instruments there is
+  almost never a funding conflict, so a ranking has nothing to decide.
+- Swing gate p33 blocks nearly every entry: 4 closed ladders and 1 open over two years.
+- Per instrument over two years, the Decision's average realized profit is largest on `CAT1.DE` (€2,894 from
+  9 closed ladders), which also ends with about €2.2k of open loss; several instruments closed one or two
+  ladders, so the per-instrument figures are thin.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
