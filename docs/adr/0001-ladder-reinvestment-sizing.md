@@ -1799,6 +1799,56 @@ Single names from 2025-01, one run each:
   on 3 of 89 signal bars and none became an entry. 1YD.DE entered on different signals and ended with
   no open ladder.
 
+### Against a funded R1 hold, and wider net TPs at €40k
+
+Question: does the ladder beat buying the same first positions and never selling? `--exit hold` with a
+one-rung sizing (`pct:8`) uses the same signals, funding order and cash pool as the ladder, buys R1 only
+and keeps every position to the end. The `R1 hold net` column in the table is a different, unfunded
+benchmark: it buys every instrument's first R1 whatever the cash, so on the watchlist it invests €46k of a
+€10k account and is not comparable. Watchlist, €40k, 30 seeds, median with p10–p90. Rung sizes are a % of
+basis, so the ladder's return equals its €10k result.
+
+| Window | Strategy | Return | Net | Max DD | Max deployed |
+|---|---|---|---|---|---|
+| 3 years | R1 hold (funded) | 180.8% (173.5–191.6) | €72,309 | 16.8% | 98.7% |
+| 3 years | Ladder `8/13/21%`, TP 8/5/3 | 115.5% (100.3–136.9) | €46,196 | 17.2% | 100% |
+| 3 years | Ladder, TP 21/13/8 | 104.6% (87.9–126.9) | €41,835 | 16.7% | 99.9% |
+| 3 years | Ladder, TP 21/8/3 | 102.4% (88.8–124.4) | €40,971 | 16.6% | 99.9% |
+| Last year | R1 hold (funded) | 39.7% (38.9–41.5) | €15,869 | 7.6% | 97.2% |
+| Last year | Ladder, TP 8/5/3 | 28.5% (25.4–36.7) | €11,380 | 6.7% | 99.9% |
+| Last year | Ladder, TP 21/13/8 | 35.3% (32.0–41.4) | €14,119 | 5.8% | 98.6% |
+| Last year | Ladder, TP 21/8/3 | 35.9% (31.8–41.4) | €14,378 | 6.2% | 98.6% |
+
+Single names from 2025-01, one run each, `8/13/21%`:
+
+| Instrument | Net TP | Realized | Net | Return | Closed |
+|---|---|---|---|---|---|
+| S0LR.DE | 8/5/3 | €491 | €306 | 3.1% | 6 |
+| S0LR.DE | 21/13/8 | €803 | €612 | 6.1% | 4 |
+| S0LR.DE | 21/8/3 | €692 | €503 | 5.0% | 4 |
+| S0LR.DE | R1 hold, unfunded | – | €95 | 1.0% | – |
+| 1YD.DE | 8/5/3 | €716 | €709 | 7.1% | 8 |
+| 1YD.DE | 21/13/8 | €729 | €868 | 8.7% | 3 |
+| 1YD.DE | 21/8/3 | €685 | €679 | 6.8% | 4 |
+| 1YD.DE | R1 hold, unfunded | – | €292 | 2.9% | – |
+
+- **On the watchlist the funded hold beats the ladder in both windows**, by about 65 points over three
+  years and 11 in the last year, with a similar drawdown (16.8% against 17.2% over three years). The ladder
+  shows no drawdown advantage in these windows.
+- **Why:** both runs use all the capital. The hold keeps 12 positions to the end, while the TP exits sell
+  winners at a small gain and recycle the cash. The windows are strongly up, the watchlist was picked with
+  hindsight, and the hold has only 12 names (narrow p10–p90), so this favours holding. No window here is a
+  sustained fall, which is where the ladder's averaging down would be expected to help.
+- **On single names the ladder beats an R1 hold**, 2–3 times over, because it recycles one position's
+  capital through repeated ladders. That comparison is unfunded and uses only one position per name.
+- **Wider net TPs trade windows.** Moving R1's TP from 8 to 21 costs 11–13 points over three years and
+  gains about 7 in the last year (ranges overlap). 21/8/3 and 21/13/8 differ by 2 points on the
+  watchlist, so the R2/R3 TPs matter little there. On the single names 21/13/8 beats 21/8/3 by €109 and
+  €189. R1's TP carries the result because most ladders close at R1.
+- The Decision stands as the choice among ladder variants. These runs do not show the ladder beating a
+  funded hold on this watchlist, so whether the ladder is worth running over holding is open until it is
+  tested on a window with a sustained fall.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
@@ -1813,7 +1863,7 @@ Single names from 2025-01, one run each:
   dynamically.
 - The original multi-run harnesses (`tools/ladder_backtest_*.mjs`) were deleted; this ADR is their only
   record. `tools/ladder_portfolio_backtest.mjs` replaces them for shared-cash comparisons
-  (`--sizing` with an optional `@` net-TP list, `--exit tp,tp-macd,tp-peak,atr:k,psar,resistance,tp-candle,tp-be`,
+  (`--sizing` with an optional `@` net-TP list, `--exit tp,tp-macd,tp-peak,atr:k,psar,resistance,tp-candle,tp-be,hold`,
   `--entry score,score:N,score+candle:N,monthly,macd,macd-limit,candle,confirm[:pattern]`,
   `--trend sma200,sma200-slope,ema50-200,mom126` with `--protect none,rank,no-rungs,gated-rungs` (`+` combines),
   `--reserve pct`, `--max-open n,none`, `--seed n`, `--esc-step pct`, `--tp-cap pts,none`,

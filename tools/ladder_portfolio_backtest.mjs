@@ -53,6 +53,9 @@
  *   active rung's configured net TP to the next Fibonacci level (8->13, 5->8, 3->5). From the next bar
  *   the stop sells at min(open, stop) when the low reaches it; with daily bars a stop is checked
  *   before the TP on the same bar, the pessimistic order.
+ * - Exit "hold": never sells. With a one-rung sizing (`pct:8`) it is the buy-and-hold benchmark for the
+ *   ladder: the same signals, funding order and cash pool, R1 only, every position kept to the end. The
+ *   "R1 hold net" column ignores the cash pool, so it overstates what a funded account could hold.
  * - Signal exits act at the close of the signal bar: "tp-macd" (close >= TP
  *   with a MACD exit event), "atr:k" (armed once a close reaches TP, sells on a
  *   close under max(formula TP, highest close since - k * ATR(14))), "psar"
@@ -108,7 +111,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeLadders } from "../web/reports/ladder.js";
-import { defaultSettings } from "../web/reports/settings.js";
+import { defaultSettings, netProfitFromGross } from "../web/reports/settings.js";
 import { macdArrays } from "../web/indicators/macd.js";
 import { scoreInstrument, SOURCE_CANDLE, SOURCE_FVG_D1, SOURCE_MACD, SOURCE_OB_D1 } from "../web/screener/score.js";
 import { computeRange } from "../web/screener/range.js";
@@ -179,7 +182,7 @@ export function dayKey(time) {
 
 const LIMIT_LIFE_BARS = 2;
 
-export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "psar", "resistance", "tp-candle", "tp-be"];
+export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "psar", "resistance", "tp-candle", "tp-be", "hold"];
 const FIB_NET_TPS = [2, 3, 5, 8, 13, 21, 34];
 const BULLISH_PATTERNS = ["star", "engulfing", "hammer"];
 const CONFIRM_BARS = 3;
@@ -378,7 +381,7 @@ function entryRule(entry, swingSignals) {
 }
 
 export function parseExit(spec) {
-  if (["tp", "tp-macd", "tp-peak", "psar", "resistance", "tp-candle", "tp-be"].includes(spec)) return { label: spec, kind: spec };
+  if (["tp", "tp-macd", "tp-peak", "psar", "resistance", "tp-candle", "tp-be", "hold"].includes(spec)) return { label: spec, kind: spec };
   const m = /^atr:(\d+(?:\.\d+)?)$/.exec(spec ?? "");
   if (m && Number(m[1]) > 0) return { label: spec, kind: "atr", k: Number(m[1]) };
   throw new Error(`Unknown exit mode "${spec}" (use ${EXIT_MODES.join(", ")})`);
@@ -482,6 +485,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   let realized = 0;
   const open = new Map();
   const lastClose = new Map();
+  const firstR1 = new Map();
   const closed = [];
   const blocked = { entries: 0, adds: 0 };
   const exitReasons = {};
@@ -633,6 +637,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         levels = [null, rise.low, rise.low - (rise.high - rise.low) / 2];
       }
       const s = series.get(symbol);
+      if (!firstR1.has(symbol)) firstR1.set(symbol, { amount, price, day });
       const lad = { symbol, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)], entryTrendOk: trendMode === null ? null : okAt(symbol, decision), rise: rise ?? null, levels };
       if (swingExit !== null) {
         lad.lowerLowAtDecision = readingsOf(s)[decision]?.lowerLowTime ?? null;
@@ -743,6 +748,15 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const invested = openAtEnd.reduce((s, l) => s + l.invested, 0);
   const endEquity = cash + invested + unrealized;
   const years = days.length > 1 ? (Date.parse(lastDay) - Date.parse(days[0])) / (365.25 * 86400000) : 0;
+  // Benchmark: each instrument's first R1 buy, never sold, valued at the last close and taxed like a sale.
+  let r1HoldNet = 0;
+  let r1HoldInvested = 0;
+  for (const [symbol, f] of firstR1) {
+    const last = lastClose.get(symbol);
+    if (last == null) continue;
+    r1HoldInvested += f.amount;
+    r1HoldNet += netProfitFromGross(f.amount * (last / f.price - 1), defaultSettings().taxRate);
+  }
   const rungAtClose = {};
   for (const c of closed) rungAtClose[`R${c.rung}`] = (rungAtClose[`R${c.rung}`] ?? 0) + 1;
 
@@ -775,6 +789,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     exitReasons,
     heldPastTpDays: heldPastTp,
     realizedNet: realized,
+    r1HoldNet,
+    r1HoldInvested,
     openAtEndCount: openAtEnd.length,
     openInvested: invested,
     openUnrealized: unrealized,
@@ -798,6 +814,7 @@ function exitFill(exit, lad, s, i, bar, active) {
   const limit = (target, reason) => (bar.high >= target ? { reason, price: Math.max(bar.open, target) } : null);
   const atClose = (reason) => ({ reason, price: close });
 
+  if (exit.kind === "hold") return null;
   if (exit.kind === "tp" || exit.kind === "tp-be") return limit(formulaTp, "tp");
   if (exit.kind === "resistance") return limit(Math.max(formulaTp, lad.resistance ?? -Infinity), "resistance");
   if (exit.kind === "atr") {
@@ -1237,7 +1254,7 @@ export function renderTable(results) {
   const tuningCell = (r) => (tuningTokens(r).length ? tuningTokens(r).join(" ") : "-");
   const showProtect = results.some((r) => r.trendMode !== null || r.protect.length > 0 || r.reservePct !== 0);
   const rows = [
-    ["Entry", "Exit", "Sizing", "Closed", "R1/R2/R3/R4", "Blocked E/A", "Realized net", "CAGR real.", "Open", "Open unreal.", "End equity", "Return", "Max DD", "Max deployed", "Max ladder", ...(showProtect ? ["Protect"] : []), ...(showTuning ? ["Tuning"] : [])],
+    ["Entry", "Exit", "Sizing", "Closed", "R1/R2/R3/R4", "Blocked E/A", "Realized net", "CAGR real.", "Open", "Open unreal.", "End equity", "R1 hold net", "Return", "Max DD", "Max deployed", "Max ladder", ...(showProtect ? ["Protect"] : []), ...(showTuning ? ["Tuning"] : [])],
     ...results.map((r) => [
       r.entryMode,
       r.exitMode,
@@ -1250,6 +1267,7 @@ export function renderTable(results) {
       fmt(r.openAtEndCount),
       fmt(r.openUnrealized),
       fmt(r.endEquity),
+      fmt(r.r1HoldNet),
       `${fmt(r.returnPct, 1)}%`,
       `${fmt(r.maxDrawdownPct, 1)}%`,
       `${fmt(r.maxDeployedPct, 1)}%`,
@@ -1259,7 +1277,7 @@ export function renderTable(results) {
     ]),
   ];
   const widths = rows[0].map((_, c) => Math.max(...rows.map((row) => row[c].length)));
-  const pad = (cell, c) => (c < 3 || c >= 15 ? cell.padEnd(widths[c]) : cell.padStart(widths[c]));
+  const pad = (cell, c) => (c < 3 || c >= 16 ? cell.padEnd(widths[c]) : cell.padStart(widths[c]));
   return rows.map((row) => row.map(pad).join("  ").trimEnd()).join("\n");
 }
 

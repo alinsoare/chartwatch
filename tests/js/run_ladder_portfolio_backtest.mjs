@@ -309,6 +309,26 @@ const run = (series, sizing, capital, exitMode, entryMode = "score") =>
 }
 
 {
+  // R1 = 500 at 100. Last close 105 (under TP 108.89): holding R1 gains 25 gross, 22.5 after tax. A loss is untaxed.
+  const rows = (closes) => ({ A: { bars: closes.map((c, i) => ({ time: T0 + i * DAY, open: c, high: c, low: c, close: c })), entry: closes.map((_, i) => i === 0) } });
+  const up = run(rows([100, 102, 105]), "pct:50/50", 1000, "tp");
+  check("r1Hold: first R1 held to the last close, taxed on a gain", close(up.r1HoldNet, 22.5) && close(up.r1HoldInvested, 500), JSON.stringify([up.r1HoldNet, up.r1HoldInvested]));
+  const down = run(rows([100, 98, 95]), "pct:50/50", 1000, "tp");
+  check("r1Hold: a loss is not taxed", close(down.r1HoldNet, -25), String(down.r1HoldNet));
+  const reentry = run({ A: { ...rows([100, 100, 100, 100, 120]).A, entry: [true, false, false, true, false], bars: [100, 100, 109, 100, 120].map((c, i) => ({ time: T0 + i * DAY, open: c, high: c, low: c, close: c })) } }, "pct:50/50", 1000, "tp");
+  check("r1Hold: only the first ladder's R1 counts", close(reentry.r1HoldInvested, 500) && close(reentry.r1HoldNet, 500 * 0.2 * 0.9), JSON.stringify([reentry.r1HoldNet, reentry.r1HoldInvested]));
+}
+
+{
+  // pct:50 is one rung: 500 at 100. A close at 150 would sell under tp; hold keeps it and values it at the last close.
+  const rows = [100, 150, 120].map((c, i) => ({ time: T0 + i * DAY, open: c, high: c, low: c, close: c }));
+  const held = run({ A: { bars: rows, entry: [true, false, false] } }, "pct:50", 1000, "hold");
+  const sold = run({ A: { bars: rows, entry: [true, false, false] } }, "pct:50", 1000, "tp");
+  check("hold: never sells", held.closedCount === 0 && held.openAtEndCount === 1 && close(held.openUnrealized, 100), JSON.stringify([held.closedCount, held.openUnrealized]));
+  check("tp: sells the same position at the TP", sold.closedCount === 1, JSON.stringify(sold.closed));
+}
+
+{
   const bar = (i, c, o = c) => ({ time: T0 + i * DAY, open: o, high: Math.max(o, c), low: Math.min(o, c), close: c });
   const split = [bar(0, 300), bar(1, 306), bar(2, 5.2, 5.1), bar(3, 5.3)];
   const cs = cleanBars(split);
