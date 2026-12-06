@@ -262,6 +262,41 @@ are almost no same-day funding conflicts.
   wider TPs lead the Decision by 2.4 points.
 - Ten or eleven of the 12 funds are open at the end, so most of the account is held, not traded.
 
+## Top 25 European dividend stocks by turnover
+
+`tools/universes/eu-stocks-25.csv`: the first 25 rows of live.deutsche-boerse.com's equities search with
+region Europe, dividend yield at least 4%, P/E at least 10, at least 50m shares, market capitalisation at
+least €1bn and the open market, sorted by turnover. Symbols are the Xetra symbols on each stock's page, run
+as `<symbol>.DE`, or `.F` where the Xetra listing was too short or thin: 15 run on Xetra and 10 on Frankfurt
+(`7MP`, `LGI`, `7PI`, `MPI0`, `NZM2`, `1T4`, `9TG`, `BAKA`, `A16` and the shortest history, M&G since
+2019-10); Frankfurt is thinner and the backtest does not model its spreads. Unipol (`UIPN`) and Partners
+Group (`P2H`) were gappy on both listings (406 and 484 bars of 763 since 2023-12) and were replaced by the
+next two by turnover, ASR Nederland (`A16.F`) and Michelin (`MCHA.DE`). Every other stock has at least three
+years of EUR history with no gaps. The page shows one day's turnover (2026-12-04). The list was not
+de-duplicated; it holds many banks and insurers that probably move together.
+
+€40k, `8/13/21%` rungs, from 2024-12-06 and 2025-12-06, median of 30 seeds with p10–p90 for return.
+
+| Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD | Closed (2y / 1y) |
+|---|---|---|---|---|---|---|---|
+| R1 hold (funded) | 36.9% (34.7–38.4) | €14,754 | 15.5% | 25.4% (25.4–25.4) | €10,169 | 6.9% | 0 / 0 |
+| Breakeven stop, next-Fibonacci TP | 32.6% (26.3–37.1) | €13,052 | 15.3% | 20.0% (17.6–22.2) | €8,006 | 7.6% | 59 / 35 |
+| Half rungs 4/6.5/10.5, TP 5/3/2, max 20 | 31.5% (31.0–31.9) | €12,598 | 8.7% | 11.2% (10.8–11.6) | €4,498 | 6.1% | 156 / 69 |
+| Decision, TP 8/5/3 | 30.4% (23.3–33.9) | €12,170 | 15.4% | 18.3% (15.6–21.0) | €7,317 | 8.9% | 51.5 / 32 |
+| TP 21/13/8 | 21.0% (17.2–27.6) | €8,413 | 16.1% | 27.1% (23.1–31.1) | €10,847 | 6.4% | 20 / 14.5 |
+| TP 21/8/3 | 21.0% (17.2–27.6) | €8,413 | 16.1% | 27.1% (23.1–31.1) | €10,847 | 6.4% | 20 / 14.5 |
+| Flat 21/21/21 | 21.0% (17.2–27.6) | €8,413 | 16.1% | 27.1% (23.1–31.1) | €10,847 | 6.4% | 20 / 14.5 |
+| Flat 13/13/13 | 14.9% (10.4–19.9) | €5,963 | 19.6% | 20.4% (17.2–23.6) | €8,156 | 9.4% | 28 / 21 |
+
+- The windows disagree: over two years the small TPs beat the wide ones (Decision 30.4% against 21.0%) and
+  over the last year the order reverses (18.3% against 27.1%). The 21% variants are identical because the
+  deep rungs rarely fill.
+- Half rungs match the Decision over two years (31.5%) with a drawdown of 8.7% against 15.4%, and fall far
+  behind over the last year (11.2%).
+- Funding order matters here: the Decision's two-year return spans 23.3% to 33.9% across seeds, wider than on
+  the ETF lists.
+- The funded R1 hold leads over two years (36.9%) and the wide TPs lead over the last year.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
