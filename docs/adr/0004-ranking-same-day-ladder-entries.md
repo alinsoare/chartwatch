@@ -297,6 +297,34 @@ de-duplicated; it holds many banks and insurers that probably move together.
   the ETF lists.
 - The funded R1 hold leads over two years (36.9%) and the wide TPs lead over the last year.
 
+## Weekly €100 buy-and-hold on the entry signal
+
+`tools/weekly_dca_backtest.mjs`. Asked because the funded R1 hold led on several lists: what if, instead of a
+ladder, €100 of new money buys one instrument a week and is never sold (about €400 a month)? Signal: the first
+day of the week with any score≥2 close entry buys one signalled instrument, picked by a seeded shuffle. Blind:
+the first trading day of the week buys a random instrument. Weeks without a signal buy nothing. Medians of 30
+seeds; value at the end is taxed like a sale, per lot. Lists: the 25 ETFs, the 25 dividend stocks and both
+together (`tools/universes/eu-mixed-50.csv`).
+
+| List | Window | Mode | Invested | Net | Return | XIRR/yr |
+|---|---|---|---|---|---|---|
+| ETFs | 2y | signal | 9,100 | 1,029 | 11.3% | 11.5% |
+| ETFs | 2y | blind | 10,500 | 1,217 | 11.6% | 11.3% |
+| ETFs | 1y | signal | 4,600 | 229 | 5.0% | 10.8% |
+| ETFs | 1y | blind | 5,200 | 210 | 4.0% | 8.2% |
+| Stocks | 2y | signal | 10,400 | 1,847 | 17.8% | 17.2% |
+| Stocks | 2y | blind | 10,500 | 2,022 | 19.3% | 18.5% |
+| Stocks | 1y | signal | 5,200 | 468 | 9.0% | 18.5% |
+| Stocks | 1y | blind | 5,200 | 331 | 6.4% | 13.0% |
+| Mixed | 2y | signal | 10,400 | 1,746 | 16.8% | 16.3% |
+| Mixed | 2y | blind | 10,500 | 1,628 | 15.5% | 15.0% |
+| Mixed | 1y | signal | 5,200 | 431 | 8.3% | 17.0% |
+| Mixed | 1y | blind | 5,200 | 271 | 5.2% | 10.6% |
+
+- The signal leads blind buying by 3-6 points of XIRR over the last year and is level or behind over two years.
+  Both gaps are inside the seed spread (3-10 points of return), so the entry signal shows no clear edge here.
+- Stocks return about 17% a year against 11% for the ETFs, the same order as in the ladder tests.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
@@ -378,3 +406,4 @@ Pending. Settled so far:
 - `--rise-gate none,p33,median,p90`: Test 1.
 - `--one-per-day none,yes`: at most one R1 a day, ranked by the gate, the shadow score or `--priority classifier`.
 - `--rank none,shadow` and `--rank-from 2015-01-01`: Test 2; `--rank-from` is where shadow history starts.
+- `tools/weekly_dca_backtest.mjs --symbols <csv> --start <date> --seeds 30`: the weekly buy-and-hold test.
