@@ -11,6 +11,7 @@ import {
   atrSeries,
   cleanBars,
   dayKey,
+  ladderEvidence,
   loadSeries,
   mulberry32,
   parseArgs,
@@ -24,7 +25,10 @@ import {
   readCatalog,
   readSymbolList,
   renderTable,
+  riseStatsSeries,
   runPortfolio,
+  shadowK,
+  shadowLadders,
   swingReadingAt,
   swingReadings,
   swingTriggers,
@@ -1973,6 +1977,38 @@ const firstConfirming = (bars) => {
     check("dropTriggers: dropping a trigger never adds an entry", dropped.entry.every((e, k) => !e || base.entry[k]));
     check("dropTriggers: dropping every trigger leaves no entry", allOff.entry.every((e) => !e));
     check("dropTriggers: the other fields are unchanged", base.exit.every((e, k) => e === dropped.exit[k]));
+    const L = { openDate: "2025-01-02", closeDate: "2025-01-12", net: 90, legs: [{ amount: 1000, volume: 10, day: "2025-01-02" }, { amount: 500, volume: 4, day: "2025-01-05" }] };
+    const evClosed = ladderEvidence(L, "2025-01-12", null, 0.1);
+    check("ladderEvidence: a ladder closing on the day counts at full weight with its euro-days", evClosed.n === 90 && evClosed.e === 1000 * 10 + 500 * 7, JSON.stringify(evClosed));
+    check("ladderEvidence: a closed ladder halves after a year", Math.abs(ladderEvidence(L, "2026-01-13", null, 0.1).n - 45) < 1e-9);
+    check("ladderEvidence: nothing before the open day or without a mark", ladderEvidence(L, "2025-01-01", 100, 0.1) === null && ladderEvidence(L, "2025-01-08", null, 0.1) === null);
+    const evOpen = ladderEvidence(L, "2025-01-08", 110, 0.1);
+    check("ladderEvidence: an open ladder is marked at the close, taxed when positive, over the legs bought so far", evOpen !== null && Math.abs(evOpen.n - (10 * 110 - 1000 + 4 * 110 - 500) * 0.9) < 1e-9 && evOpen.e === 1000 * 6 + 500 * 3, JSON.stringify(evOpen));
+    check("ladderEvidence: an open loss is not taxed", ladderEvidence(L, "2025-01-08", 90, 0.1).n === 10 * 90 - 1000 + 4 * 90 - 500);
+    check("shadowK: median euro-days of ladders closed before the cutoff", shadowK(new Map([["A", [L, { ...L, closeDate: "2025-02-01" }]]]), "2025-01-20") === 13500 && shadowK(new Map(), "2025-01-20") === 0);
+    const scaled = shadowLadders({ closed: [{ ...L }], openAtEnd: [] }, 0.5)[0];
+    check("shadowLadders: scale halves net, amounts and volumes", scaled.net === 45 && scaled.legs[0].amount === 500 && scaled.legs[1].volume === 2 && L.net === 90);
+    check("shadowLadders: closed and open-at-end shapes", shadowLadders({ closed: [L], openAtEnd: [{ openDate: "2025-03-01", legs: L.legs }] }).map((x) => x.closeDate).join() === "2025-01-12,");
+    check("parseArgs --rise-gate / --one-per-day", isDeepStrictEqual(parseArgs(["--rise-gate", "none,p33,median,p90"]).riseGate, [null, "p33", "median", "p90"]) && isDeepStrictEqual(parseArgs(["--one-per-day", "yes"]).onePerDay, ["yes"]) && isDeepStrictEqual(parseArgs([]).riseGate, [null]));
+    const rs = riseStatsSeries(bars, 0.01);
+    const rsCut = riseStatsSeries(bars.slice(0, 300), 0.01);
+    check("riseStatsSeries: a reading never uses later bars", rsCut.every((v, k) => isDeepStrictEqual(v, rs[k])));
+    const rsLast = rs.filter(Boolean).at(-1);
+    check("riseStatsSeries: percentiles are ordered and the swing count never falls", rsLast !== undefined && rsLast.p33 <= rsLast.median && rsLast.median <= rsLast.p90 && rs.filter(Boolean).every((v, k, a) => k === 0 || v.n >= a[k - 1].n));
+    for (const [label, args] of [
+      ["a static sizing", { sizing: parseSizing("static"), riseGate: "p33" }],
+      ["a bad percentile", { sizing: parseSizing("pct:8/13/21@8/5/3"), riseGate: "p50" }],
+      ["a priority", { sizing: parseSizing("pct:8/13/21@8/5/3"), riseGate: "p33", priority: "classifier" }],
+      ["one-per-day without a ranking", { sizing: parseSizing("pct:8/13/21@8/5/3"), onePerDay: "yes" }],
+    ]) {
+      let threw = false;
+      try {
+        runPortfolio({ series: new Map(), capital: 1000, start: "2024-01-01", ...args });
+      } catch {
+        threw = true;
+      }
+      check(`riseGate: rejects ${label}`, threw);
+    }
     check("parseArgs --drop-trigger", isDeepStrictEqual(parseArgs(["--drop-trigger", "fvg,ob"]).dropTriggers, ["fvg", "ob"]) && parseArgs([]).dropTriggers.length === 0);
     let badTrigger = false;
     try {

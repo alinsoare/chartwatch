@@ -1,0 +1,109 @@
+# ADR 0004: Ranking same-day ladder entries
+
+**Status:** proposed — two rankings tested (a swing-rise gate and a shadow-ladder score) and neither beats the references; no ranking adopted. Decision pending.
+
+## Context
+
+With about 100% of cash deployed, several instruments often signal an R1 on the same day and cash covers only some of them. The order in which they are funded changes the whole run, because the ladders that open first lock cash for weeks. ADR 0001 handles this by shuffling the order with a seed and reporting the median of 30 runs. That measures the strategy but cannot be traded: a live account gets one order, not a median.
+
+This ADR asks for a deterministic rank that removes the luck, and tests two candidates. All runs use the ADR 0001 Decision: `8/13/21%` rungs, net TP 8/5/3, score entry at the close, no limit on open ladders, €40k.
+
+## Universe
+
+`tools/universes/diversified-91.csv`: 50 ordinary shares (NY 16, LON 12, SYD 10, HK 12) and 41 ETFs, all found on live.deutsche-boerse.com and priced in EUR on their Xetra or Frankfurt listing. Every instrument has at least three years of history. Weekly-return correlation is at most 0.55 between stocks and 0.90 between ETFs; only 42 ETFs on the site had enough history, so the ETF side stops at 41. Frankfurt listings of foreign shares can be thin and the backtest does not model their spreads. ADR 0001 records the runs on this list over two years and one year.
+
+## How much luck is there
+
+The seeded median is itself a sample. Three different sets of 30 seeds, median return:
+
+| Window | Seeds 1–30 | Seeds 31–60 | Seeds 61–90 |
+|---|---|---|---|
+| Design, 2024-12-06 to 2025-12-03 | −1.0% | −2.7% | −0.8% |
+| Holdout, from 2025-12-06 | 12.9% | 12.4% | 13.0% |
+| Two years, from 2024-12-06 | 20.8% | 20.1% | 26.7% |
+
+- A median of 30 is stable on the short windows (spread 1.9 and 0.6 points) and less so over two years (6.6 points).
+- A single order is very noisy: within one set, runs span −8.9% to 8.3% on the design window and −3.0% to 34.3% on the holdout. The same strategy unseeded, in file order, returned 0.8% over two years against a 20.8% median.
+- Any comparison with a deterministic rank is therefore made against the seeded median, with that spread in mind, and against a deterministic control.
+
+## Test 1: swing rise as an R1 gate
+
+Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
+
+The control keeps the one-R1-a-day cap but ranks by the classifier (`tools/classifier.mjs`) with no swing gate, so the gate is measured on its own.
+
+| Window | Variant | Return | Net | Max DD | Closed |
+|---|---|---|---|---|---|
+| 2 years | Gate p33 | 8.3% | €3,308 | 16.9% | 50 |
+| 2 years | Gate median | −7.0% | −€2,784 | 20.3% | 40 |
+| 2 years | Gate p90 | −12.0% | −€4,781 | 19.0% | 26 |
+| 2 years | Control, classifier, 1/day | 12.5% | €5,013 | 22.3% | 24 |
+| 1 year | Gate p33 | 12.0% | €4,800 | 15.1% | 39 |
+| 1 year | Gate median | 6.5% | €2,589 | 16.9% | 37 |
+| 1 year | Gate p90 | 5.8% | €2,333 | 17.5% | 35 |
+| 1 year | Control, classifier, 1/day | 25.1% | €10,028 | 12.8% | 52 |
+
+- A higher percentile is worse: p33 beats the median, which beats p90, in both windows. Instruments with large swings are not better entries, and ranking by swing size hurts.
+- p33 is 4.2 points under the control over two years and 13.1 under over the last year, with a higher drawdown in the last year.
+- The swing percentile does not predict which ladder turns cash over best. This agrees with ADR 0003, where no swing-structure gate protected entries.
+
+## Test 2: shadow-ladder score
+
+### Design
+
+- **Score:** net profit per euro-day, where a ladder's euro-days are each leg's amount times the days it was held.
+- **Evidence:** per instrument, shadow ladders and the run's own ladders are pooled. A shadow ladder is the live strategy replayed alone on the instrument's own bars with unlimited cash, so every instrument has history before its first real trade. It reads only data up to the ranking day. Shadow ladders are scaled to the account's capital so they and real ladders pool at the same size.
+- **Open ladders** count, marked at the ranking day's close with profit taxed as in a sale, so a stuck ladder lowers its instrument's score while it is stuck. Closed ladders are weighted 2^(−age / 365 days) from their close, so old behaviour fades without a cliff.
+- **Thin evidence:** `(net + k·μ) / (euroDays + k)`. μ is the pooled closed-ladder rate of all instruments that day, and k is the median euro-days of shadow ladders closed more than a year before the last bar (251,248 here). A new instrument therefore starts near the middle, not at the top by luck.
+- **Order:** score descending, then more euro-days, then alphabetical, so a run never depends on file order. The rank is recomputed every trading day.
+- **Source of trades:** the rank takes a list of ladders, so the app could later feed it real broker trades; this ADR evaluates the backtest only.
+- **Pass:** return above both the seeded median and the classifier control, with max drawdown no more than 2 points worse, in the design window, on the 12-month holdout and over two years. The holdout is read after the rank is fixed. The holdout is not fresh data: the last year already appears in ADR 0001.
+
+### Result
+
+Single deterministic runs, except the seeded median of 30 (seeds 1–30). "1/day" adds the one-R1-a-day cap.
+
+| Window | Variant | Return | Net | Max DD |
+|---|---|---|---|---|
+| Design | Rank | −9.3% | −€3,710 | 18.2% |
+| Design | Rank, 1/day | −6.0% | −€2,389 | 22.5% |
+| Design | Classifier | −8.6% | −€3,441 | 19.6% |
+| Design | Classifier, 1/day | 0.4% | €177 | 22.3% |
+| Design | Seeded median | −1.0% | −€419 | 16.4% |
+| Holdout | Rank | 14.8% | €5,907 | 15.8% |
+| Holdout | Rank, 1/day | 21.1% | €8,423 | 14.8% |
+| Holdout | Classifier | 12.0% | €4,819 | 13.0% |
+| Holdout | Classifier, 1/day | 25.1% | €10,028 | 12.8% |
+| Holdout | Seeded median | 12.9% | €5,140 | 9.4% |
+| Two years | Rank | 1.8% | €734 | 18.2% |
+| Two years | Rank, 1/day | −2.8% | −€1,106 | 22.5% |
+| Two years | Classifier | 19.1% | €7,624 | 19.6% |
+| Two years | Classifier, 1/day | 12.5% | €5,013 | 22.3% |
+| Two years | Seeded median | 20.8% | €8,323 | 16.4% |
+
+- **It fails the pass test in every window.** On the design window both rank variants are below the seeded median and their matching classifier control. Over two years the rank is far below everything (1.8% against 20.8% and 19.1%).
+- **On the holdout** the uncapped rank beats the seeded median and the classifier on return (14.8% against 12.9% and 12.0%) but its drawdown is 15.8% against 9.4%, over the 2-point limit. With the cap it beats the seeded median but loses to the capped classifier (21.1% against 25.1%).
+- **The capped classifier's holdout lead is one window:** 25.1% on the holdout, 12.5% over two years, 0.4% on the design window.
+- **Reliability.** The first evaluation pooled shadow ladders at a €1e12 basis against €40k real trades, which gave real trades about 1e-8 of the weight. The fix scaled the shadow ladders to the account's capital; the numbers barely moved, but the holdout had been read before the fix, so it is not blind.
+
+## Decision
+
+Pending. Settled so far:
+
+- Do not rank by the swing rise percentile. It is worse than a classifier-ordered control in both windows.
+- Do not adopt the shadow-ladder score as designed. It beats nothing consistently, and its results across windows depend on which single funding order they happen to produce, as the seeded runs do.
+- Judge any deterministic rank against the seeded median over several seed sets, not one set, and against a rank-free deterministic control with the same cap.
+
+## Open points
+
+- A funding order matters more than any ranking tested. Neither rank explains why: the same strategy returns −9% to +34% across orders in one window. A study of what the good orders have in common (cash turnover, avoiding the four instruments that carry the stuck money) would say what a rank must capture.
+- The classifier with a one-a-day cap is the strongest deterministic setup on the holdout and weak elsewhere. One window is not evidence.
+- The shadow ladders use unlimited cash. A shadow with the same cash limit would show how much of a rank's value is funding order rather than instrument quality.
+
+## Harness
+
+`tools/ladder_portfolio_backtest.mjs`, with unit tests in `tests/js/run_ladder_portfolio_backtest.mjs`:
+
+- `--rise-gate none,p33,median,p90`: Test 1.
+- `--one-per-day none,yes`: at most one R1 a day, ranked by the gate, the shadow score or `--priority classifier`.
+- `--rank none,shadow` and `--rank-from 2015-01-01`: Test 2; `--rank-from` is where shadow history starts.

@@ -13,7 +13,8 @@
  *   [--esc-step 0,0.5,...] [--tp-cap 3,5,none] [--triggers -20/-35,...]
  *   [--rung-confirm none,score] [--fixed-tp-from none,4]
  *   [--min-history none,420] [--entry-fill none,next-open] [--priority none,classifier]
- *   [--ladder none,scaled] [--swing-exit none,lower-low]
+ *   [--ladder none,scaled] [--swing-exit none,lower-low] [--rise-gate none,p33,median,p90] [--one-per-day none,yes]
+ *   [--rank none,shadow] [--rank-from 2015-01-01]
  *   [--drop-trigger fvg,ob,macd] [--symbols list.csv] [--json]
  *
  * Rules, per instrument (one ladder at a time):
@@ -98,6 +99,17 @@
  *   --seed or --protect rank). --ladder scaled: R2 at L, R3 at L - (H - L) / 2, net TPs 50r/30r/20r with
  *   r = H / L - 1 (swing entries, pct sizing of three rungs without @, no --triggers or --rung-confirm).
  *   --swing-exit lower-low: sells a ladder at the next open after a newer confirmed lower low.
+ *   --rise-gate p33|median|p90: R1 only (rungs are not gated) when the instrument's own percentile of its HL -> HH
+ *   rises, over every swing confirmed up to the decision bar, is at least the net TP of R1; implies --one-per-day
+ *   and ranks each day's candidates by that percentile, highest first. Needs a pct sizing with @ net TPs and at
+ *   least RISE_MIN_SWINGS rises. --one-per-day yes: at most one R1 opens a day (ranked by --priority classifier
+ *   unless a gate or a rank orders them); the others are not queued, they enter on a later day only if their entry rule holds again.
+ *   --rank shadow: orders each day's R1 candidates by net profit per euro-day, highest first, ties to the instrument
+ *   with more euro-days, then alphabetical. Evidence per instrument pools (a) shadow ladders, the strategy replayed alone
+ *   on the instrument with unlimited cash and a fixed basis from --rank-from, scaled to --capital, and (b) the run's own ladders. Closed
+ *   ladders are weighted 2^(-age / 365 days) from their close; ladders open on the day are marked at its close
+ *   (profit taxed like a sale) at weight 1. The score is (net + k * mu) / (euroDays + k): mu is the pooled closed-ladder
+ *   rate of all instruments that day, k the median euro-days of shadow ladders closed more than a year before the last bar.
  *   Each comma item is one run; "none" is the off value. Swing readings are computed in loadSeries only for runs
  *   that need them. Runs that use any of these (or a swing entry) also report rungReach (ladders, and those
  *   reaching rung 2 or deeper, per asset class) and stuckAtEnd (open ladders whose exit price is more than 50%
@@ -336,6 +348,85 @@ export function splitScales(bars, adjustments) {
   });
 }
 
+const RANK_HALF_LIFE_DAYS = 365;
+const dayDiff = (a, b) => Math.max(1, (Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
+const legSpecs = (lad) => lad.legs.map((l) => ({ amount: l.volume * l.openPrice, volume: l.volume, day: l.openAt.toISOString().slice(0, 10) }));
+const euroDaysAt = (legs, day) => legs.reduce((sum, g) => sum + g.amount * dayDiff(g.day, day), 0);
+
+/** Decayed { n, e } (net, euro-days) of ladder L on `day`, or null when it is not yet open or has no mark. */
+export function ladderEvidence(L, day, close, taxRate) {
+  if (L.closeDate !== null && L.closeDate <= day) {
+    const w = 2 ** (-(dayDiff(L.closeDate, day) - 1) / RANK_HALF_LIFE_DAYS);
+    return { n: L.net * w, e: euroDaysAt(L.legs, L.closeDate) * w };
+  }
+  if (close == null || L.openDate > day) return null;
+  const legs = L.legs.filter((g) => g.day <= day);
+  if (!legs.length) return null;
+  const gross = legs.reduce((sum, g) => sum + g.volume * close - g.amount, 0);
+  return { n: gross > 0 ? netProfitFromGross(gross, taxRate) : gross, e: euroDaysAt(legs, day) };
+}
+
+/** scale maps the shadow run's basis onto the account's, so shadow and real euro-days pool at the same size. */
+export function shadowLadders(result, scale = 1) {
+  const legs = (ls) => ls.map((g) => ({ ...g, amount: g.amount * scale, volume: g.volume * scale }));
+  return [
+    ...result.closed.map((c) => ({ openDate: c.openDate, closeDate: c.closeDate, net: c.net * scale, legs: legs(c.legs) })),
+    ...result.openAtEnd.map((o) => ({ openDate: o.openDate, closeDate: null, net: 0, legs: legs(o.legs) })),
+  ];
+}
+
+/** k: median raw euro-days of the shadow ladders closed before `before`. */
+export function shadowK(shadow, before) {
+  const values = [];
+  for (const ladders of shadow.values()) for (const L of ladders) if (L.closeDate !== null && L.closeDate < before) values.push(euroDaysAt(L.legs, L.closeDate));
+  values.sort((a, b) => a - b);
+  return values.length ? values[Math.floor((values.length - 1) / 2)] : 0;
+}
+
+const RISE_MIN_SWINGS = 5;
+const RISE_STATS_CACHE = new WeakMap();
+
+function risePercentile(sorted, f) {
+  const pos = f * (sorted.length - 1);
+  const lo = Math.floor(pos);
+  return sorted[lo] + (sorted[Math.min(lo + 1, sorted.length - 1)] - sorted[lo]) * (pos - lo);
+}
+
+/**
+ * Per bar: null, or { n, p33, median, p90 } (percent) of the HL -> HH rises (high pivot wick over the preceding low
+ * pivot wick) among every pivot confirmed up to that bar. A rise is kept the first time it is seen, keyed by its two
+ * pivot times, so later repainting of the window never changes a past reading.
+ */
+export function riseStatsSeries(bars, pointSize, scales = null) {
+  const seen = new Map();
+  let sorted = [];
+  let stats = null;
+  return bars.map((_, i) => {
+    if (i + 1 < SWING_MIN_BARS) return null;
+    const ps = scales ? pointSize * scales[i] : pointSize;
+    const { pivots } = computeSwingStructure(bars.slice(Math.max(0, i - SCAN_BAR_CAP + 1), i + 1), ps, SWING_PARAMS);
+    const c = pivots.filter((p) => p.isConfirmed);
+    let grew = false;
+    for (let k = 1; k < c.length; k++) {
+      if (!c[k].isHigh || c[k - 1].isHigh) continue;
+      let pl = -1;
+      for (let m = k - 2; m >= 0; m--) if (!c[m].isHigh) { pl = m; break; }
+      let ph = -1;
+      for (let m = k - 1; m >= 0; m--) if (c[m].isHigh) { ph = m; break; }
+      if (pl < 0 || ph < 0 || !(c[k - 1].low > c[pl].low) || !(c[k].high > c[ph].high)) continue;
+      const key = `${c[k - 1].barTime}|${c[k].barTime}`;
+      if (seen.has(key)) continue;
+      seen.set(key, (c[k].high / c[k - 1].low - 1) * 100);
+      grew = true;
+    }
+    if (grew) {
+      sorted = [...seen.values()].sort((a, b) => a - b);
+      stats = { n: sorted.length, p33: risePercentile(sorted, 0.33), median: risePercentile(sorted, 0.5), p90: risePercentile(sorted, 0.9) };
+    }
+    return stats;
+  });
+}
+
 /**
  * Per bar: null, or { hTime, rise: { low, high } } when the trigger fires on that bar. Fire and cancel sets are keyed
  * by H's bar time and only grow, so a repainted pivot cannot fire twice or revive a cancelled high.
@@ -393,7 +484,7 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false }) {
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
   for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
@@ -419,6 +510,14 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   if (priority !== null && priority !== "classifier") throw new Error(`priority must be null or "classifier", got ${JSON.stringify(priority)}`);
   if (priority !== null && (protect.includes("rank") || seed !== null)) throw new Error("priority cannot be combined with the rank protection or a seed");
   if (swingExit !== null && swingExit !== "lower-low") throw new Error(`swingExit must be null or "lower-low", got ${JSON.stringify(swingExit)}`);
+  if (riseGate !== null && !["p33", "median", "p90"].includes(riseGate)) throw new Error(`riseGate must be null, "p33", "median" or "p90", got ${JSON.stringify(riseGate)}`);
+  if (onePerDay !== null && onePerDay !== "yes") throw new Error(`onePerDay must be null or "yes", got ${JSON.stringify(onePerDay)}`);
+  if (riseGate !== null && (sizing.kind !== "pct" || !sizing.netTps)) throw new Error("riseGate needs a pct sizing with @ net TPs");
+  if (riseGate !== null && (protect.includes("rank") || seed !== null || priority !== null)) throw new Error("riseGate ranks by the swing percentile and cannot be combined with rank, seed or priority");
+  if (rankMode !== null && rankMode !== "shadow") throw new Error(`rankMode must be null or "shadow", got ${JSON.stringify(rankMode)}`);
+  if (rankMode !== null && !(rankData?.shadow instanceof Map && Number.isFinite(rankData.k))) throw new Error("rankMode shadow needs rankData { shadow: Map, k }");
+  if (rankMode !== null && (riseGate !== null || priority !== null || seed !== null || protect.includes("rank"))) throw new Error("rankMode cannot be combined with riseGate, priority, seed or the rank protection");
+  if (onePerDay !== null && riseGate === null && priority === null && rankMode === null) throw new Error("onePerDay without riseGate needs priority classifier or a rank");
   if (ladder !== null && ladder !== "scaled") throw new Error(`ladder must be null or "scaled", got ${JSON.stringify(ladder)}`);
   if (ladder !== null) {
     const swingEntry = SWING_ENTRY_KINDS.includes(parseEntry(entryMode).kind);
@@ -459,6 +558,46 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const entersOn = entryRule(parseEntry(entryMode), swingSignals);
   const nextOpen = entryFill !== null || SWING_ENTRY_KINDS.includes(entryKind);
   const pending = new Map();
+  const riseStatsOf = (s) => {
+    if (!RISE_STATS_CACHE.has(s)) RISE_STATS_CACHE.set(s, riseStatsSeries(s.bars, s.pointSize ?? 0.01, s.splitScales ?? null));
+    return RISE_STATS_CACHE.get(s);
+  };
+  const riseThreshold = riseGate !== null ? sizing.netTps[0] : null;
+  let riseGated = 0;
+  let postponed = 0;
+  const queued = riseGate !== null || onePerDay !== null;
+  const taxRate = defaultSettings().taxRate;
+  const muCache = new Map();
+  const poolMu = (day) => {
+    if (!muCache.has(day)) {
+      let n = 0;
+      let e = 0;
+      const add = (ev) => {
+        if (ev) {
+          n += ev.n;
+          e += ev.e;
+        }
+      };
+      for (const ladders of rankData.shadow.values()) for (const L of ladders) add(ladderEvidence(L, day, null, taxRate));
+      for (const c of closed) add(ladderEvidence({ openDate: c.openDate, closeDate: c.closeDate, net: c.net, legs: c.legs }, day, null, taxRate));
+      muCache.set(day, e > 0 ? n / e : 0);
+    }
+    return muCache.get(day);
+  };
+  const rankOf = ({ symbol }, day) => {
+    const close = lastClose.get(symbol);
+    let n = 0;
+    let e = 0;
+    const add = (ev) => {
+      if (ev) {
+        n += ev.n;
+        e += ev.e;
+      }
+    };
+    for (const L of rankData.shadow.get(symbol) ?? []) add(ladderEvidence(L, day, close, taxRate));
+    for (const c of closed) if (c.symbol === symbol) add(ladderEvidence({ openDate: c.openDate, closeDate: c.closeDate, net: c.net, legs: c.legs }, day, close, taxRate));
+    return { raw: (n + rankData.k * poolMu(day)) / (e + rankData.k), e };
+  };
   const classifierAt = ({ symbol, decision }) => {
     const s = series.get(symbol);
     return s.classifier ? s.classifier[decision] : classifierRaw(s.bars.slice(0, decision + 1).map((b) => b.close));
@@ -568,6 +707,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
           price: sale.price,
           days: state.ageDays,
           reason: sale.reason,
+          ...(collectLegs && { legs: legSpecs(lad) }),
         });
         open.delete(symbol);
         closedToday.add(symbol);
@@ -677,8 +817,17 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         if (entryKind === "monthly") decision = i - 1;
       }
       if (minHistory !== null && decision + 1 < minHistory) continue;
-      const candidate = { symbol, i, price, decision, rise };
-      if (!rank && !rng && priority === null) {
+      let riseValue = null;
+      if (riseGate !== null) {
+        const st = riseStatsOf(s)[decision];
+        riseValue = st && st.n >= RISE_MIN_SWINGS ? st[riseGate === "median" ? "median" : riseGate] : null;
+        if (riseValue === null || riseValue < riseThreshold) {
+          riseGated += 1;
+          continue;
+        }
+      }
+      const candidate = { symbol, i, price, decision, rise, riseValue };
+      if (!rank && !rng && priority === null && !queued && rankMode === null) {
         fund(candidate);
         continue;
       }
@@ -693,10 +842,17 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       }
       for (const c of candidates) fund(c);
     }
-    if (priority !== null) {
-      const keyed = candidates.map((c) => ({ c, raw: classifierAt(c) }));
-      keyed.sort((a, b) => b.raw - a.raw || a.c.symbol.localeCompare(b.c.symbol));
-      for (const { c } of keyed) fund(c);
+    if (priority !== null || riseGate !== null || rankMode !== null) {
+      const keyed = candidates.map((c) => (rankMode !== null ? { c, ...rankOf(c, day) } : { c, raw: riseGate !== null ? c.riseValue : classifierAt(c), e: 0 }));
+      keyed.sort((a, b) => b.raw - a.raw || b.e - a.e || a.c.symbol.localeCompare(b.c.symbol));
+      if (queued) {
+        const before = open.size;
+        let k = 0;
+        for (; k < keyed.length && open.size === before; k++) fund(keyed[k].c);
+        postponed += keyed.length - k;
+      } else {
+        for (const { c } of keyed) fund(c);
+      }
     }
     if (rank) {
       const key = (c) => {
@@ -727,8 +883,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const lastDay = days[days.length - 1];
   for (const lad of open.values()) for (const l of lad.legs) l.currentPrice = lastClose.get(lad.symbol);
   const endStates = [...open.values()].map((lad) => ({ lad, state: evaluate(lad, new Date(`${lastDay}T00:00:00Z`)) }));
-  const openAtEnd = endStates.map(({ lad, state }) => ({ symbol: lad.symbol, openDate: lad.openDate, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized }));
-  const reported = [minHistory, entryFill, priority, ladder, swingExit].some((v) => v !== null) || SWING_ENTRY_KINDS.includes(entryKind);
+  const openAtEnd = endStates.map(({ lad, state }) => ({ symbol: lad.symbol, openDate: lad.openDate, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized, ...(collectLegs && { legs: legSpecs(lad) }) }));
+  const reported = [minHistory, entryFill, priority, ladder, swingExit, riseGate, onePerDay, rankMode].some((v) => v !== null) || SWING_ENTRY_KINDS.includes(entryKind);
   let rungReach;
   let stuckAtEnd;
   if (reported) {
@@ -779,6 +935,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     ...(priority !== null && { priority }),
     ...(ladder !== null && { ladder }),
     ...(swingExit !== null && { swingExit }),
+    ...(riseGate !== null && { riseGate, riseGated }),
+    ...(queued && { onePerDay: "yes", postponed }),
+    ...(rankMode !== null && { rank: rankMode, rankK: rankData.k }),
     ...(reported && { rungReach, stuckAtEnd }),
     from: days[0],
     to: lastDay,
@@ -1096,7 +1255,7 @@ const parseChoice = (values) => (spec) => {
 };
 
 export function parseArgs(argv) {
-  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], minHistory: [null], entryFill: [null], priority: [null], ladder: [null], swingExit: [null], dropTriggers: [], symbols: null, symbolsPath: null, json: false };
+  const opts = { db: path.join(ROOT, "data", "market.db"), universe: "watchlist", capital: 10000, start: "2023-12-01", end: null, sizing: DEFAULT_SIZINGS, exit: ["tp"], entry: ["score"], trend: [null], protect: [[]], reserve: [0], maxOpen: [null], seed: [null], escStep: [null], tpCap: [null], triggers: [null], rungConfirm: [null], fixedTpFrom: [null], minHistory: [null], entryFill: [null], priority: [null], ladder: [null], swingExit: [null], riseGate: [null], onePerDay: [null], rank: [null], rankFrom: "2015-01-01", dropTriggers: [], symbols: null, symbolsPath: null, json: false };
   let universeGiven = false;
   let trendGiven = false;
   let protectGiven = false;
@@ -1140,6 +1299,10 @@ export function parseArgs(argv) {
     else if (a === "--priority") opts.priority = listOf("--priority", next(), parseChoice(["classifier"]));
     else if (a === "--ladder") opts.ladder = listOf("--ladder", next(), parseChoice(["scaled"]));
     else if (a === "--swing-exit") opts.swingExit = listOf("--swing-exit", next(), parseChoice(["lower-low"]));
+    else if (a === "--rise-gate") opts.riseGate = listOf("--rise-gate", next(), parseChoice(["p33", "median", "p90"]));
+    else if (a === "--rank") opts.rank = listOf("--rank", next(), parseChoice(["shadow"]));
+    else if (a === "--rank-from") opts.rankFrom = next();
+    else if (a === "--one-per-day") opts.onePerDay = listOf("--one-per-day", next(), parseChoice(["yes"]));
     else if (a === "--drop-trigger") {
       opts.dropTriggers = listOf("--drop-trigger", next(), (t) => {
         if (!TRIGGER_NAMES.includes(t)) throw new Error(`unknown trigger "${t}" (use ${TRIGGER_NAMES.join(", ")})`);
@@ -1249,6 +1412,9 @@ export function renderTable(results) {
       set(r.priority) && "prio-cls",
       set(r.ladder) && "scaled",
       set(r.swingExit) && "ll-exit",
+      set(r.riseGate) && `rise-${r.riseGate}`,
+      set(r.onePerDay) && "1/day",
+      set(r.rank) && `rank-${r.rank}`,
     ].filter(Boolean);
   const showTuning = results.some((r) => tuningTokens(r).length > 0);
   const tuningCell = (r) => (tuningTokens(r).length ? tuningTokens(r).join(" ") : "-");
@@ -1303,6 +1469,25 @@ async function main() {
   const needSwing = opts.entry.some((e) => SWING_ENTRY_KINDS.includes(parseEntry(e).kind)) || opts.swingExit.some((x) => x !== null);
   const { series, missing, adjusted } = loadSeries(db, wanted, opts.start, catalog, { swing: needSwing, dropTriggers: opts.dropTriggers });
 
+  let shadowSeries = null;
+  const rankCache = new Map();
+  const rankDataFor = (sizing, exitMode, entryMode) => {
+    const key = `${sizing.label}|${exitMode}|${entryMode}`;
+    if (rankCache.has(key)) return rankCache.get(key);
+    shadowSeries ??= loadSeries(db, wanted, opts.rankFrom, catalog).series;
+    const shadow = new Map();
+    const SHADOW_CAPITAL = 1e12;
+    for (const [symbol, s] of shadowSeries) {
+      const res = runPortfolio({ series: new Map([[symbol, s]]), sizing, capital: SHADOW_CAPITAL, start: opts.rankFrom, exitMode, entryMode, collectLegs: true });
+      shadow.set(symbol, shadowLadders(res, opts.capital / SHADOW_CAPITAL));
+    }
+    const lastBar = [...series.values()].map((x) => dayKey(x.bars[x.bars.length - 1].time)).sort().at(-1);
+    const before = new Date(Date.parse(`${lastBar}T00:00:00Z`) - 365 * 864e5).toISOString().slice(0, 10);
+    const data = { shadow, k: shadowK(shadow, before) };
+    rankCache.set(key, data);
+    return data;
+  };
+
   const results = opts.entry.flatMap((entryMode) =>
     opts.exit.flatMap((exitMode) =>
       sizings.flatMap((sizing) =>
@@ -1320,8 +1505,14 @@ async function main() {
                               opts.entryFill.flatMap((entryFill) =>
                                 opts.priority.flatMap((priority) =>
                                   opts.ladder.flatMap((ladder) =>
-                                    opts.swingExit.map((swingExit) =>
-                                      runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm, fixedTpFromRung, minHistory, entryFill, priority, ladder, swingExit }),
+                                    opts.swingExit.flatMap((swingExit) =>
+                                      opts.riseGate.flatMap((riseGate) =>
+                                        opts.onePerDay.flatMap((onePerDay) =>
+                                          opts.rank.map((rankMode) =>
+                                            runPortfolio({ series, sizing, capital: opts.capital, start: opts.start, end: opts.end, exitMode, entryMode, trendMode, protect, reservePct, maxOpen, seed, escalationStepPct, tpCapPts, triggersPct, rungConfirm, fixedTpFromRung, minHistory, entryFill, priority, ladder, swingExit, riseGate, onePerDay, rankMode, rankData: rankMode === null ? null : rankDataFor(sizing, exitMode, entryMode), collectLegs: rankMode !== null }),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
