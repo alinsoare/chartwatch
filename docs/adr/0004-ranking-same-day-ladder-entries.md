@@ -87,6 +87,37 @@ result: with 10 instruments funding order almost never matters.
   9 closed ladders), which also ends with about €2.2k of open loss; several instruments closed one or two
   ladders, so the per-instrument figures are thin.
 
+## Intel and Oracle
+
+`INL.DE` and `ORC.DE`, confirmed on live.deutsche-boerse.com as ordinary shares (`INL`, `ORC`). €40k,
+`8/13/21%` rungs, from 2024-12-06 and 2025-12-06, seeds 1–5 (funding order cannot matter with two
+instruments).
+
+| Instruments | Variant | 2y return | 2y net | 2y max DD | 1y return | 1y net | 1y max DD |
+|---|---|---|---|---|---|---|---|
+| Both | Decision, TP 8/5/3 | 24.0% | €9,603 | 12.7% | 7.2% | €2,865 | 9.7% |
+| Both | Flat 13/13/13 | 17.9% | €7,156 | 15.8% | 0.2% | €82 | 15.8% |
+| Both | TP 21/13/8 | 13.3% | €5,329 | 15.9% | −1.0% | −€406 | 15.9% |
+| Both | R1 hold (funded) | 10.2% | €4,063 | 23.9% | 1.1% | €446 | 17.3% |
+| Both | Flat 21/21/21 | 0.4% | €169 | 28.7% | 2.4% | €980 | 15.8% |
+| Intel | Decision | 11.3% | €4,516 | 8.8% | 4.3% | €1,738 | 8.8% |
+| Intel | Flat 13/13/13 | 12.6% | €5,056 | 8.8% | 5.4% | €2,158 | 8.8% |
+| Intel | Flat 21/21/21 | 11.5% | €4,589 | 8.9% | 6.0% | €2,415 | 8.9% |
+| Intel | R1 hold | 14.1% | €5,655 | 22.3% | 4.7% | €1,880 | 15.0% |
+| Oracle | Decision | 11.8% | €4,711 | 13.8% | 2.8% | €1,107 | 5.0% |
+| Oracle | Flat 13/13/13 | 5.1% | €2,022 | 14.2% | −5.0% | −€2,000 | 9.1% |
+| Oracle | Flat 21/21/21 | −11.3% | −€4,508 | 26.2% | −3.4% | −€1,378 | 9.1% |
+| Oracle | R1 hold | −4.0% | −€1,592 | 8.4% | −3.6% | −€1,434 | 5.6% |
+
+- Together the Decision is the best variant in both windows, the reverse of the ten-instrument list where
+  wider TPs won. It closes 26 ladders over two years against 8 to 14 for the wider TPs.
+- Intel returns 10 to 14% over two years under every variant; the ladders cut the drawdown from 22.3% (hold)
+  to about 8.8% for a slightly lower return.
+- Oracle falls in the last year and only the Decision stays positive. Wider TPs end with a stuck ladder, and
+  flat 21/21/21 loses 11.3% over two years. A small TP closes ladders before the decline, which frees cash
+  for Intel's entries.
+- Two instruments over two years is a narrow sample, and Oracle's last year is one drawdown.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
