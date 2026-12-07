@@ -93,6 +93,67 @@ Unlimited cash; €40k gives the same figures because the funding never exceeds 
 - The ETFs return more per euro than the stocks again, 34.5–45.5% against 24.7–29.4%.
 - In the 1st year the ETFs' cap 5 R2-gated is identical to cap 1 (€217 on €1,500): the gate never let a second ladder open.
 
+## Cap 10
+
+Cap 10, ungated and R2-gated, over the 2 years and the 2nd year. Same rules, unlimited cash for net, funding and drawdown; the last three columns repeat the run with €40k.
+
+91 instruments, rungs 300/500/800/1300:
+
+| Window | Variant | Net | Funding | Max DD | Closed | Open | Max/inst | Net / peak | €40k net | €40k return | €40k max DD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | cap 5 | €49,736 | €195,749 (init €3,000, +56) | €20,938 | 1097 | 422 | 5 | 23.0% | €13,357 | 33.4% | 15.3% |
+| 2 years | cap 5 R2-gated | €13,458 | €50,448 (init €3,000, +36) | €4,998 | 295 | 115 | 5 | 22.0% | €10,619 | 26.5% | 12.0% |
+| 2 years | cap 10 | €90,116 | €358,571 (init €3,000, +69) | €36,547 | 1997 | 809 | 10 | 21.8% | €13,233 | 33.1% | 14.9% |
+| 2 years | cap 10 R2-gated | €13,458 | €50,448 (init €3,000, +36) | €4,998 | 295 | 115 | 5 | 22.0% | €10,619 | 26.5% | 12.0% |
+| 2nd year | cap 5 | €21,652 | €147,869 (init €2,700, +63) | €12,508 | 598 | 398 | 5 | 12.4% | €10,196 | 25.5% | 6.9% |
+| 2nd year | cap 5 R2-gated | €5,143 | €41,309 (init €2,700, +40) | €3,559 | 138 | 105 | 4 | 10.8% | €5,006 | 12.5% | 7.9% |
+| 2nd year | cap 10 | €38,474 | €278,443 (init €2,700, +79) | €23,872 | 1023 | 749 | 10 | 11.9% | €11,139 | 27.8% | 6.3% |
+| 2nd year | cap 10 R2-gated | €5,143 | €41,309 (init €2,700, +40) | €3,559 | 138 | 105 | 4 | 10.8% | €5,006 | 12.5% | 7.9% |
+
+91 instruments, rungs 200/300/500/800:
+
+| Window | Variant | Net | Funding | Max DD | Closed | Open | Max/inst | Net / peak | €40k net | €40k return | €40k max DD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | cap 5 | €32,413 | €125,908 (init €2,000, +56) | €13,879 | 1092 | 422 | 5 | 23.1% | €12,274 | 30.7% | 16.1% |
+| 2 years | cap 5 R2-gated | €8,773 | €32,599 (init €2,000, +36) | €3,308 | 295 | 115 | 5 | 22.3% | €8,773 | 21.9% | 8.1% |
+| 2 years | cap 10 | €58,800 | €230,989 (init €2,000, +69) | €24,207 | 1991 | 811 | 10 | 21.9% | €11,763 | 29.4% | 14.6% |
+| 2 years | cap 10 R2-gated | €8,773 | €32,599 (init €2,000, +36) | €3,308 | 295 | 115 | 5 | 22.3% | €8,773 | 21.9% | 8.1% |
+| 2nd year | cap 5 | €14,353 | €95,661 (init €1,800, +62) | €8,026 | 596 | 398 | 5 | 12.7% | €9,039 | 22.6% | 7.5% |
+| 2nd year | cap 5 R2-gated | €3,386 | €26,678 (init €1,800, +39) | €2,283 | 138 | 105 | 4 | 11.0% | €3,386 | 8.5% | 5.3% |
+| 2nd year | cap 10 | €25,079 | €180,874 (init €1,800, +75) | €15,340 | 1021 | 749 | 10 | 11.9% | €10,304 | 25.8% | 6.9% |
+| 2nd year | cap 10 R2-gated | €3,386 | €26,678 (init €1,800, +39) | €2,283 | 138 | 105 | 4 | 11.0% | €3,386 | 8.5% | 5.3% |
+
+Five stocks and five ETFs, rungs 300/500/800/1300:
+
+| Window | Variant | Net | Funding | Max DD | Closed | Open | Max/inst | Net / peak | €40k net | €40k return | €40k max DD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | cap 5 | €7,692 | €18,893 (init €300, +34) | €1,733 | 145 | 46 | 5 | 36.1% | €7,692 | 19.2% | 4.3% |
+| 2 years | cap 5 R2-gated | €1,755 | €5,322 (init €300, +12) | €484 | 34 | 13 | 3 | 28.3% | €1,755 | 4.4% | 1.2% |
+| 2 years | cap 10 | €13,624 | €34,282 (init €300, +48) | €3,248 | 256 | 88 | 10 | 33.2% | €13,624 | 34.1% | 7.9% |
+| 2 years | cap 10 R2-gated | €1,755 | €5,322 (init €300, +12) | €484 | 34 | 13 | 3 | 28.3% | €1,755 | 4.4% | 1.2% |
+| 2nd year | cap 5 | €3,602 | €15,556 (init €900, +21) | €1,499 | 86 | 37 | 5 | 19.4% | €3,602 | 9.0% | 3.5% |
+| 2nd year | cap 5 R2-gated | €881 | €4,685 (init €900, +10) | €487 | 20 | 11 | 3 | 15.7% | €881 | 2.2% | 1.2% |
+| 2nd year | cap 10 | €5,978 | €29,303 (init €900, +43) | €2,638 | 145 | 70 | 10 | 16.8% | €5,978 | 14.9% | 5.8% |
+| 2nd year | cap 10 R2-gated | €881 | €4,685 (init €900, +10) | €487 | 20 | 11 | 3 | 15.7% | €881 | 2.2% | 1.2% |
+
+Five stocks and five ETFs, rungs 200/300/500/800:
+
+| Window | Variant | Net | Funding | Max DD | Closed | Open | Max/inst | Net / peak | €40k net | €40k return | €40k max DD |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | cap 5 | €5,014 | €12,229 (init €200, +34) | €1,150 | 145 | 46 | 5 | 35.1% | €5,014 | 12.5% | 2.8% |
+| 2 years | cap 5 R2-gated | €1,140 | €3,448 (init €200, +12) | €309 | 34 | 13 | 3 | 28.5% | €1,140 | 2.8% | 0.8% |
+| 2 years | cap 10 | €8,907 | €22,288 (init €200, +48) | €2,150 | 256 | 88 | 10 | 32.9% | €8,907 | 22.3% | 5.3% |
+| 2 years | cap 10 R2-gated | €1,140 | €3,448 (init €200, +12) | €309 | 34 | 13 | 3 | 28.5% | €1,140 | 2.8% | 0.8% |
+| 2nd year | cap 5 | €2,335 | €10,137 (init €600, +21) | €959 | 85 | 37 | 5 | 19.5% | €2,335 | 5.8% | 2.3% |
+| 2nd year | cap 5 R2-gated | €574 | €2,998 (init €600, +10) | €310 | 20 | 11 | 3 | 15.9% | €574 | 1.4% | 0.8% |
+| 2nd year | cap 10 | €3,914 | €18,871 (init €600, +46) | €1,690 | 144 | 70 | 10 | 17.0% | €3,914 | 9.8% | 3.9% |
+| 2nd year | cap 10 R2-gated | €574 | €2,998 (init €600, +10) | €310 | 20 | 11 | 3 | 15.9% | €574 | 1.4% | 0.8% |
+
+- **Cap 10 R2-gated is cap 5 R2-gated.** The gate never let more than five ladders open on one instrument (4 in the 2nd year of the 91, 3 on the ten), so a higher cap changes nothing. The gate, not the cap, is the limit.
+- **Ungated, doubling the cap roughly doubles everything and the per-euro return holds.** 91 instruments, 2 years, 300 rungs: net €49,736 to €90,116, funding €195,749 to €358,571, net over peak 23.0% to 21.8%. The funding for ten ladders per instrument is more than nine times the €40k.
+- **At €40k cap 10 buys nothing over cap 5.** 33.1% against 33.4% over 2 years, 27.8% against 25.5% in the 2nd year; the cash runs out first, with the same two-fold funding order caveat as before.
+- **On the ten instruments cap 10 earns less per euro than cap 5** (2 years, 300 rungs: 33.2% against 36.1% on peak capital) and needs €34,282 against €18,893.
+
 ## Reading
 
 - **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, cap 5 and cap 5 R2-gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash cap 5 peaks at €216,000 and a €20,938 drawdown.
