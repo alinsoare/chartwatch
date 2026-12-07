@@ -1,6 +1,6 @@
 # ADR 0005: Concurrent ladders on one instrument
 
-**Status:** proposed — tested on the 91-instrument list over three windows; the gated variant needs far less capital than the ungated one and, at €40k with the smaller rungs, beats a single ladder in all three windows. Not adopted.
+**Status:** proposed — tested on the 91-instrument list over three windows; cap 5 R2-gated needs far less capital than cap 5 and, at €40k with the smaller rungs, beats a single ladder in all three windows. Not adopted.
 
 ## Context
 
@@ -15,7 +15,7 @@ This ADR tests opening further ladders on the same instrument, with a gate meant
 - Up to 5 ladders per instrument. With the gate, ladder N+1 opens only if every open ladder on the instrument has bought R2 or deeper. The gate is read at the close, after the bar's TP and rung fills: a ladder whose R2 fills that day counts, one that sold that day does not.
 - A signal that finds the cap reached, the gate closed or too little cash is dropped, not queued. A signal on a bar where one of the instrument's ladders sold is also dropped.
 
-Variants: **cap 1** (the baseline: one ladder, as before), **cap 5 ungated** (a control) and **cap 5 gated** (the strategy). Each runs with unlimited cash, which measures the strategy and reports the capital it would have needed, and with €40k as in ADR 0004, where an R1 or rung is skipped when cash is short.
+Variants: **cap 1** (the baseline: one ladder, as before), **cap 5** (a control: no gate, every signal opens a ladder while fewer than five are open) and **cap 5 R2-gated** (the strategy). Cap 1 has no gate because it never has a second ladder to gate. Each runs with unlimited cash, which measures the strategy and reports the capital it would have needed, and with €40k as in ADR 0004, where an R1 or rung is skipped when cash is short.
 
 ## Universe and windows
 
@@ -28,28 +28,28 @@ Variants: **cap 1** (the baseline: one ladder, as before), **cap 5 ungated** (a 
 | Window | Variant | Unlimited: net | Peak | Max DD | €40k: net | Return | Max DD |
 |---|---|---|---|---|---|---|---|
 | 2 years | cap 1 | €10,831 | €44,700 | €4,691 | €10,842 | 27.1% | 11.5% |
-| 2 years | cap 5 ungated | €49,736 | €216,000 | €20,938 | €13,357 | 33.4% | 15.3% |
-| 2 years | cap 5 gated | €13,458 | €61,300 | €4,998 | €10,619 | 26.5% | 12.0% |
+| 2 years | cap 5 | €49,736 | €216,000 | €20,938 | €13,357 | 33.4% | 15.3% |
+| 2 years | cap 5 R2-gated | €13,458 | €61,300 | €4,998 | €10,619 | 26.5% | 12.0% |
 | 2nd year | cap 1 | €4,411 | €37,300 | €2,650 | €4,411 | 11.0% | 5.9% |
-| 2nd year | cap 5 ungated | €21,652 | €174,400 | €12,508 | €10,196 | 25.5% | 6.9% |
-| 2nd year | cap 5 gated | €5,143 | €47,400 | €3,559 | €5,006 | 12.5% | 7.9% |
+| 2nd year | cap 5 | €21,652 | €174,400 | €12,508 | €10,196 | 25.5% | 6.9% |
+| 2nd year | cap 5 R2-gated | €5,143 | €47,400 | €3,559 | €5,006 | 12.5% | 7.9% |
 | 1st year | cap 1 | €4,851 | €42,900 | €4,691 | €4,939 | 12.3% | 11.5% |
-| 1st year | cap 5 ungated | €21,949 | €201,000 | €20,938 | €3,676 | 9.2% | 15.3% |
-| 1st year | cap 5 gated | €6,127 | €51,500 | €4,998 | €4,903 | 12.3% | 12.0% |
+| 1st year | cap 5 | €21,949 | €201,000 | €20,938 | €3,676 | 9.2% | 15.3% |
+| 1st year | cap 5 R2-gated | €6,127 | €51,500 | €4,998 | €4,903 | 12.3% | 12.0% |
 
 ## Results, rungs 200/300/500/800
 
 | Window | Variant | Unlimited: net | Peak | Max DD | €40k: net | Return | Max DD |
 |---|---|---|---|---|---|---|---|
 | 2 years | cap 1 | €7,007 | €28,800 | €3,103 | €7,007 | 17.5% | 7.6% |
-| 2 years | cap 5 ungated | €32,413 | €140,600 | €13,879 | €12,274 | 30.7% | 16.1% |
-| 2 years | cap 5 gated | €8,773 | €39,400 | €3,308 | €8,773 | 21.9% | 8.1% |
+| 2 years | cap 5 | €32,413 | €140,600 | €13,879 | €12,274 | 30.7% | 16.1% |
+| 2 years | cap 5 R2-gated | €8,773 | €39,400 | €3,308 | €8,773 | 21.9% | 8.1% |
 | 2nd year | cap 1 | €2,868 | €24,200 | €1,697 | €2,868 | 7.2% | 3.9% |
-| 2nd year | cap 5 ungated | €14,353 | €113,200 | €8,026 | €9,039 | 22.6% | 7.5% |
-| 2nd year | cap 5 gated | €3,386 | €30,700 | €2,283 | €3,386 | 8.5% | 5.3% |
+| 2nd year | cap 5 | €14,353 | €113,200 | €8,026 | €9,039 | 22.6% | 7.5% |
+| 2nd year | cap 5 R2-gated | €3,386 | €30,700 | €2,283 | €3,386 | 8.5% | 5.3% |
 | 1st year | cap 1 | €3,124 | €27,600 | €3,103 | €3,124 | 7.8% | 7.6% |
-| 1st year | cap 5 ungated | €14,116 | €129,400 | €13,879 | €3,570 | 8.9% | 16.1% |
-| 1st year | cap 5 gated | €3,919 | €33,300 | €3,308 | €3,919 | 9.8% | 8.1% |
+| 1st year | cap 5 | €14,116 | €129,400 | €13,879 | €3,570 | 8.9% | 16.1% |
+| 1st year | cap 5 R2-gated | €3,919 | €33,300 | €3,308 | €3,919 | 9.8% | 8.1% |
 
 ## Funding the unlimited runs
 
@@ -76,25 +76,25 @@ The same charts for each half of the universe, each run on its own pool:
 | Half | Variant | Net / peak | €40k return | €40k max DD |
 |---|---|---|---|---|
 | Stocks (50) | cap 1 | 18.6% | 13.2% | 6.0% |
-| Stocks (50) | cap 5 ungated | 16.4% | 27.1% | 14.2% |
-| Stocks (50) | cap 5 gated | 16.3% | 17.2% | 6.4% |
+| Stocks (50) | cap 5 | 16.4% | 27.1% | 14.2% |
+| Stocks (50) | cap 5 R2-gated | 16.3% | 17.2% | 6.4% |
 | ETFs (41) | cap 1 | 31.1% | 13.9% | 5.8% |
-| ETFs (41) | cap 5 ungated | 30.0% | 40.1% | 19.2% |
-| ETFs (41) | cap 5 gated | 27.9% | 16.4% | 6.2% |
+| ETFs (41) | cap 5 | 30.0% | 40.1% | 19.2% |
+| ETFs (41) | cap 5 R2-gated | 27.9% | 16.4% | 6.2% |
 
 ## Reading
 
-- **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, ungated and gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash the ungated variant peaks at €216,000 and a €20,938 drawdown.
-- **The gate cuts the capital need by about 3.5× and the drawdown by 4×** (peak €61,300 against €216,000; drawdown €4,998 against €20,938) and keeps most of the per-capital return. Even gated, the peak is above the baseline's (€61,300 against €44,700), and at most five ladders were open on one instrument.
-- **At €40k the ungated variant is cash-bound and window-dependent.** It returns 33.4% over 2 years but 9.2% in the 1st year, below the single-ladder 12.3%, with 2,618 R1 signals and 1,016 rung fills skipped for cash. Skips go to whichever instrument comes first alphabetically that day, so the figure is one funding order, not a median.
-- **The gated variant roughly matches the baseline with the 300 rungs and beats it with the 200 rungs.** Over 2 years it returns 26.5% against 27.1% (300) and 21.9% against 17.5% (200); in the 1st year 12.3% against 12.3% and 9.8% against 7.8%; in the 2nd year 12.5% against 11.0% and 8.5% against 7.2%. The 300 baseline already uses most of the €40k, so there is little cash left for a second ladder; the smaller rungs leave room. The 200 set returns less in absolute terms than the 300 set, so the better result is relative to its own baseline.
+- **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, cap 5 and cap 5 R2-gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash cap 5 peaks at €216,000 and a €20,938 drawdown.
+- **The gate cuts the capital need by about 3.5× and the drawdown by 4×** (peak €61,300 against €216,000; drawdown €4,998 against €20,938) and keeps most of the per-capital return. Even R2-gated, the peak is above the baseline's (€61,300 against €44,700), and at most five ladders were open on one instrument.
+- **At €40k cap 5 is cash-bound and window-dependent.** It returns 33.4% over 2 years but 9.2% in the 1st year, below the single-ladder 12.3%, with 2,618 R1 signals and 1,016 rung fills skipped for cash. Skips go to whichever instrument comes first alphabetically that day, so the figure is one funding order, not a median.
+- **Cap 5 R2-gated roughly matches the baseline with the 300 rungs and beats it with the 200 rungs.** Over 2 years it returns 26.5% against 27.1% (300) and 21.9% against 17.5% (200); in the 1st year 12.3% against 12.3% and 9.8% against 7.8%; in the 2nd year 12.5% against 11.0% and 8.5% against 7.2%. The 300 baseline already uses most of the €40k, so there is little cash left for a second ladder; the smaller rungs leave room. The 200 set returns less in absolute terms than the 300 set, so the better result is relative to its own baseline.
 - **ETFs carry the return**, as in ADR 0004: 27.9–31.1% on peak capital against 16.3–18.6% for stocks over 2 years.
 
 ## Not checked
 
-- The ungated variant's €40k figures use one funding order. ADR 0004 showed that order moves a run by tens of points; a seeded median would be needed before comparing it with anything.
+- Cap 5's €40k figures use one funding order. ADR 0004 showed that order moves a run by tens of points; a seeded median would be needed before comparing it with anything.
 - Whether the gate's benefit at €40k holds outside these two years, which favoured ETFs, and whether it is the gate or simply the free cash that helps the 200-rung set. A cap of 2 or 3 with the gate was not run.
-- The gate counts R2+ by legs bought. A ladder stuck at R4 for months still counts as "in action" and keeps the gate open, which is what lets a gated instrument reach five ladders (`max/inst` 5 in the 91-instrument run).
+- The gate counts R2+ by legs bought. A ladder stuck at R4 for months still counts as "in action" and keeps the gate open, which is what lets an R2-gated instrument reach five ladders (`max/inst` 5 in the 91-instrument run).
 - Blocked counts are signal bars, not distinct signals: a score ≥ 2 that persists for several days counts each day.
 - Spreads on thin Frankfurt listings, FX, and the cost of tying €216,000 of capital in the unlimited run.
 
