@@ -81,6 +81,16 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   check("total cap limits ladders across instruments", r.openAtEndCount === 2 && r.blocked.totalCap > 0, JSON.stringify(r.blocked));
 }
 
+{
+  // R2 fills on day 2, R3 on day 4 (low 60 reaches -38.2%). The day-3 signal opens a ladder under the R2 gate but is dropped under the R3 gate.
+  const s = instrument([100, 100, 90, 90, 62, 62], [0, 3, 5], { lows: { 2: 70, 4: 60 } });
+  const r2 = run(s, { cap: 5, gate: "r2plus" });
+  const r3 = run(s, { cap: 5, gate: "r3plus" });
+  check("R2 gate ends with three ladders, R3 gate with two", r2.openAtEndCount === 3 && r3.openAtEndCount === 2, `${r2.openAtEndCount} ${r3.openAtEndCount}`);
+  check("R3 gate blocks the day-3 signal", r3.blocked.gate === 1 && r2.blocked.gate === 0, `${JSON.stringify(r2.blocked)} ${JSON.stringify(r3.blocked)}`);
+  
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);

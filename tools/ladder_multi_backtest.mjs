@@ -4,12 +4,12 @@
  *
  * Usage: node tools/ladder_multi_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv
  *   [--start 2024-12-06] [--end YYYY-MM-DD] [--capital 40000|unlimited] [--rungs 300/500/800/1300]
- *   [--tp 13] [--cap 1,5] [--gate none,r2plus] [--json]
+ *   [--tp 13] [--cap 1,5] [--gate none,r2plus,r3plus] [--json]
  *
  * Rules: entry at the close when score >= 2; every ladder is independent (own rung triggers from its own R1,
  * own net TP on its own average, no stop-loss); exits are checked before rungs on a bar, rungs fill at
  * min(open, trigger), a TP sells at max(open, target). A new R1 needs fewer than `cap` open ladders on the
- * instrument, fewer than `totalCap` across all instruments and, with gate r2plus, every open ladder already at R2 or deeper, read at the close after the
+ * instrument, fewer than `totalCap` across all instruments and, with gate r2plus or r3plus, every open ladder already at R2 or R3 or deeper, read at the close after the
  * bar's fills. A signal that finds the gate closed, the cap reached or too little cash is dropped, as is any
  * signal on a bar where one of the instrument's ladders sold.
  */
@@ -26,6 +26,7 @@ const EMPTY_RANKINGS = { ranking: [] };
 // volumes, and a power-of-two price unit keeps its outputs bit-exact while leaving only the invested-amount test.
 const PRICE_UNIT = 2 ** 64;
 const RUNG_TOLERANCE = 1e-12;
+const GATE_LEGS = { r2plus: 2, r3plus: 3 };
 
 const leg = (symbol, n, amount, price, day) => ({
   ticker: symbol,
@@ -53,7 +54,7 @@ function evaluate(lad, asOf) {
 export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
   if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
-  if (!["none", "r2plus"].includes(gate)) throw new Error(`gate must be none or r2plus, got ${gate}`);
+  if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
   const base = defaultSettings();
   if (rungs.length > base.rungTriggersPct.length) throw new Error(`at most ${base.rungTriggersPct.length} rungs`);
   const settingsOf = () => ({
@@ -150,7 +151,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
         blocked.totalCap += 1;
         continue;
       }
-      if (gate === "r2plus" && ladders.some((l) => l.legs.length < 2)) {
+      if (gate !== "none" && ladders.some((l) => l.legs.length < GATE_LEGS[gate])) {
         blocked.gate += 1;
         continue;
       }
