@@ -433,6 +433,33 @@ On Nvidia and AMD (`NVD.DE`, `AMD.DE`; 30 seeds, taxed like a sale):
 - Profit peaked in late September 2026 and then fell sharply: the signal's p95 went from 123.8% (2026-10-06) to
   45.0% at the end, blind p95 from 151% to 79%.
 
+On Intel and Oracle (`INL.DE`, `ORC.DE`; 30 seeds, taxed like a sale):
+
+| Window | Mode | Buys | Invested | Net | Return | Return range | XIRR/yr |
+|---|---|---|---|---|---|---|---|
+| 2y | signal | 79 | 7,900 | 648 | 8.2% | 4.2-12.0% | 8.7% |
+| 2y | blind | 105 | 10,500 | 1,587 | 15.1% | 3.2-35.2% | 14.6% |
+| 1y | signal | 44 | 4,400 | -485 | -11.0% | -15.7 to -7.4% | -20.7% |
+| 1y | blind | 52 | 5,200 | -919 | -17.7% | -26.7 to -11.3% | -33.1% |
+
+| Date (2y) | Invested | p10 | p50 | p90 | p95 | Blind p90/p95 |
+|---|---|---|---|---|---|---|
+| 2025-02-05 | 700 | -1.0% | -1.0% | -1.0% | -1.0% | -0.5% / 0.0% |
+| 2025-05-27 | 1,500 | -6.1% | -6.1% | -4.9% | -4.9% | -4.2% / -4.1% |
+| 2025-09-10 | 2,300 | 41.1% | 41.1% | 46.1% | 46.1% | 44.3% / 46.2% |
+| 2025-12-30 | 3,900 | 10.3% | 10.8% | 11.6% | 11.6% | 23.8% / 27.1% |
+| 2026-04-21 | 5,400 | 45.6% | 48.8% | 51.9% | 53.2% | 71.1% / 79.1% |
+| 2026-08-06 | 6,500 | 71.1% | 77.1% | 82.6% | 85.0% | 107.2% / 117.6% |
+| 2026-09-29 | 7,200 | 85.7% | 92.2% | 98.0% | 101.1% | 126.0% / 137.5% |
+| 2026-11-20 | 7,700 | -1.6% | 1.6% | 4.2% | 4.7% | 16.3% / 20.9% |
+| 2026-12-04 | 7,900 | 4.9% | 8.3% | 11.1% | 11.7% | 24.3% / 29.2% |
+
+- Almost all of the paper gain was given back in the autumn of 2026: the signal's p95 went from 159.4%
+  (2026-06-22) to 11.7%, the median from about 92% to 8%.
+- The signal skipped weeks (79 buys in 105, 44 in 52). Over two years that cost it the run-up (XIRR 8.7%
+  against 14.6%); over the last year, while the stocks fell, skipping lost less (-20.7% against -33.1%).
+- With two instruments the early rows have one or two buys and the percentiles coincide.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
