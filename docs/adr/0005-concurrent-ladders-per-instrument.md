@@ -356,6 +356,50 @@ Five stocks and five ETFs:
 - **€40k favours R3 only with the 300 rungs over 2 years** (28.9% against 26.5%). In the 2nd year it returns 11.7% against 12.5%, and with the 200 rungs 19.3% against 21.9% over 2 years and 7.6% against 8.5% in the 2nd year, so the gate that frees capital does not help once cash is the limit.
 - **R4 is rare under both gates.** Over 2 years one ladder sold at R4 and one was open at R4, on the 91 and on the stocks, the same under R2 and R3. No other group or window reached R4.
 
+## A growing account with a year-to-date funding rank
+
+A fresh account from 2025-12-08 (the first bar of the 2nd year): €20,000 at the start, then €1,667 on the first trading day of each month, €40,000 deposited by December 2026. The 2nd year was not a bad year for these markets: the 91 rose 18.5% equal-weighted, with 12 of 91 down (the 1st year: 9.3%, 34 down).
+
+When several instruments want the same cash, an alphabetical or seeded order makes the result depend on luck. This test funds rung buys and new R1s from one list, best year-to-date instrument first: the instrument's last close before the bar against the last close of the prior year, and in a year's first 20 bars the prior year's full return. It reads closes before the bar only. Return is money-weighted (XIRR over the deposits), so it is not profit over €40,000. "Final value" is cash plus open ladders at the last close; the closed ladders' profit is after the 10% tax and the unrealized part, in parentheses, is before tax. Profit is Final value less the €40,000 deposited, so it includes the unrealized part.
+
+Strategies: the ADR 0001 decision (8/13/21% of the account, TP 8/5/3), the same sizes with TP 5/3/2, its lower-risk variant (half the sizes, 4/6.5/10.5%, TP 5/3/2, at most 20 open ladders), and the ADR 0005 variants with fixed rungs (300/500/800/1300 unless stated, TP 13%). The 272-instrument list is `tools/universes/wide-eur-usd.csv`: the symbols with three years of daily bars in the local databases, classified by Yahoo Finance as EUR or USD stocks and ETFs, leveraged products dropped, one listing per underlying (a `.DE` listing is preferred).
+
+91 instruments:
+
+| Strategy | Return, YTD rank | Final value (unrealized) | Profit | Max DD | Return, random order (seed p10–p90) |
+|---|---|---|---|---|---|
+| cap 5 R2-gated | 16.9% | €44,868 (−€1,262) | €4,868 | 14.2% | 16.8% (16.6–16.8) |
+| Half rungs, TP 5/3/2, max 20 open | 16.5% | €44,761 (−€1,261) | €4,761 | 13.4% | 16.9% (14.1–21.3) |
+| cap 10 R3-gated | 16.3% | €44,695 (−€913) | €4,695 | 11.2% | 16.3% (16.3–16.3) |
+| cap 1 | 15.3% | €44,411 (−€1,035) | €4,411 | 10.8% | 15.3% (15.3–15.3) |
+| 8/13/21%, TP 5/3/2 | 14.3% | €44,126 (−€3,158) | €4,126 | 17.2% | 15.8% (6.7–25.1) |
+| cap 5 | 13.9% | €44,010 (−€2,700) | €4,010 | 17.9% | 24.4% (20.8–28.9) |
+| 8/13/21%, TP 8/5/3 | 13.2% | €43,802 (−€3,057) | €3,802 | 15.2% | 20.2% (7.6–33.7) |
+| cap 5 R2-gated, total cap 50 | 12.6% | €43,635 (−€709) | €3,635 | 8.2% | 12.3% (10.9–13.7) |
+| cap 5 R2-gated, 200 rungs | 11.7% | €43,386 (−€689) | €3,386 | 9.8% | 11.7% (11.7–11.7) |
+
+272 instruments:
+
+| Strategy | Return, YTD rank | Final value (unrealized) | Profit | Max DD | Return, random order (seed p10–p90) |
+|---|---|---|---|---|---|
+| Half rungs, TP 5/3/2, max 20 open | 19.5% | €45,619 (−€3,929) | €5,619 | 28.4% | 11.3% (2.7–18.5) |
+| cap 5 R2-gated, 200 rungs | 17.0% | €44,912 (−€2,037) | €4,912 | 14.4% | 17.5% (16.0–19.1) |
+| 8/13/21%, TP 8/5/3 | 16.8% | €44,853 (−€7,812) | €4,853 | 30.3% | 13.6% (−1.7–28.2) |
+| cap 1 | 14.2% | €44,105 (−€2,900) | €4,105 | 17.0% | 18.6% (15.5–21.1) |
+| cap 10 R3-gated | 14.1% | €44,083 (−€2,959) | €4,083 | 17.2% | 18.6% (15.1–21.1) |
+| 8/13/21%, TP 5/3/2 | 13.7% | €43,967 (−€8,622) | €3,967 | 31.9% | 17.3% (5.6–26.0) |
+| cap 5 R2-gated | 13.5% | €43,895 (−€3,104) | €3,895 | 18.9% | 18.6% (15.5–21.2) |
+| cap 5 R2-gated, total cap 50 | 13.4% | €43,878 (−€1,537) | €3,878 | 12.6% | 10.4% (8.0–14.4) |
+| cap 5 | 11.1% | €43,204 (−€6,388) | €3,204 | 29.9% | 18.0% (14.6–22.0) |
+
+- **The YTD rank hurts the cash-bound strategies on the 91.** Cap 5 falls from a 24.4% median over random funding orders to 13.9%, and the 8/13/21% decision from 20.2% to 13.2%. They run out of cash, so the order decides, and funding the year's leaders first is a worse order than a random one. For a ladder that buys dips this is the opposite of the intuition that strength should come first; the cause was not investigated.
+- **Strategies that keep cash barely change.** Cap 1, cap 10 R3-gated and the 200-rung R2-gated run end with at least €196 free on the 91 and return the same under any order.
+- **On the 91 the top three are a tie** (16.3–16.9%), and the YTD rank only matches the random-order median for them.
+- **On the 272 every 300-rung strategy falls below its random-order median** (for example cap 1 14.2% against 18.6%), while the half-rung strategy gains (19.5% against 11.3%) and so does the 8/13/21% decision (16.8% against 13.6%). The random-order ranges are wide here, up to 30 points for the 8/13/21% strategies.
+- **The YTD rank raises the drawdown on the 272:** 28–32% for the half-rung, both 8/13/21% runs and cap 5, against 13–19% for the rest. Drawdown is read net of deposits.
+- **Every strategy ends with its open ladders below cost** (the parenthesised figure is negative in every row), and the 8/13/21% runs hold the largest open loss with only 15–16 ladders open (−€7,812 and −€8,622 on the 272).
+- **No ranking is stable between the two lists.** Only the half-rung strategy is in both top threes.
+
 ## Reading
 
 - **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, cap 5 and cap 5 R2-gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash cap 5 peaks at €216,000 and a €20,938 drawdown.
@@ -374,7 +418,7 @@ Five stocks and five ETFs:
 
 ## Harness
 
-`tools/ladder_multi_backtest.mjs` (`cap` limits ladders per instrument, `totalCap` across all instruments; the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers.
+`tools/ladder_multi_backtest.mjs` (`cap` limits ladders per instrument, `totalCap` across all instruments; the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers. Both tools take `topups` (deposits that land on the first bar on or after a date and size later ladders), and `fundingRank: "ytd"`; the multi-ladder tool also takes a `seed` for the funding order. The 272-instrument list is built by `tools/build_wide_universe.py` (Yahoo Finance metadata) and its bars merged into one database by `tools/build_wide_database.py`.
 
 ```bash
 node tools/ladder_multi_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv \
