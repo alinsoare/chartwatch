@@ -357,6 +357,28 @@ Profit over time on the same list, two years, as a share of the money invested u
   the invested sum between August and November 2026 before recovering.
 - p90 and p95 are ranks of the weekly pick's luck: the p10-p95 band is wide, and p95 over 30 seeds is noisy.
 
+The same curves on the two 25-instrument lists (signal; blind p90/p95 for comparison):
+
+| List | Date | Invested | p10 | p50 | p90 | p95 | Blind p90/p95 |
+|---|---|---|---|---|---|---|---|
+| ETFs | 2025-05-27 | 1,900 | 3.0% | 3.8% | 5.0% | 5.3% | 6.4% / 6.9% |
+| ETFs | 2025-12-30 | 4,700 | 6.1% | 6.7% | 7.8% | 8.0% | 9.4% / 9.7% |
+| ETFs | 2026-04-21 | 6,100 | 7.4% | 8.4% | 9.9% | 10.2% | 10.2% / 11.2% |
+| ETFs | 2026-08-06 | 7,500 | 12.6% | 13.6% | 15.1% | 15.6% | 16.5% / 17.3% |
+| ETFs | 2026-11-20 | 8,900 | 6.3% | 7.0% | 8.7% | 8.7% | 8.3% / 9.0% |
+| ETFs | 2026-12-04 | 9,100 | 10.5% | 11.3% | 12.7% | 13.1% | 12.6% / 12.8% |
+| Stocks | 2025-05-27 | 2,400 | 5.1% | 8.2% | 10.3% | 12.0% | 11.0% / 14.3% |
+| Stocks | 2025-12-30 | 5,600 | 9.3% | 11.8% | 14.2% | 14.3% | 17.0% / 18.6% |
+| Stocks | 2026-04-21 | 7,200 | 7.8% | 11.3% | 14.2% | 15.3% | 19.3% / 20.3% |
+| Stocks | 2026-08-06 | 8,700 | 16.2% | 19.1% | 22.3% | 22.9% | 26.2% / 29.4% |
+| Stocks | 2026-11-20 | 10,200 | 10.8% | 12.9% | 14.6% | 15.2% | 17.6% / 19.4% |
+| Stocks | 2026-12-04 | 10,400 | 15.6% | 17.8% | 19.5% | 20.4% | 21.6% / 23.4% |
+
+- All three lists peak in August 2026 (p95 16.3% ETFs on 08-14, 23.7% stocks on 08-07) and dip into November.
+- The p10-p95 band at the end is 2.6 points for the ETFs, 4.8 for the stocks and 8.2 for the 91-instrument list.
+- On the ETFs and stocks blind buying leads at p90 and p95 for most of the window, by 2-6 points on the stocks;
+  on the 91-instrument list the two curves are close. The signal shows no consistent edge.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
