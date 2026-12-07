@@ -522,6 +522,11 @@ Peak day (best share on a day with at least 1,000 deposited; 1y window: at least
 - The two-instrument lists reach 125% and 146% on a few large holdings: NVD + AMD gives back 76 points, INL + ORC
   137 points (ending at 9.6%).
 
+![Semi-blind weekly profit over two years](0004-semi-blind-profit.svg)
+
+Two y-axes: the five broad lists on the left, NVD + AMD and INL + ORC (dashed) on the right, because those two
+reach 125-146% against 22% at most. The scales differ, so read the dashed lines against the right axis only.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
