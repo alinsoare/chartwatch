@@ -392,12 +392,27 @@ Strategies: the ADR 0001 decision (8/13/21% of the account, TP 8/5/3), the same 
 | cap 5 R2-gated, total cap 50 | 13.4% | €43,878 (−€1,537) | €3,878 | 12.6% | 10.4% (8.0–14.4) |
 | cap 5 | 11.1% | €43,204 (−€6,388) | €3,204 | 29.9% | 18.0% (14.6–22.0) |
 
+Five stocks and five ETFs (`tools/universes/top5-stocks-top5-etfs.csv`); the YTD rank gives the same figures as alphabetical funding, so there is no random-order column:
+
+| Strategy | Return | Final value (unrealized) | Profit | Max DD | Lowest cash |
+|---|---|---|---|---|---|
+| 8/13/21%, TP 8/5/3 | 14.4% | €44,147 (−€1,426) | €4,147 | 14.1% | €3,156 |
+| 8/13/21%, TP 5/3/2 | 12.6% | €43,646 (−€1,386) | €3,646 | 13.7% | €2,999 |
+| cap 5 | 12.5% | €43,602 (−€399) | €3,602 | 6.4% | €9,444 |
+| Half rungs, TP 5/3/2, max 20 open | 6.1% | €41,783 (−€662) | €1,783 | 7.1% | €14,130 |
+| cap 5 R2-gated | 3.0% | €40,881 (−€35) | €881 | 2.3% | €17,600 |
+| cap 5 R2-gated, total cap 50 | 3.0% | €40,881 (−€35) | €881 | 2.3% | €17,600 |
+| cap 10 R3-gated | 2.7% | €40,773 (−€63) | €773 | 1.8% | €17,600 |
+| cap 1 | 2.6% | €40,765 (−€71) | €765 | 1.7% | €17,600 |
+| cap 5 R2-gated, 200 rungs | 2.0% | €40,574 (−€28) | €574 | 1.5% | €18,400 |
+
 - **The YTD rank hurts the cash-bound strategies on the 91.** Cap 5 falls from a 24.4% median over random funding orders to 13.9%, and the 8/13/21% decision from 20.2% to 13.2%. They run out of cash, so the order decides, and funding the year's leaders first is a worse order than a random one. For a ladder that buys dips this is the opposite of the intuition that strength should come first; the cause was not investigated.
 - **Strategies that keep cash barely change.** Cap 1, cap 10 R3-gated and the 200-rung R2-gated run end with at least €196 free on the 91 and return the same under any order.
 - **On the 91 the top three are a tie** (16.3–16.9%), and the YTD rank only matches the random-order median for them.
 - **On the 272 every 300-rung strategy falls below its random-order median** (for example cap 1 14.2% against 18.6%), while the half-rung strategy gains (19.5% against 11.3%) and so does the 8/13/21% decision (16.8% against 13.6%). The random-order ranges are wide here, up to 30 points for the 8/13/21% strategies.
 - **The YTD rank raises the drawdown on the 272:** 28–32% for the half-rung, both 8/13/21% runs and cap 5, against 13–19% for the rest. Drawdown is read net of deposits.
 - **Every strategy ends with its open ladders below cost** (the parenthesised figure is negative in every row), and the 8/13/21% runs hold the largest open loss with only 15–16 ladders open (−€7,812 and −€8,622 on the 272).
+- **On the ten instruments the rank changes nothing.** Free cash never falls below about €3,000 in any run, so no two instruments ever compete for it. The strategies that deploy the most (the 8/13/21% runs and cap 5) return 12.5–14.4%; the gated, one-ladder and 200-rung runs leave about €17,600 idle and return 2–3%.
 - **No ranking is stable between the two lists.** Only the half-rung strategy is in both top threes.
 
 ## Reading
