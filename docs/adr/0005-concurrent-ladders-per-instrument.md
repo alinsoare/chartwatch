@@ -59,6 +59,16 @@ Peak cost basis overstates what an account must put in, because cash from closed
 
 ![Unlimited-cash runs, rungs 200/300/500/800](0005-unlimited-rungs-200.svg)
 
+The same charts for each half of the universe, each run on its own pool:
+
+![Stocks, rungs 300/500/800/1300](0005-unlimited-rungs-300-stocks.svg)
+
+![Stocks, rungs 200/300/500/800](0005-unlimited-rungs-200-stocks.svg)
+
+![ETFs, rungs 300/500/800/1300](0005-unlimited-rungs-300-etfs.svg)
+
+![ETFs, rungs 200/300/500/800](0005-unlimited-rungs-200-etfs.svg)
+
 ## Stocks against ETFs
 
 2 years, rungs 300/500/800/1300, each half run on its own pool. "Net / peak" is the unlimited-cash net over its peak capital.
