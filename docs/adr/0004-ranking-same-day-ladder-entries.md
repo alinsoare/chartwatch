@@ -621,6 +621,45 @@ Deutsche Börse site. One instrument, so the seeds give identical results.
 - The signal bought in 48 of 105 weeks, skipped much of the run-up and trails blind buying by about 6 points of
   XIRR over two years; over the last year all three modes lose.
 
+### Alphabet with an account take-profit
+
+Semi-blind buying on `ABEA.DE` plus an account-level take-profit: when the net profit after tax of the held lots
+reaches the TP percentage of their cost, everything is sold at that close. Only the €100 weekly deposit is ever
+added; no outside money tops up a restart.
+
+Two restart rules, then a cap on each entry:
+
+- **Restart now**: re-buy at the same close with min(2× the cycle cost, cash). Cash after a sale is the whole
+  account, so this re-invests all of it and the 2× is never reached. It is sell and rebuy, and costs only the tax.
+- **Cash-wait**: keep the proceeds as cash until the next MACD trigger. Each trigger spends min(€200, cash), so the
+  account re-enters in steps of €200 and falls back to the weekly €100 only once cash is down to the deposit.
+
+| Window | Variant | TP sales | Entries | Net | Return | XIRR/yr |
+|---|---|---|---|---|---|---|
+| 2y | No TP | 0 | 36 | 2,014 | 19.2% | 18.4% |
+| 2y | No TP, €200 cap | 0 | 54 | 1,365 | 13.0% | 12.6% |
+| 2y | TP 20%, restart now | 3 | 39 | 1,848 | 17.6% | 17.0% |
+| 2y | TP 12%, restart now | 4 | 40 | 1,834 | 17.5% | 16.8% |
+| 2y | TP 20%, cash-wait, €200 | 3 | 57 | 968 | 9.2% | 9.0% |
+| 2y | TP 12%, cash-wait, €200 | 3 | 57 | 519 | 4.9% | 4.9% |
+| 1y | No TP | 0 | 21 | -369 | -7.1% | -13.9% |
+| 1y | No TP, €200 cap | 0 | 28 | -313 | -6.0% | -11.8% |
+| 1y | TP 20%, restart now | 1 | 22 | -404 | -7.8% | -15.1% |
+| 1y | TP 12%, restart now | 2 | 23 | -399 | -7.7% | -15.0% |
+| 1y | TP 20%, cash-wait, €200 | 1 | 32 | -90 | -1.7% | -3.5% |
+| 1y | TP 12%, cash-wait, €200 | 1 | 32 | -231 | -4.4% | -8.8% |
+
+Idle cash explains the cash-wait gap over two years: average cash is 4,440 (TP 20%) and 4,231 (TP 12%), and 7,508
+and 7,058 sit uninvested at the end, against 257 and 400 with no TP.
+
+- With no outside money, restart-now TP only gives up tax early: 2y net 1,848 and 1,834 against 2,014.
+- Sitting in cash costs most of the 2y return (XIRR 9.0% and 4.9% against 18.4%) because the account is out of the
+  market while Alphabet rises. Over the last year it wins (-90 against -369 at 20%) because the sale on 2026-05-04
+  came before the autumn drop. That is one sale on one instrument, not an edge.
+- The €200 cap alone costs 2y return (13.0% against 19.2%) and barely helps over 1y.
+- Every entry in the cash-wait and no-TP runs is on a MACD trigger day. The restart-now runs add forced re-entries on
+  the TP day that no signal produced (3 in the 2y 20% run).
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
@@ -703,3 +742,4 @@ Pending. Settled so far:
 - `--one-per-day none,yes`: at most one R1 a day, ranked by the gate, the shadow score or `--priority classifier`.
 - `--rank none,shadow` and `--rank-from 2015-01-01`: Test 2; `--rank-from` is where shadow history starts.
 - `tools/weekly_dca_backtest.mjs --symbols <csv> --start <date> --seeds 30`: the weekly buy-and-hold test.
+- `--semi` runs the semi-blind mode; `--tp <pct>`, `--restart now|wait` and `--entry-eur <n>` add the account take-profit, its restart rule and the per-trigger cap.
