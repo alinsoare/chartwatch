@@ -23,7 +23,7 @@ Variants: **cap 1** (the baseline: one ladder, as before), **cap 5** (a control:
 
 ## Results, rungs 300/500/800/1300
 
-"Peak" is the largest cost basis held at any close; "max DD" is the largest fall of realized plus open P&L in euro. Net is after the 10% tax on gains, open ladders marked at the last close. Percentages are of €40k.
+"Peak" is the largest cost basis held at any close; "max DD" is the largest fall of realized plus open P&L in euro. Net is realized profit after the 10% tax on gains, plus open ladders marked at the last close before tax. Percentages are of €40k.
 
 | Window | Variant | Unlimited: net | Peak | Max DD | €40k: net | Return | Max DD |
 |---|---|---|---|---|---|---|---|

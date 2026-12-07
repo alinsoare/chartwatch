@@ -85,6 +85,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   let peakEquity = capital;
   let maxDdPct = 0;
   const pnlCurve = [];
+  const fundedCurve = [];
   // Capital an account must be funded with when closed-ladder cash is reused: cost basis held less realized profit.
   const funding = { initial: 0, topups: 0, topupCount: 0 };
   let funded = 0;
@@ -159,11 +160,9 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
 
     let invested = 0;
     let market = 0;
-    let count = 0;
     for (const [symbol, ladders] of open) {
       const px = lastClose.get(symbol);
       for (const lad of ladders) {
-        count += 1;
         for (const l of lad.legs) {
           invested += l.volume * l.openPrice;
           market += l.volume * px;
@@ -190,6 +189,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       maxDdPct = Math.max(maxDdPct, ((peakEquity - equity) / peakEquity) * 100);
     }
     pnlCurve.push([day, pnl]);
+    fundedCurve.push([day, funded]);
   }
 
   const lastDay = days[days.length - 1];
@@ -229,6 +229,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     closed,
     openAtEnd,
     pnlCurve,
+    fundedCurve,
   };
 }
 
@@ -259,7 +260,7 @@ function parseArgs(argv) {
 }
 
 // The universe file's own type column: the catalog's asset class is missing for many of these listings.
-function universeTypes(file) {
+export function universeTypes(file) {
   const [header, ...lines] = fs.readFileSync(file, "utf8").split(/\r?\n/).filter((l) => l.trim() !== "");
   const cells = (line) => line.match(/("([^"]|"")*"|[^,]*)(,|$)/g).map((c) => c.replace(/,$/, "").replace(/^"|"$/g, "").trim());
   const cols = cells(header);
@@ -293,7 +294,7 @@ async function main() {
     }
   }
   if (opts.json) {
-    console.log(JSON.stringify({ instruments: series.size, missing, results: results.map(({ closed, openAtEnd, pnlCurve, ...r }) => r) }, null, 2));
+    console.log(JSON.stringify({ instruments: series.size, missing, results: results.map(({ closed, openAtEnd, pnlCurve, fundedCurve, ...r }) => r) }, null, 2));
     return;
   }
   console.log(`${series.size} instruments${missing.length ? ` (no D1 bars: ${missing.join(", ")})` : ""}, rungs ${opts.rungs.join("/")}, net TP ${opts.tp}%\n`);
