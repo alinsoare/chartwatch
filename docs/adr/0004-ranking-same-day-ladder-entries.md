@@ -592,6 +592,35 @@ Profit over time (2y, share of money invested so far; signal / blind / semi-blin
 - Apple: the semi-blind peak is 41.3% (2026-11-27, 4,295 on 10,400 deposited), ending at 38.2%. The signal bought
   in 33 of 105 weeks and is 1-5 points of XIRR ahead of blind buying, which on one instrument is not an edge.
 
+### Alphabet, one instrument
+
+`ABEA.DE` (Class A, Xetra). Not in the research DB; its bars come from Yahoo and the ticker was not checked on the
+Deutsche Börse site. One instrument, so the seeds give identical results.
+
+| Window | Mode | Buys | Invested | Net | Return | XIRR/yr |
+|---|---|---|---|---|---|---|
+| 2y | signal | 48 | 4,800 | 567 | 11.8% | 13.3% |
+| 2y | blind | 105 | 10,500 | 2,133 | 20.3% | 19.5% |
+| 2y | semi-blind | 36 | 10,500 deposited | 2,014 | 19.2% | 18.4% |
+| 1y | signal | 32 | 3,200 | -257 | -8.0% | -17.0% |
+| 1y | blind | 52 | 5,200 | -399 | -7.7% | -15.0% |
+| 1y | semi-blind | 21 | 5,200 deposited | -369 | -7.1% | -13.9% |
+
+| Date (2y) | Invested (signal) | Signal | Blind | Semi-blind |
+|---|---|---|---|---|
+| 2025-05-27 | 1,100 | -10.3% | -6.1% | -7.6% |
+| 2025-09-10 | 1,500 | 22.2% | 24.3% | 21.8% |
+| 2025-12-30 | 1,900 | 44.0% | 45.0% | 42.4% |
+| 2026-04-21 | 2,600 | 41.4% | 44.5% | 42.4% |
+| 2026-08-06 | 3,500 | 39.8% | 46.8% | 44.9% |
+| 2026-11-20 | 4,700 | 6.5% | 14.8% | 13.8% |
+| 2026-12-04 | 4,800 | 11.8% | 20.3% | 19.2% |
+
+- The semi-blind peak is 65.6% (2026-05-18, 5,049 on 7,700 deposited) and it ended at 19.2% (2,014): about two
+  thirds of the gain was given back, mostly after August 2026.
+- The signal bought in 48 of 105 weeks, skipped much of the run-up and trails blind buying by about 6 points of
+  XIRR over two years; over the last year all three modes lose.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
