@@ -325,6 +325,19 @@ together (`tools/universes/eu-mixed-50.csv`).
   Both gaps are inside the seed spread (3-10 points of return), so the entry signal shows no clear edge here.
 - Stocks return about 17% a year against 11% for the ETFs, the same order as in the ladder tests.
 
+On the 91-instrument watchlist (`tools/universes/diversified-91.csv`) the signal bought every week, since some
+instrument always has an entry:
+
+| Window | Mode | Invested | Net | Return | XIRR/yr |
+|---|---|---|---|---|---|
+| 2y | signal | 10,500 | 1,569 | 14.9% | 14.5% |
+| 2y | blind | 10,500 | 1,707 | 16.3% | 15.7% |
+| 1y | signal | 5,200 | 265 | 5.1% | 10.4% |
+| 1y | blind | 5,200 | 384 | 7.4% | 15.1% |
+
+- Here the signal trails blind buying on both windows, inside the seed spread (1y return 0.7-9.2% against
+  1.1-13.7%). The smaller lists had it ahead over the last year, so the lead there was not robust.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
