@@ -18,7 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeLadders } from "../web/reports/ladder.js";
 import { defaultSettings } from "../web/reports/settings.js";
-import { dayKey, loadSeries, readCatalog, readSymbolList } from "./ladder_portfolio_backtest.mjs";
+import { dayKey, loadSeries, readCatalog, readSymbolList, ytdReturnFn } from "./ladder_portfolio_backtest.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EMPTY_RANKINGS = { ranking: [] };
@@ -69,8 +69,10 @@ function shuffled(list, seed, day) {
   return out;
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null }) {
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
+  if (![null, "ytd"].includes(fundingRank)) throw new Error(`fundingRank must be ytd, got ${fundingRank}`);
+  if (fundingRank !== null && seed !== null) throw new Error("fundingRank and seed both set the funding order");
   if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
   if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
   const base = defaultSettings();
@@ -92,6 +94,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     });
   }
   const days = [...byDay.keys()].sort();
+  const ytd = fundingRank === "ytd" ? ytdReturnFn(series) : null;
   const open = new Map();
   const lastClose = new Map();
   const closed = [];
@@ -142,54 +145,67 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
           lad.done = true;
           soldToday.add(symbol);
         } else {
-          survivors.push({ symbol, lad, state, bar });
+          survivors.push({ symbol, i, lad, state, bar });
         }
       }
       if (open.has(symbol)) open.set(symbol, open.get(symbol).filter((l) => !l.done));
       if (open.get(symbol)?.length === 0) open.delete(symbol);
     }
 
-    for (const { symbol, lad, state, bar } of survivors) {
+    const buyRung = ({ symbol, lad, state, bar }) => {
       const next = state.activeRung;
-      if (next >= lad.settings.rungAmountsEur.length) continue;
+      if (next >= lad.settings.rungAmountsEur.length) return;
       const trigPct = state.effectiveTriggers[next];
-      if (trigPct == null) continue;
+      if (trigPct == null) return;
       const trigPx = state.basePrice * (1 + trigPct / 100);
-      if (bar.low > trigPx) continue;
+      if (bar.low > trigPx) return;
       const amount = lad.settings.rungAmountsEur[next];
       if (!unlimited && amount > cash + 1e-9) {
         blocked.rungCash += 1;
-        continue;
+        return;
       }
       cash -= amount;
       lad.legs.push(leg(symbol, lad.legs.length, amount, Math.min(bar.open, trigPx), day));
-    }
+    };
 
-    for (const { symbol, i } of seed === null ? todays : shuffled(todays, seed, day)) {
+    const openR1 = ({ symbol, i }) => {
       const s = series.get(symbol);
-      if (!s.entry[i] || soldToday.has(symbol)) continue;
+      if (!s.entry[i] || soldToday.has(symbol)) return;
       const ladders = open.get(symbol) ?? [];
       const openCount = totalCap === Infinity ? 0 : [...open.values()].reduce((n, l) => n + l.length, 0);
       if (ladders.length >= cap) {
         blocked.cap += 1;
-        continue;
+        return;
       }
       if (openCount >= totalCap) {
         blocked.totalCap += 1;
-        continue;
+        return;
       }
       if (gate !== "none" && ladders.some((l) => l.legs.length < GATE_LEGS[gate])) {
         blocked.gate += 1;
-        continue;
+        return;
       }
       const amount = rungs[0];
       if (!unlimited && amount > cash + 1e-9) {
         blocked.cash += 1;
-        continue;
+        return;
       }
       cash -= amount;
       const lad = { openDate: day, legs: [leg(symbol, 0, amount, s.bars[i].close, day)], settings: settingsOf() };
       open.set(symbol, [...ladders, lad]);
+    };
+
+    if (ytd === null) {
+      for (const r of survivors) buyRung(r);
+      for (const c of seed === null ? todays : shuffled(todays, seed, day)) openR1(c);
+    } else {
+      // One list for rung buys and new R1s, best year-to-date instrument first; a rung goes before an R1 of the same instrument.
+      const items = [
+        ...survivors.map((r) => ({ symbol: r.symbol, kind: 0, rank: ytd(r.symbol, r.i), run: () => buyRung(r) })),
+        ...todays.map((c) => ({ symbol: c.symbol, kind: 1, rank: ytd(c.symbol, c.i), run: () => openR1(c) })),
+      ];
+      items.sort((a, b) => b.rank - a.rank || a.symbol.localeCompare(b.symbol) || a.kind - b.kind);
+      for (const item of items) item.run();
     }
 
     let invested = 0;

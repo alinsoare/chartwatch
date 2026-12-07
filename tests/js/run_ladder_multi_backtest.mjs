@@ -108,6 +108,16 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   check("every seed opens two ladders", [1, 2, 3].every((seed) => runMulti({ ...opts, seed }).openAtEndCount === 2));
 }
 
+{
+  // Cash for one R1: Z gained 100% over the prior year and A 10%, so the YTD rank funds Z although A sorts first.
+  const bars = (closes) => closes.map((c, i) => ({ time: Date.UTC(2025, 11, 29 + i) / 1000, open: c, high: c, low: c, close: c }));
+  const mk = (closes) => ({ bars: bars(closes), entry: closes.map((_, i) => i === 3) });
+  const series = new Map([["A", mk([100, 105, 110, 110])], ["Z", mk([100, 150, 200, 200])]]);
+  const opts = { series, start: "2025-12-29", rungs: [300, 500, 800, 1300], capital: 300, cap: 1 };
+  check("alphabetical order funds A", runMulti(opts).openAtEnd[0].symbol === "A");
+  check("YTD rank funds the instrument with the best return", runMulti({ ...opts, fundingRank: "ytd" }).openAtEnd[0].symbol === "Z");
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);
