@@ -555,6 +555,43 @@ was not checked on the Deutsche Börse site. 30 seeds, taxed like a sale; the se
 - Profit peaked early (semi-blind 21.1% on 2025-11-03 with 4,900 deposited) and sat well below that through 2026
   before recovering to 15-18%. A calm pair: the signal's p10-p95 band at the end is 0.7 points.
 
+### Microsoft and Apple, one instrument each
+
+`MSF.DE` and `APC.DE` (Xetra). With one instrument there is no pick to shuffle, so the 30 seeds give identical
+results and one column per mode is enough. Taxed like a sale; the semi-blind run is deterministic.
+
+| Instrument | Window | Mode | Buys | Invested | Net | Return | XIRR/yr |
+|---|---|---|---|---|---|---|---|
+| Microsoft | 2y | signal | 35 | 3,500 | 157 | 4.5% | 4.8% |
+| Microsoft | 2y | blind | 105 | 10,500 | 514 | 4.9% | 4.8% |
+| Microsoft | 2y | semi-blind | 40 | 10,500 deposited | 447 | 4.3% | 4.2% |
+| Microsoft | 1y | signal | 19 | 1,900 | 113 | 5.9% | 12.7% |
+| Microsoft | 1y | blind | 52 | 5,200 | 393 | 7.6% | 15.5% |
+| Microsoft | 1y | semi-blind | 20 | 5,200 deposited | 353 | 6.8% | 13.9% |
+| Apple | 2y | signal | 33 | 3,300 | 1,415 | 42.9% | 37.1% |
+| Apple | 2y | blind | 105 | 10,500 | 3,962 | 37.7% | 35.3% |
+| Apple | 2y | semi-blind | 30 | 10,500 deposited | 4,014 | 38.2% | 35.7% |
+| Apple | 1y | signal | 19 | 1,900 | 629 | 33.1% | 54.6% |
+| Apple | 1y | blind | 52 | 5,200 | 1,216 | 23.4% | 50.2% |
+| Apple | 1y | semi-blind | 17 | 5,200 deposited | 1,101 | 21.2% | 45.2% |
+
+Profit over time (2y, share of money invested so far; signal / blind / semi-blind):
+
+| Date | Microsoft | Apple |
+|---|---|---|
+| 2025-05-27 | 5.0% / 4.9% / 3.3% | -15.4% / -15.1% / -9.5% |
+| 2025-09-10 | 6.6% / 6.4% / 5.2% | -2.4% / -2.7% / 0.9% |
+| 2025-12-30 | 1.5% / 1.1% / 0.6% | 14.1% / 11.9% / 14.2% |
+| 2026-04-21 | -8.3% / -8.3% / -8.3% | 8.8% / 8.4% / 10.1% |
+| 2026-08-06 | 10.9% / 10.3% / 9.5% | 24.3% / 22.2% / 23.5% |
+| 2026-11-20 | 11.6% / 11.9% / 11.1% | 41.1% / 36.8% / 37.3% |
+| 2026-12-04 | 4.5% / 4.9% / 4.3% | 42.9% / 37.7% / 38.2% |
+
+- Microsoft: the semi-blind peak is 22.2% (2026-11-04, 2,244 on 10,100 deposited) and it ended at 4.3% (447);
+  almost all the euro gain went in the last month. The signal fired in 35 of 105 weeks and adds nothing.
+- Apple: the semi-blind peak is 41.3% (2026-11-27, 4,295 on 10,400 deposited), ending at 38.2%. The signal bought
+  in 33 of 105 weeks and is 1-5 points of XIRR ahead of blind buying, which on one instrument is not an edge.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
