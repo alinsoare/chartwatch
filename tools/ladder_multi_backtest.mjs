@@ -9,7 +9,7 @@
  * Rules: entry at the close when score >= 2; every ladder is independent (own rung triggers from its own R1,
  * own net TP on its own average, no stop-loss); exits are checked before rungs on a bar, rungs fill at
  * min(open, trigger), a TP sells at max(open, target). A new R1 needs fewer than `cap` open ladders on the
- * instrument and, with gate r2plus, every open ladder already at R2 or deeper, read at the close after the
+ * instrument, fewer than `totalCap` across all instruments and, with gate r2plus, every open ladder already at R2 or deeper, read at the close after the
  * bar's fills. A signal that finds the gate closed, the cap reached or too little cash is dropped, as is any
  * signal on a bar where one of the instrument's ladders sold.
  */
@@ -50,8 +50,9 @@ function evaluate(lad, asOf) {
   };
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none" }) {
-  if (!(Number.isInteger(cap) && cap >= 1)) throw new Error(`cap must be a positive integer, got ${cap}`);
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity }) {
+  if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
+  if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
   if (!["none", "r2plus"].includes(gate)) throw new Error(`gate must be none or r2plus, got ${gate}`);
   const base = defaultSettings();
   if (rungs.length > base.rungTriggersPct.length) throw new Error(`at most ${base.rungTriggersPct.length} rungs`);
@@ -75,7 +76,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   const open = new Map();
   const lastClose = new Map();
   const closed = [];
-  const blocked = { cap: 0, gate: 0, cash: 0, rungCash: 0 };
+  const blocked = { cap: 0, totalCap: 0, gate: 0, cash: 0, rungCash: 0 };
   let cash = unlimited ? 0 : capital;
   let realized = 0;
   let peakInvested = 0;
@@ -140,8 +141,13 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       const s = series.get(symbol);
       if (!s.entry[i] || soldToday.has(symbol)) continue;
       const ladders = open.get(symbol) ?? [];
+      const openCount = totalCap === Infinity ? 0 : [...open.values()].reduce((n, l) => n + l.length, 0);
       if (ladders.length >= cap) {
         blocked.cap += 1;
+        continue;
+      }
+      if (openCount >= totalCap) {
+        blocked.totalCap += 1;
         continue;
       }
       if (gate === "r2plus" && ladders.some((l) => l.legs.length < 2)) {
@@ -208,6 +214,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   for (const c of closed) rungAtClose[`R${c.rung}`] = (rungAtClose[`R${c.rung}`] ?? 0) + 1;
   return {
     cap,
+    totalCap,
     gate,
     capital: unlimited ? "unlimited" : capital,
     from: days[0],

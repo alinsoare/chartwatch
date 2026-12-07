@@ -74,6 +74,13 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   check("funding: initial, top-ups and total", r.funding.initial === 300 && r.funding.topups === 300 && r.funding.topupCount === 1 && r.funding.total === 600, JSON.stringify(r.funding));
 }
 
+{
+  // The total cap counts open ladders across instruments; the gate stays per instrument.
+  const flat = () => instrument(Array(5).fill(100), [0, 1]);
+  const r = runMulti({ series: new Map([["A", flat()], ["B", flat()], ["C", flat()]]), start: "2026-01-01", rungs: [300, 500, 800, 1300], tpPct: 13, cap: Infinity, totalCap: 2 });
+  check("total cap limits ladders across instruments", r.openAtEndCount === 2 && r.blocked.totalCap > 0, JSON.stringify(r.blocked));
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);

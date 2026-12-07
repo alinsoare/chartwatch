@@ -149,10 +149,104 @@ Five stocks and five ETFs, rungs 200/300/500/800:
 | 2nd year | cap 10 | €3,914 | €18,871 (init €600, +46) | €1,690 | 144 | 70 | 10 | 17.0% | €3,914 | 9.8% | 3.9% |
 | 2nd year | cap 10 R2-gated | €574 | €2,998 (init €600, +10) | €310 | 20 | 11 | 3 | 15.9% | €574 | 1.4% | 0.8% |
 
-- **Cap 10 R2-gated is cap 5 R2-gated.** The gate never let more than five ladders open on one instrument (4 in the 2nd year of the 91, 3 on the ten), so a higher cap changes nothing. The gate, not the cap, is the limit.
+- **Cap 10 R2-gated is cap 5 R2-gated.** At most five ladders were ever open on one instrument (4 in the 2nd year of the 91, 3 on the ten). In the 91-instrument 2-year run cap 5 blocked one signal that cap 10 blocked by the gate instead, so the two runs trade identically. The gate is the limit, not the cap.
 - **Ungated, doubling the cap roughly doubles everything and the per-euro return holds.** 91 instruments, 2 years, 300 rungs: net €49,736 to €90,116, funding €195,749 to €358,571, net over peak 23.0% to 21.8%. The funding for ten ladders per instrument is more than nine times the €40k.
 - **At €40k cap 10 buys nothing over cap 5.** 33.1% against 33.4% over 2 years, 27.8% against 25.5% in the 2nd year; the cash runs out first, with the same two-fold funding order caveat as before.
 - **On the ten instruments cap 10 earns less per euro than cap 5** (2 years, 300 rungs: 33.2% against 36.1% on peak capital) and needs €34,282 against €18,893.
+
+## Total cap
+
+The cap is also tested as a limit on open ladders across all instruments, with the R2 gate kept per instrument and no per-instrument cap. A signal that finds the total reached is dropped. Same-day signals take slots in alphabetical order of symbol, so the capped figures are one slot order, not a median. Net, funding and the open count are unlimited-cash runs; the last two columns repeat the run with €40k.
+
+91 instruments:
+
+| Window | Rungs | Total cap | Net | Funding | Open at end | Max/inst | Net / peak | €40k net | €40k return |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | 10 | €879 | €9,417 | 10 | 3 | 8.4% | €879 | 2.2% |
+| 2 years | 300/500/800/1300 | 20 | €1,453 | €12,565 | 20 | 3 | 9.8% | €1,453 | 3.6% |
+| 2 years | 300/500/800/1300 | 50 | €5,433 | €26,450 | 50 | 4 | 18.0% | €5,433 | 13.6% |
+| 2 years | 300/500/800/1300 | none | €13,458 | €50,448 | 115 | 5 | 22.0% | €10,619 | 26.5% |
+| 2 years | 200/300/500/800 | 10 | €614 | €5,870 | 10 | 3 | 9.3% | €614 | 1.5% |
+| 2 years | 200/300/500/800 | 20 | €1,054 | €8,053 | 20 | 3 | 11.2% | €1,054 | 2.6% |
+| 2 years | 200/300/500/800 | 50 | €3,909 | €16,867 | 50 | 4 | 20.3% | €3,909 | 9.8% |
+| 2 years | 200/300/500/800 | none | €8,773 | €32,599 | 115 | 5 | 22.3% | €8,773 | 21.9% |
+| 2nd year | 300/500/800/1300 | 10 | €892 | €4,878 | 10 | 2 | 16.8% | €892 | 2.2% |
+| 2nd year | 300/500/800/1300 | 20 | €1,579 | €7,314 | 20 | 2 | 19.0% | €1,579 | 3.9% |
+| 2nd year | 300/500/800/1300 | 50 | €3,582 | €18,296 | 50 | 3 | 16.7% | €3,582 | 9.0% |
+| 2nd year | 300/500/800/1300 | none | €5,143 | €41,309 | 105 | 4 | 10.8% | €5,006 | 12.5% |
+| 2nd year | 200/300/500/800 | 10 | €522 | €3,488 | 10 | 2 | 14.1% | €522 | 1.3% |
+| 2nd year | 200/300/500/800 | 20 | €1,026 | €5,112 | 20 | 2 | 18.0% | €1,026 | 2.6% |
+| 2nd year | 200/300/500/800 | 50 | €2,344 | €12,200 | 50 | 3 | 16.7% | €2,344 | 5.9% |
+| 2nd year | 200/300/500/800 | none | €3,386 | €26,678 | 105 | 4 | 11.0% | €3,386 | 8.5% |
+
+50 stocks:
+
+| Window | Rungs | Total cap | Net | Funding | Open at end | Max/inst | Net / peak | €40k net | €40k return |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | 10 | €860 | €10,483 | 10 | 2 | 7.3% | €860 | 2.1% |
+| 2 years | 300/500/800/1300 | 20 | €1,657 | €13,714 | 20 | 2 | 10.5% | €1,657 | 4.1% |
+| 2 years | 300/500/800/1300 | 50 | €5,489 | €29,378 | 50 | 4 | 15.8% | €5,489 | 13.7% |
+| 2 years | 300/500/800/1300 | none | €6,892 | €36,022 | 65 | 5 | 16.3% | €6,892 | 17.2% |
+| 2 years | 200/300/500/800 | 10 | €528 | €6,249 | 10 | 3 | 7.4% | €528 | 1.3% |
+| 2 years | 200/300/500/800 | 20 | €764 | €8,388 | 20 | 3 | 7.9% | €764 | 1.9% |
+| 2 years | 200/300/500/800 | 50 | €3,289 | €18,687 | 50 | 4 | 14.9% | €3,289 | 8.2% |
+| 2 years | 200/300/500/800 | none | €4,471 | €23,105 | 65 | 5 | 16.4% | €4,471 | 11.2% |
+| 2nd year | 300/500/800/1300 | 10 | €473 | €4,833 | 10 | 2 | 8.9% | €473 | 1.2% |
+| 2nd year | 300/500/800/1300 | 20 | €925 | €8,789 | 20 | 3 | 9.2% | €925 | 2.3% |
+| 2nd year | 300/500/800/1300 | 50 | €2,471 | €18,393 | 50 | 3 | 11.3% | €2,471 | 6.2% |
+| 2nd year | 300/500/800/1300 | none | €2,631 | €20,239 | 55 | 3 | 11.0% | €2,631 | 6.6% |
+| 2nd year | 200/300/500/800 | 10 | €280 | €3,458 | 10 | 2 | 7.6% | €280 | 0.7% |
+| 2nd year | 200/300/500/800 | 20 | €803 | €5,946 | 20 | 3 | 12.2% | €803 | 2.0% |
+| 2nd year | 200/300/500/800 | 50 | €1,665 | €12,234 | 50 | 3 | 12.0% | €1,665 | 4.2% |
+| 2nd year | 200/300/500/800 | none | €1,742 | €13,208 | 55 | 3 | 11.2% | €1,742 | 4.4% |
+
+41 ETFs:
+
+| Window | Rungs | Total cap | Net | Funding | Open at end | Max/inst | Net / peak | €40k net | €40k return |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | 10 | €1,495 | €4,422 | 10 | 1 | 33.2% | €1,495 | 3.7% |
+| 2 years | 300/500/800/1300 | 20 | €3,202 | €9,759 | 20 | 2 | 32.0% | €3,202 | 8.0% |
+| 2 years | 300/500/800/1300 | 50 | €6,465 | €20,140 | 49 | 3 | 28.2% | €6,465 | 16.2% |
+| 2 years | 300/500/800/1300 | none | €6,566 | €20,740 | 50 | 4 | 27.9% | €6,566 | 16.4% |
+| 2 years | 200/300/500/800 | 10 | €961 | €2,848 | 10 | 1 | 33.1% | €961 | 2.4% |
+| 2 years | 200/300/500/800 | 20 | €2,185 | €6,239 | 20 | 2 | 34.1% | €2,185 | 5.5% |
+| 2 years | 200/300/500/800 | 50 | €4,235 | €13,060 | 49 | 3 | 28.6% | €4,235 | 10.6% |
+| 2 years | 200/300/500/800 | none | €4,302 | €13,460 | 50 | 4 | 28.3% | €4,302 | 10.8% |
+| 2nd year | 300/500/800/1300 | 10 | €862 | €3,000 | 10 | 1 | 28.7% | €862 | 2.2% |
+| 2nd year | 300/500/800/1300 | 20 | €1,403 | €7,312 | 20 | 1 | 15.9% | €1,403 | 3.5% |
+| 2nd year | 300/500/800/1300 | 50 | €2,453 | €20,469 | 49 | 3 | 10.7% | €2,453 | 6.1% |
+| 2nd year | 300/500/800/1300 | none | €2,512 | €21,069 | 50 | 4 | 10.7% | €2,512 | 6.3% |
+| 2nd year | 200/300/500/800 | 10 | €575 | €2,000 | 10 | 1 | 28.7% | €575 | 1.4% |
+| 2nd year | 200/300/500/800 | 20 | €928 | €4,712 | 20 | 1 | 16.3% | €928 | 2.3% |
+| 2nd year | 200/300/500/800 | 50 | €1,605 | €13,188 | 49 | 3 | 10.8% | €1,605 | 4.0% |
+| 2nd year | 200/300/500/800 | none | €1,644 | €13,588 | 50 | 4 | 10.8% | €1,644 | 4.1% |
+
+Five stocks and five ETFs:
+
+| Window | Rungs | Total cap | Net | Funding | Open at end | Max/inst | Net / peak | €40k net | €40k return |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | 10 | €1,728 | €4,422 | 10 | 2 | 38.4% | €1,728 | 4.3% |
+| 2 years | 300/500/800/1300 | 20 | €1,755 | €5,322 | 13 | 3 | 28.3% | €1,755 | 4.4% |
+| 2 years | 300/500/800/1300 | 50 | €1,755 | €5,322 | 13 | 3 | 28.3% | €1,755 | 4.4% |
+| 2 years | 300/500/800/1300 | none | €1,755 | €5,322 | 13 | 3 | 28.3% | €1,755 | 4.4% |
+| 2 years | 200/300/500/800 | 10 | €1,120 | €2,848 | 10 | 2 | 38.6% | €1,120 | 2.8% |
+| 2 years | 200/300/500/800 | 20 | €1,140 | €3,448 | 13 | 3 | 28.5% | €1,140 | 2.8% |
+| 2 years | 200/300/500/800 | 50 | €1,140 | €3,448 | 13 | 3 | 28.5% | €1,140 | 2.8% |
+| 2 years | 200/300/500/800 | none | €1,140 | €3,448 | 13 | 3 | 28.5% | €1,140 | 2.8% |
+| 2nd year | 300/500/800/1300 | 10 | €845 | €4,385 | 10 | 3 | 16.0% | €845 | 2.1% |
+| 2nd year | 300/500/800/1300 | 20 | €881 | €4,685 | 11 | 3 | 15.7% | €881 | 2.2% |
+| 2nd year | 300/500/800/1300 | 50 | €881 | €4,685 | 11 | 3 | 15.7% | €881 | 2.2% |
+| 2nd year | 300/500/800/1300 | none | €881 | €4,685 | 11 | 3 | 15.7% | €881 | 2.2% |
+| 2nd year | 200/300/500/800 | 10 | €640 | €2,467 | 10 | 2 | 24.6% | €640 | 1.6% |
+| 2nd year | 200/300/500/800 | 20 | €574 | €2,998 | 11 | 3 | 15.9% | €574 | 1.4% |
+| 2nd year | 200/300/500/800 | 50 | €574 | €2,998 | 11 | 3 | 15.9% | €574 | 1.4% |
+| 2nd year | 200/300/500/800 | none | €574 | €2,998 | 11 | 3 | 15.9% | €574 | 1.4% |
+
+- **A total cap trades return for capital.** On the 91 instruments (300 rungs, 2 years) caps of 10, 20 and 50 earn €879, €1,453 and €5,433 against €13,458 uncapped, on funding of €9,417, €12,565 and €26,450 against €50,448. Net over peak capital rises with the cap, from 8.4% to 22.0%.
+- **At €40k a small cap strands the cash.** With caps of 10 and 20 the net equals the unlimited run and the return is 2–4%; uncapped it is 26.5%. The cap binds before the cash does, so the strategy cannot use the account.
+- **A cap of 50 costs ETFs little and stocks more.** Over 2 years the 41 ETFs earn €6,465 at cap 50 against €6,566 uncapped, with 123 signals blocked. The 50 stocks hold 65 ladders uncapped at the end, and cap 50 earns €5,489 against €6,892.
+- **Small caps favour ETFs.** At cap 10 the ETFs earn 33.2% on peak capital over 2 years against 7.3% for stocks.
+- **On the ten instruments only cap 10 binds.** Caps of 20 and 50 blocked no signal, so they equal no cap.
 
 ## Reading
 
@@ -172,7 +266,7 @@ Five stocks and five ETFs, rungs 200/300/500/800:
 
 ## Harness
 
-`tools/ladder_multi_backtest.mjs` (the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers.
+`tools/ladder_multi_backtest.mjs` (`cap` limits ladders per instrument, `totalCap` across all instruments; the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers.
 
 ```bash
 node tools/ladder_multi_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv \
