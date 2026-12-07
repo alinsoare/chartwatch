@@ -527,6 +527,34 @@ Peak day (best share on a day with at least 1,000 deposited; 1y window: at least
 Two y-axes: the five broad lists on the left, NVD + AMD and INL + ORC (dashed) on the right, because those two
 reach 125-146% against 22% at most. The scales differ, so read the dashed lines against the right axis only.
 
+### Amazon and Tesla
+
+`AMZ.DE` and `TL0.DE` (Xetra). Tesla was not in the research DB; its Xetra bars come from Yahoo, and the ticker
+was not checked on the Deutsche Börse site. 30 seeds, taxed like a sale; the semi-blind run is deterministic.
+
+| Window | Mode | Buys | Invested | Net | Return | Return range | XIRR/yr |
+|---|---|---|---|---|---|---|---|
+| 2y | signal | 86 | 8,600 | 1,479 | 17.2% | 16.7-17.8% | 18.3% |
+| 2y | blind | 105 | 10,500 | 1,677 | 16.0% | 13.6-17.6% | 15.4% |
+| 2y | semi-blind | 65 | 10,500 deposited | 1,565 | 14.9% | | 14.4% |
+| 1y | signal | 48 | 4,800 | 525 | 10.9% | 10.3-11.9% | 22.8% |
+| 1y | blind | 52 | 5,200 | 576 | 11.1% | 8.9-13.2% | 22.9% |
+| 1y | semi-blind | 38 | 5,200 deposited | 523 | 10.1% | | 20.8% |
+
+| Date (2y) | Invested | p10 | p50 | p90 | p95 | Blind p90/p95 | Semi-blind |
+|---|---|---|---|---|---|---|---|
+| 2025-05-27 | 1,600 | 3.2% | 3.9% | 5.0% | 5.0% | 1.6% / 1.8% | -5.6% |
+| 2025-09-10 | 2,900 | 5.9% | 6.1% | 6.3% | 6.3% | 4.1% / 5.0% | 2.0% |
+| 2025-12-30 | 4,200 | 17.4% | 18.2% | 19.2% | 19.6% | 14.2% / 15.1% | 12.2% |
+| 2026-04-21 | 5,600 | 9.6% | 9.9% | 10.2% | 10.4% | 8.5% / 9.1% | 5.4% |
+| 2026-08-06 | 7,000 | 3.2% | 4.0% | 5.0% | 5.2% | 6.1% / 7.8% | 0.8% |
+| 2026-11-20 | 8,400 | 7.9% | 8.2% | 8.8% | 8.9% | 8.7% / 8.9% | 5.7% |
+| 2026-12-04 | 8,600 | 17.0% | 17.2% | 17.6% | 17.7% | 17.2% / 17.3% | 14.9% |
+
+- The three modes land within a few points of each other, inside the seed spread: no edge from the signal.
+- Profit peaked early (semi-blind 21.1% on 2025-11-03 with 4,900 deposited) and sat well below that through 2026
+  before recovering to 15-18%. A calm pair: the signal's p10-p95 band at the end is 0.7 points.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
