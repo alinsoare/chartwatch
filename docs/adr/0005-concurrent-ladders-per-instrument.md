@@ -417,6 +417,17 @@ Cap 10 against cap 20 for the gated variants (300 rungs, YTD rank). The two caps
 | Ten | R2 | €40,881 (−€35) | 2.3% | 11 / 20 | 3 | 494 |
 | Ten | R3 | €40,773 (−€63) | 1.8% | 9 / 18 | 2 | 498 |
 
+Gate off (no R-gate), cap 10 and cap 20, 300 rungs. Here the cap is the only limit on ladders per instrument, so the two differ:
+
+| List | Cap | Return, YTD rank | Final value (unrealized) | Max DD | Open / closed | Max/inst | Signals blocked by cap | Return, alphabetical |
+|---|---|---|---|---|---|---|---|---|
+| 91 | 10 | 12.5% | €43,617 (−€3,237) | 20.4% | 149 / 170 | 10 | 57 | 30.8% |
+| 91 | 20 | 12.7% | €43,660 (−€3,195) | 20.2% | 149 / 170 | 11 | 0 | 22.4% |
+| 272 | 10 | 13.1% | €43,799 (−€6,724) | 29.5% | 146 / 260 | 10 | 12 | 23.5% |
+| 272 | 20 | 13.7% | €43,964 (−€6,519) | 28.9% | 147 / 259 | 14 | 0 | 16.5% |
+| Ten | 10 | 20.8% | €45,978 (−€397) | 10.4% | 70 / 145 | 10 | 310 | 20.8% |
+| Ten | 20 | 25.8% | €47,399 (−€687) | 13.5% | 104 / 193 | 20 | 116 | 25.0% |
+
 - **The YTD rank hurts the cash-bound strategies on the 91.** Cap 5 falls from a 24.4% median over random funding orders to 13.9%, and the 8/13/21% decision from 20.2% to 13.2%. They run out of cash, so the order decides, and funding the year's leaders first is a worse order than a random one. For a ladder that buys dips this is the opposite of the intuition that strength should come first; the cause was not investigated.
 - **Strategies that keep cash barely change.** Cap 1, cap 10 R3-gated and the 200-rung R2-gated run end with at least €196 free on the 91 and return the same under any order.
 - **On the 91 the top three are a tie** (16.3–16.9%), and the YTD rank only matches the random-order median for them.
@@ -425,6 +436,7 @@ Cap 10 against cap 20 for the gated variants (300 rungs, YTD rank). The two caps
 - **Every strategy ends with its open ladders below cost** (the parenthesised figure is negative in every row), and the 8/13/21% runs hold the largest open loss with only 15–16 ladders open (−€7,812 and −€8,622 on the 272).
 - **On the ten instruments the rank changes nothing.** Free cash never falls below about €3,000 in any run, so no two instruments ever compete for it. The strategies that deploy the most (the 8/13/21% runs and cap 5) return 12.5–14.4%; the gated, one-ladder and 200-rung runs leave about €17,600 idle and return 2–3%.
 - **A cap above 3 changes nothing under either gate in this window.** Cap 10 and cap 20 never block a signal; the R2 gate reaches 3 ladders on one instrument and the R3 gate 2. Over the 2 years of the earlier tables the R2 gate reached 5, so the cap matters only for longer windows.
+- **With the gate off, cash decides on the 91 and the 272.** Cap 20 blocks no signal there and adds little over cap 10 (12.7% against 12.5%, 13.7% against 13.1%), and the YTD rank returns about half of the alphabetical order (12.5% against 30.8% on the 91 at cap 10). Drawdowns reach 20% on the 91 and 29% on the 272, against 11–19% with the R2 or R3 gate. On the ten instruments cash suffices and cap 20 beats cap 10 (25.8% against 20.8%), with 116 signals still blocked.
 - **No ranking is stable between the two lists.** Only the half-rung strategy is in both top threes.
 
 ## Reading
