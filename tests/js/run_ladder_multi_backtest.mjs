@@ -91,6 +91,23 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   
 }
 
+{
+  // €300 covers one R1; a €300 top-up on 2026-01-07 funds the signal that was dropped for cash on day 1.
+  const s = instrument(Array(6).fill(100), [0, 1, 4]);
+  const r = run(s, { cap: 5, capital: 300, topups: [{ from: "2026-01-07", amount: 300 }] });
+  check("top-up funds a later R1", r.openAtEndCount === 2 && r.blocked.cash === 1 && r.deposited === 600, JSON.stringify({ open: r.openAtEndCount, blocked: r.blocked, deposited: r.deposited }));
+}
+
+{
+  // A seed only reorders which same-day signal gets the cash; it never changes how many ladders open.
+  const flat = () => instrument(Array(4).fill(100), [0]);
+  const series = new Map(["A", "B", "C", "D"].map((k) => [k, flat()]));
+  const opts = { series, start: "2026-01-01", rungs: [300, 500, 800, 1300], capital: 600, cap: 1 };
+  const seeded = new Set([1, 2, 3, 4, 5, 6].map((seed) => runMulti({ ...opts, seed }).openAtEnd.map((l) => l.symbol).sort().join()));
+  check("seeded order picks different instruments", seeded.size > 1, [...seeded].join(" | "));
+  check("every seed opens two ladders", [1, 2, 3].every((seed) => runMulti({ ...opts, seed }).openAtEndCount === 2));
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);

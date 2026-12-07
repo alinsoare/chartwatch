@@ -51,7 +51,25 @@ function evaluate(lad, asOf) {
   };
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity }) {
+/** Seeded order of a day's R1 candidates (mulberry32 over the seed and the day), so cash-bound runs can be repeated across funding orders. */
+function shuffled(list, seed, day) {
+  let a = (seed * 2654435761 + Number(day.replaceAll("-", ""))) >>> 0;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
   if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
   if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
@@ -79,6 +97,9 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   const closed = [];
   const blocked = { cap: 0, totalCap: 0, gate: 0, cash: 0, rungCash: 0 };
   let cash = unlimited ? 0 : capital;
+  // Deposits land at the first bar on or after their date; drawdown is read net of them.
+  const pendingTopups = [...topups].sort((a, b) => a.from.localeCompare(b.from));
+  let topped = 0;
   let realized = 0;
   let peakInvested = 0;
   let maxLadders = 0;
@@ -86,6 +107,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   let maxDdEur = 0;
   let peakEquity = capital;
   let maxDdPct = 0;
+  let minCash = capital;
   const pnlCurve = [];
   const fundedCurve = [];
   // Capital an account must be funded with when closed-ladder cash is reused: cost basis held less realized profit.
@@ -93,6 +115,11 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   let funded = 0;
 
   for (const day of days) {
+    while (pendingTopups.length > 0 && pendingTopups[0].from <= day) {
+      const { amount } = pendingTopups.shift();
+      cash += amount;
+      topped += amount;
+    }
     const todays = byDay.get(day).sort((a, b) => a.symbol.localeCompare(b.symbol));
     const asOf = new Date(`${day}T00:00:00Z`);
     const survivors = [];
@@ -138,7 +165,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       lad.legs.push(leg(symbol, lad.legs.length, amount, Math.min(bar.open, trigPx), day));
     }
 
-    for (const { symbol, i } of todays) {
+    for (const { symbol, i } of seed === null ? todays : shuffled(todays, seed, day)) {
       const s = series.get(symbol);
       if (!s.entry[i] || soldToday.has(symbol)) continue;
       const ladders = open.get(symbol) ?? [];
@@ -191,10 +218,11 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     peakPnl = Math.max(peakPnl, pnl);
     maxDdEur = Math.max(maxDdEur, peakPnl - pnl);
     if (!unlimited) {
-      const equity = cash + market;
+      const equity = cash + market - topped;
       peakEquity = Math.max(peakEquity, equity);
       maxDdPct = Math.max(maxDdPct, ((peakEquity - equity) / peakEquity) * 100);
     }
+    if (!unlimited) minCash = Math.min(minCash, cash);
     pnlCurve.push([day, pnl]);
     fundedCurve.push([day, funded]);
   }
@@ -231,6 +259,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     funding: { ...funding, total: funded },
     maxLaddersPerInstrument: maxLadders,
     maxDrawdownEur: maxDdEur,
+    ...(!unlimited && { deposited: capital + topped, endEquity: cash + openInvested + unrealized, minCash }),
     ...(!unlimited && { returnPct: (net / capital) * 100, maxDrawdownPct: maxDdPct }),
     returnOnPeakPct: peakInvested > 0 ? (net / peakInvested) * 100 : null,
     blocked,

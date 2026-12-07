@@ -484,7 +484,7 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [] }) {
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
   for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
@@ -621,6 +621,10 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const days = [...byDay.keys()].sort();
 
   let cash = capital;
+  // Deposits after the first bar: each lands at the first bar on or after its date and sizes later ladders like capital.
+  const pendingTopups = [...topups].sort((a, b) => a.from.localeCompare(b.from));
+  let deposited = capital;
+  let topped = 0;
   let realized = 0;
   const open = new Map();
   const lastClose = new Map();
@@ -672,6 +676,12 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   };
 
   for (const day of days) {
+    while (pendingTopups.length > 0 && pendingTopups[0].from <= day) {
+      const { amount } = pendingTopups.shift();
+      cash += amount;
+      deposited += amount;
+      topped += amount;
+    }
     const todays = byDay.get(day).sort((a, b) => a.symbol.localeCompare(b.symbol));
     const asOf = new Date(`${day}T00:00:00Z`);
     const states = [];
@@ -763,9 +773,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         blocked.entries += 1;
         return;
       }
-      const settings = ladderSettings(sizing, capital + realized, escalationStepPct, triggersPct);
+      const settings = ladderSettings(sizing, deposited + realized, escalationStepPct, triggersPct);
       const amount = settings.rungAmountsEur[0];
-      if (amount > cash + 1e-9 || (reservePct > 0 && cash - amount < (reservePct / 100) * (capital + realized) - 1e-9)) {
+      if (amount > cash + 1e-9 || (reservePct > 0 && cash - amount < (reservePct / 100) * (deposited + realized) - 1e-9)) {
         blocked.entries += 1;
         return;
       }
@@ -873,8 +883,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     }
     const equity = cash + marketValue;
     maxLadderPct = Math.max(maxLadderPct, (largestCost / equity) * 100);
-    peakEquity = Math.max(peakEquity, equity);
-    maxDrawdownPct = Math.max(maxDrawdownPct, ((peakEquity - equity) / peakEquity) * 100);
+    const netOfDeposits = equity - topped;
+    peakEquity = Math.max(peakEquity, netOfDeposits);
+    maxDrawdownPct = Math.max(maxDrawdownPct, ((peakEquity - netOfDeposits) / peakEquity) * 100);
     maxDeployedPct = Math.max(maxDeployedPct, (marketValue / equity) * 100);
     minCash = Math.min(minCash, cash);
     equityCurve.push([day, equity]);
@@ -942,6 +953,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     from: days[0],
     to: lastDay,
     capital,
+    ...(topups.length > 0 && { deposited, topupTotal: topped }),
     closedCount: closed.length,
     rungAtClose,
     blocked,
