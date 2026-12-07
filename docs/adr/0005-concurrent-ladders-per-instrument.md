@@ -51,6 +51,14 @@ Variants: **cap 1** (the baseline: one ladder, as before), **cap 5 ungated** (a 
 | Design | cap 5 ungated | €14,116 | €129,400 | €13,879 | €3,570 | 8.9% | 16.1% |
 | Design | cap 5 gated | €3,919 | €33,300 | €3,308 | €3,919 | 9.8% | 8.1% |
 
+## Funding the unlimited runs
+
+Peak cost basis overstates what an account must put in, because cash from closed ladders is reused. The charts count the funding instead: on each day the cost basis held less the profit realized so far, and the account is funded whenever that exceeds what it has put in. The **initial investment** is the first day's requirement (ten R1s signalled on the first day, so €3,000 with the 300 rungs); every later rise is a **top-up**. The totals sit under the peak cost basis (two years, cap 1, 300 rungs: €41,926 against €44,700). The design window shows the same funding as two years because the requirement peaks early in 2025.
+
+![Unlimited-cash runs, rungs 300/500/800/1300](0005-unlimited-rungs-300.svg)
+
+![Unlimited-cash runs, rungs 200/300/500/800](0005-unlimited-rungs-200.svg)
+
 ## Stocks against ETFs
 
 Two years, rungs 300/500/800/1300, each half run on its own pool. "Net / peak" is the unlimited-cash net over its peak capital.

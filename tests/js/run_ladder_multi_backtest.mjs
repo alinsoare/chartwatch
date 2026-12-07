@@ -67,6 +67,13 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   check("cash caps the number of R1s", r.openAtEndCount === 1 && r.blocked.cash === 2, JSON.stringify(r.blocked));
 }
 
+{
+  // Day 0 funds R1 (300); a second R1 on day 1 needs a 300 top-up. A TP on day 3 returns cash and profit, so a later R1 needs none.
+  const s = instrument([100, 100, 100, 100, 100, 100], [0, 1, 4], { highs: { 3: 120 } });
+  const r = run(s, { cap: 5 });
+  check("funding: initial, top-ups and total", r.funding.initial === 300 && r.funding.topups === 300 && r.funding.topupCount === 1 && r.funding.total === 600, JSON.stringify(r.funding));
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);

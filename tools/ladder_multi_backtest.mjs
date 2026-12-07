@@ -85,6 +85,9 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   let peakEquity = capital;
   let maxDdPct = 0;
   const pnlCurve = [];
+  // Capital an account must be funded with when closed-ladder cash is reused: cost basis held less realized profit.
+  const funding = { initial: 0, topups: 0, topupCount: 0 };
+  let funded = 0;
 
   for (const day of days) {
     const todays = byDay.get(day).sort((a, b) => a.symbol.localeCompare(b.symbol));
@@ -167,6 +170,15 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
         }
       }
     }
+    const need = invested - realized;
+    if (need > funded + 1e-9) {
+      if (funded === 0) funding.initial = need;
+      else {
+        funding.topups += need - funded;
+        funding.topupCount += 1;
+      }
+      funded = need;
+    }
     peakInvested = Math.max(peakInvested, invested);
     maxLadders = Math.max(maxLadders, [...open.values()].reduce((m, l) => Math.max(m, l.length), 0));
     const pnl = realized + market - invested;
@@ -208,6 +220,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     unrealized,
     net,
     peakInvested,
+    funding: { ...funding, total: funded },
     maxLaddersPerInstrument: maxLadders,
     maxDrawdownEur: maxDdEur,
     ...(!unlimited && { returnPct: (net / capital) * 100, maxDrawdownPct: maxDdPct }),
@@ -284,8 +297,8 @@ async function main() {
     return;
   }
   console.log(`${series.size} instruments${missing.length ? ` (no D1 bars: ${missing.join(", ")})` : ""}, rungs ${opts.rungs.join("/")}, net TP ${opts.tp}%\n`);
-  const head = ["group", "capital", "cap", "gate", "from", "to", "net", "ret%", "ret/peak%", "peak inv", "maxDD €", "maxDD%", "closed", "open", "max/inst", "blk cap", "blk gate", "blk cash", "blk rung"];
-  const rows = results.map((r) => [r.group, fmt(r.capital === "unlimited" ? NaN : r.capital) === "NaN" ? "unltd" : fmt(r.capital), String(r.cap), r.gate, r.from, r.to, fmt(r.net), fmt(r.returnPct, 1), fmt(r.returnOnPeakPct, 1), fmt(r.peakInvested), fmt(r.maxDrawdownEur), fmt(r.maxDrawdownPct, 1), String(r.closedCount), String(r.openAtEndCount), String(r.maxLaddersPerInstrument), String(r.blocked.cap), String(r.blocked.gate), String(r.blocked.cash), String(r.blocked.rungCash)]);
+  const head = ["group", "capital", "cap", "gate", "from", "to", "net", "ret%", "ret/peak%", "peak inv", "maxDD €", "maxDD%", "closed", "open", "max/inst", "blk cap", "blk gate", "blk cash", "blk rung", "initial", "topups", "n top"];
+  const rows = results.map((r) => [r.group, fmt(r.capital === "unlimited" ? NaN : r.capital) === "NaN" ? "unltd" : fmt(r.capital), String(r.cap), r.gate, r.from, r.to, fmt(r.net), fmt(r.returnPct, 1), fmt(r.returnOnPeakPct, 1), fmt(r.peakInvested), fmt(r.maxDrawdownEur), fmt(r.maxDrawdownPct, 1), String(r.closedCount), String(r.openAtEndCount), String(r.maxLaddersPerInstrument), String(r.blocked.cap), String(r.blocked.gate), String(r.blocked.cash), String(r.blocked.rungCash), fmt(r.funding.initial), fmt(r.funding.topups), String(r.funding.topupCount)]);
   const all = [head, ...rows];
   const w = head.map((_, c) => Math.max(...all.map((row) => row[c].length)));
   for (const row of all) console.log(row.map((cell, c) => (c < 4 ? cell.padEnd(w[c]) : cell.padStart(w[c]))).join("  "));
