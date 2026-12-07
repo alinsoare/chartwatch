@@ -294,6 +294,68 @@ Five stocks and five ETFs:
 - **Small caps favour ETFs.** At cap 10 the ETFs earn 33.2% on peak capital over 2 years against 7.3% for stocks.
 - **On the ten instruments only cap 10 binds.** Caps of 20 and 50 blocked no signal, so they equal no cap.
 
+## R3 gate
+
+The gate is moved from R2 to R3: a new R1 opens only when every open ladder on the instrument has bought its third rung. Per-instrument cap 10, no total cap, so the gate is the only limit. "R4 closed + open" counts ladders that sold at R4 and ladders still at R4 at the end of the window. The R2 rows repeat the R2-gated runs above for comparison.
+
+91 instruments:
+
+| Window | Rungs | Gate | Net | Realized | Unrealized | Funding | Open at end | Max/inst | R4 closed + open | Net / peak | €40k net | €40k realized | €40k unrealized | €40k return |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | R2 | €13,458 | €16,145 | −€2,687 | €50,448 | 115 | 5 | 1 + 1 | 22.0% | €10,619 | €14,449 | −€3,830 | 26.5% |
+| 2 years | 300/500/800/1300 | R3 | €11,975 | €13,558 | −€1,583 | €42,526 | 96 | 3 | 1 + 1 | 25.1% | €11,540 | €13,195 | −€1,655 | 28.9% |
+| 2 years | 200/300/500/800 | R2 | €8,773 | €10,513 | −€1,740 | €32,599 | 115 | 5 | 1 + 1 | 22.3% | €8,773 | €10,513 | −€1,740 | 21.9% |
+| 2 years | 200/300/500/800 | R3 | €7,729 | €8,764 | −€1,035 | €27,351 | 96 | 3 | 1 + 1 | 25.1% | €7,729 | €8,764 | −€1,035 | 19.3% |
+| 2nd year | 300/500/800/1300 | R2 | €5,143 | €6,170 | −€1,027 | €41,309 | 105 | 4 | 0 + 0 | 10.8% | €5,006 | €6,130 | −€1,124 | 12.5% |
+| 2nd year | 300/500/800/1300 | R3 | €4,695 | €5,608 | −€913 | €33,731 | 90 | 2 | 0 + 0 | 11.9% | €4,695 | €5,608 | −€913 | 11.7% |
+| 2nd year | 200/300/500/800 | R2 | €3,386 | €4,074 | −€689 | €26,678 | 105 | 4 | 0 + 0 | 11.0% | €3,386 | €4,074 | −€689 | 8.5% |
+| 2nd year | 200/300/500/800 | R3 | €3,049 | €3,657 | −€607 | €21,869 | 90 | 2 | 0 + 0 | 12.0% | €3,049 | €3,657 | −€607 | 7.6% |
+
+50 stocks:
+
+| Window | Rungs | Gate | Net | Realized | Unrealized | Funding | Open at end | Max/inst | R4 closed + open | Net / peak | €40k net | €40k realized | €40k unrealized | €40k return |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | R2 | €6,892 | €9,639 | −€2,746 | €36,022 | 65 | 5 | 1 + 1 | 16.3% | €6,892 | €9,639 | −€2,746 | 17.2% |
+| 2 years | 300/500/800/1300 | R3 | €6,258 | €7,851 | −€1,593 | €28,663 | 54 | 3 | 1 + 1 | 18.5% | €6,258 | €7,851 | −€1,593 | 15.6% |
+| 2 years | 200/300/500/800 | R2 | €4,471 | €6,230 | −€1,759 | €23,105 | 65 | 5 | 1 + 1 | 16.4% | €4,471 | €6,230 | −€1,759 | 11.2% |
+| 2 years | 200/300/500/800 | R3 | €4,015 | €5,041 | −€1,026 | €18,287 | 54 | 3 | 1 + 1 | 18.6% | €4,015 | €5,041 | −€1,026 | 10.0% |
+| 2nd year | 300/500/800/1300 | R2 | €2,631 | €3,661 | −€1,030 | €20,239 | 55 | 3 | 0 + 0 | 11.0% | €2,631 | €3,661 | −€1,030 | 6.6% |
+| 2nd year | 300/500/800/1300 | R3 | €2,405 | €3,257 | −€852 | €17,565 | 48 | 2 | 0 + 0 | 11.8% | €2,405 | €3,257 | −€852 | 6.0% |
+| 2nd year | 200/300/500/800 | R2 | €1,742 | €2,410 | −€669 | €13,208 | 55 | 3 | 0 + 0 | 11.2% | €1,742 | €2,410 | −€669 | 4.4% |
+| 2nd year | 200/300/500/800 | R3 | €1,574 | €2,123 | −€549 | €11,813 | 48 | 2 | 0 + 0 | 11.9% | €1,574 | €2,123 | −€549 | 3.9% |
+
+41 ETFs:
+
+| Window | Rungs | Gate | Net | Realized | Unrealized | Funding | Open at end | Max/inst | R4 closed + open | Net / peak | €40k net | €40k realized | €40k unrealized | €40k return |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | R2 | €6,566 | €6,507 | €59 | €20,740 | 50 | 4 | 0 + 0 | 27.9% | €6,566 | €6,507 | €59 | 16.4% |
+| 2 years | 300/500/800/1300 | R3 | €5,717 | €5,707 | €10 | €17,440 | 42 | 2 | 0 + 0 | 30.1% | €5,717 | €5,707 | €10 | 14.3% |
+| 2 years | 200/300/500/800 | R2 | €4,302 | €4,282 | €19 | €13,460 | 50 | 4 | 0 + 0 | 28.3% | €4,302 | €4,282 | €19 | 10.8% |
+| 2 years | 200/300/500/800 | R3 | €3,714 | €3,723 | −€9 | €11,260 | 42 | 2 | 0 + 0 | 30.2% | €3,714 | €3,723 | −€9 | 9.3% |
+| 2nd year | 300/500/800/1300 | R2 | €2,512 | €2,509 | €3 | €21,069 | 50 | 4 | 0 + 0 | 10.7% | €2,512 | €2,509 | €3 | 6.3% |
+| 2nd year | 300/500/800/1300 | R3 | €2,290 | €2,352 | −€61 | €16,687 | 42 | 2 | 0 + 0 | 12.1% | €2,290 | €2,352 | −€61 | 5.7% |
+| 2nd year | 200/300/500/800 | R2 | €1,644 | €1,664 | −€20 | €13,588 | 50 | 4 | 0 + 0 | 10.8% | €1,644 | €1,664 | −€20 | 4.1% |
+| 2nd year | 200/300/500/800 | R3 | €1,475 | €1,533 | −€58 | €10,793 | 42 | 2 | 0 + 0 | 12.0% | €1,475 | €1,533 | −€58 | 3.7% |
+
+Five stocks and five ETFs:
+
+| Window | Rungs | Gate | Net | Realized | Unrealized | Funding | Open at end | Max/inst | R4 closed + open | Net / peak | €40k net | €40k realized | €40k unrealized | €40k return |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2 years | 300/500/800/1300 | R2 | €1,755 | €1,694 | €61 | €5,322 | 13 | 3 | 0 + 0 | 28.3% | €1,755 | €1,694 | €61 | 4.4% |
+| 2 years | 300/500/800/1300 | R3 | €1,485 | €1,453 | €33 | €4,422 | 11 | 2 | 0 + 0 | 29.1% | €1,485 | €1,453 | €33 | 3.7% |
+| 2 years | 200/300/500/800 | R2 | €1,140 | €1,104 | €36 | €3,448 | 13 | 3 | 0 + 0 | 28.5% | €1,140 | €1,104 | €36 | 2.8% |
+| 2 years | 200/300/500/800 | R3 | €963 | €943 | €20 | €2,848 | 11 | 2 | 0 + 0 | 29.2% | €963 | €943 | €20 | 2.4% |
+| 2nd year | 300/500/800/1300 | R2 | €881 | €915 | −€35 | €4,685 | 11 | 3 | 0 + 0 | 15.7% | €881 | €915 | −€35 | 2.2% |
+| 2nd year | 300/500/800/1300 | R3 | €773 | €836 | −€63 | €3,664 | 9 | 2 | 0 + 0 | 17.2% | €773 | €836 | −€63 | 1.9% |
+| 2nd year | 200/300/500/800 | R2 | €574 | €602 | −€28 | €2,998 | 11 | 3 | 0 + 0 | 15.9% | €574 | €602 | −€28 | 1.4% |
+| 2nd year | 200/300/500/800 | R3 | €479 | €523 | −€44 | €2,377 | 9 | 2 | 0 + 0 | 16.5% | €479 | €523 | −€44 | 1.2% |
+
+- **R3 keeps about 90% of the net on about 80–85% of the funding.** 91 instruments, 300 rungs: €11,975 against €13,458 over 2 years on €42,526 against €50,448, and €4,695 against €5,143 in the 2nd year on €33,731 against €41,309. Net over peak rises with it (25.1% against 22.0%, 11.9% against 10.8%), and the same holds for stocks, ETFs and the ten in both windows.
+- **At most three ladders open on one instrument over 2 years** (two in the 2nd year), against five and four with the R2 gate. The extra ladders the R2 gate admitted were the ones opened while the earlier ladder had bought only R2.
+- **The unrealized part is smaller.** Over 2 years on the 91 it is −€1,583 against −€2,687, since fewer ladders sit open below cost.
+- **€40k favours R3 only with the 300 rungs over 2 years** (28.9% against 26.5%). In the 2nd year it returns 11.7% against 12.5%, and with the 200 rungs 19.3% against 21.9% over 2 years and 7.6% against 8.5% in the 2nd year, so the gate that frees capital does not help once cash is the limit.
+- **R4 is rare under both gates.** Over 2 years one ladder sold at R4 and one was open at R4, on the 91 and on the stocks, the same under R2 and R3. No other group or window reached R4.
+
 ## Reading
 
 - **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, cap 5 and cap 5 R2-gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash cap 5 peaks at €216,000 and a €20,938 drawdown.
