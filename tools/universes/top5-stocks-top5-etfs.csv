@@ -1,0 +1,11 @@
+symbol,name,type,exchange,currency,source
+MSF.DE,Microsoft Corp.,STOCK,NYSE/NASDAQ (via DE),EUR,MSFT
+LLY.DE,Eli Lilly and Company,STOCK,NYSE/NASDAQ (via DE),EUR,LLY
+BRYN.DE,Berkshire Hathaway B,STOCK,NYSE/NASDAQ (via DE),EUR,BRK-B
+CTO.DE,Costco Wholesale Corp.,STOCK,NYSE/NASDAQ (via DE),EUR,COST
+CAT1.DE,Caterpillar Inc.,STOCK,NYSE/NASDAQ (via DE),EUR,CAT
+VWCE.DE,Vanguard FTSE All-World UCITS ETF USD Accumulation,ETF,XETRA,EUR,
+XUEN.DE,Xtrackers MSCI USA Energy UCITS ETF 1D,ETF,XETRA,EUR,
+EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),ETF,XETRA,EUR,
+QDV5.DE,iShares MSCI India UCITS ETF USD Acc,ETF,XETRA,EUR,
+ETLX.DE,L&G Gold Mining UCITS ETF,ETF,XETRA,EUR,

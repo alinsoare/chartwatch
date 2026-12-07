@@ -82,6 +82,17 @@ The same charts for each half of the universe, each run on its own pool:
 | ETFs (41) | cap 5 | 30.0% | 40.1% | 19.2% |
 | ETFs (41) | cap 5 R2-gated | 27.9% | 16.4% | 6.2% |
 
+## Five stocks and five ETFs
+
+The universe has no volume or market-cap data, so "top" is my judgement of size from the names: the largest well-known name in each sector, with no sector repeated across the ten. Stocks: Microsoft (technology), Eli Lilly (healthcare), Berkshire Hathaway B (financials), Costco (consumer staples), Caterpillar (industrials). ETFs: Vanguard FTSE All-World (global equity), Xtrackers MSCI USA Energy (energy), iShares STOXX Europe 600 Utilities (utilities), iShares MSCI India (one country) and L&G Gold Mining (materials). ETF fund sizes were not checked. The list is `tools/universes/top5-stocks-top5-etfs.csv`.
+
+Unlimited cash; €40k gives the same figures because the funding never exceeds €13k. Funding is the total with the initial investment and the number of top-ups. "Net / peak" is net over the peak cost basis.
+
+- Five instruments give few ladders: cap 1 closes 6 to 15 over a window, so single figures move by tens of euros on one trade.
+- With so few instruments cap 5 does better per euro of peak capital than cap 1 (2 years, 300 rungs: stocks 29.4% against 25.3%, ETFs 45.5% against 35.9%), the reverse of the 91-instrument run, where it was a point or two lower. Cap 5 R2-gated is close to cap 1 (24.7% and 34.5%).
+- The ETFs return more per euro than the stocks again, 34.5–45.5% against 24.7–29.4%.
+- In the 1st year the ETFs' cap 5 R2-gated is identical to cap 1 (€217 on €1,500): the gate never let a second ladder open.
+
 ## Reading
 
 - **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, cap 5 and cap 5 R2-gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash cap 5 peaks at €216,000 and a €20,938 drawdown.
@@ -100,7 +111,7 @@ The same charts for each half of the universe, each run on its own pool:
 
 ## Harness
 
-`tools/ladder_multi_backtest.mjs`, with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers.
+`tools/ladder_multi_backtest.mjs` (the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers.
 
 ```bash
 node tools/ladder_multi_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv \
