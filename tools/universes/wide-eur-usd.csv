@@ -1,0 +1,273 @@
+symbol,name,type,exchange,currency,source
+04Q.DE,Nordea Bank Abp,STOCK,XETRA,EUR,yfinance
+1T4.F,TORM plc,STOCK,Frankfurt,EUR,yfinance
+1YD.DE,Broadcom Inc.,STOCK,XETRA,EUR,yfinance
+2B76.DE,iShares Automation & Robotics UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+2B79.DE,iShares Digitalisation UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+2B7C.DE,iShares S&P 500 Industrials Sector UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+2CK.F,CK Hutchison Holdings Limited,STOCK,Frankfurt,EUR,yfinance
+2OF.F,Coles Group Limited,STOCK,Frankfurt,EUR,yfinance
+2RR.F,Alibaba Group Holding Limited,STOCK,Frankfurt,EUR,yfinance
+32Z.F,South32 Limited,STOCK,Frankfurt,EUR,yfinance
+4GLD.DE,Xetra-Gold,STOCK,XETRA,EUR,yfinance
+4M4.F,Macquarie Group Limited,STOCK,Frankfurt,EUR,yfinance
+4UBI.DE,UBS MSCI USA Socially Responsible UCITS ETF USD acc,ETF,XETRA,EUR,yfinance
+4UBQ.DE,UBS S&P 500 Scored & Screened UCITS ETF USD acc,ETF,XETRA,EUR,yfinance
+5KBA.F,Telstra Group Limited,STOCK,Frankfurt,EUR,yfinance
+6AQQ.DE,Amundi Index Solutions - Amundi Nasdaq-100 Swap ETF EUR Acc,ETF,XETRA,EUR,yfinance
+6PSA.DE,Invesco RAFI US Fundamental Value UCITS ETF,ETF,XETRA,EUR,yfinance
+6TVM.DE,Amundi Core S&P 500 Swap UCITS ETF USD Dist,ETF,XETRA,EUR,yfinance
+7MP.F,M&G plc,STOCK,Frankfurt,EUR,yfinance
+7PI.F,Poste Italiane S.p.A.,STOCK,Frankfurt,EUR,yfinance
+8GC.F,Glencore plc,STOCK,Frankfurt,EUR,yfinance
+9MD.F,Meituan,STOCK,Frankfurt,EUR,yfinance
+9TG.F,Gaztransport & Technigaz SA,STOCK,Frankfurt,EUR,yfinance
+9UV.F,"UiPath, Inc.",STOCK,Frankfurt,EUR,yfinance
+A16.F,ASR Nederland N.V.,STOCK,Frankfurt,EUR,yfinance
+ABEA.DE,Alphabet Inc.,STOCK,XETRA,EUR,yfinance
+AC8.F,Aristocrat Leisure Limited,STOCK,Frankfurt,EUR,yfinance
+AJI.F,"Ajinomoto Co., Inc.",STOCK,Frankfurt,EUR,yfinance
+ALD0.DE,Honeywell International Inc.,STOCK,XETRA,EUR,yfinance
+AMD.DE,"Advanced Micro Devices, Inc.",STOCK,XETRA,EUR,yfinance
+AMZ.DE,"Amazon.com, Inc.",STOCK,XETRA,EUR,yfinance
+APC.DE,Apple Inc.,STOCK,XETRA,EUR,yfinance
+ARGX.BE,argenx SE,STOCK,Brussels,EUR,yfinance
+AS7.F,ANTA Sports Products Limited,STOCK,Frankfurt,EUR,yfinance
+ASI1.F,ASICS Corporation,STOCK,Frankfurt,EUR,yfinance
+ASML.AS,ASML Holding N.V.,STOCK,Amsterdam,EUR,yfinance
+ASWC.DE,HANetf ICAV - Future of Defence UCITS ETF - Accumulating,ETF,XETRA,EUR,yfinance
+BAC.DE,Verizon Communications Inc.,STOCK,XETRA,EUR,yfinance
+BAKA.F,"Bankinter, S.A.",STOCK,Frankfurt,EUR,yfinance
+BCY.DE,Barclays PLC,STOCK,XETRA,EUR,yfinance
+BHP1.F,BHP Group Limited,STOCK,Frankfurt,EUR,yfinance
+BLC.PA,Bastide Le Confort Médical SA,STOCK,Paris,EUR,yfinance
+BMT.DE,British American Tobacco p.l.c.,STOCK,XETRA,EUR,yfinance
+BOY.DE,"Banco Bilbao Vizcaya Argentaria, S.A.",STOCK,XETRA,EUR,yfinance
+BPE5.DE,BP p.l.c.,STOCK,XETRA,EUR,yfinance
+BRNT.L,WisdomTree Brent Crude Oil,STOCK,LSE,USD,yfinance
+BRYN.DE,Berkshire Hathaway Inc.,STOCK,XETRA,EUR,yfinance
+BSP.DE,BAE Systems plc,STOCK,XETRA,EUR,yfinance
+BTCE.DE,Bitwise Physical Bitcoin ETC,STOCK,XETRA,EUR,yfinance
+BY6.F,BYD Company Limited,STOCK,Frankfurt,EUR,yfinance
+C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,ETF,Paris,EUR,yfinance
+C6T.F,China Construction Bank Corporation,STOCK,Frankfurt,EUR,yfinance
+CA.PA,Carrefour SA,STOCK,Paris,EUR,yfinance
+CAT1.DE,Caterpillar Inc.,STOCK,XETRA,EUR,yfinance
+CBHD.DE,Coloplast A/S,STOCK,XETRA,EUR,yfinance
+CBRS.DE,First Trust Nasdaq Cybersecurity UCITS ETF Class A USD Accumulation,ETF,XETRA,EUR,yfinance
+CBUK.DE,iShares MSCI China Tech UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+CCC3.DE,The Coca-Cola Company,STOCK,XETRA,EUR,yfinance
+CD91.DE,Amundi Index Solutions - Amundi Gold Miners UCITS ETF USD Distributing,ETF,XETRA,EUR,yfinance
+CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),ETF,XETRA,EUR,yfinance
+CG1G.DE,Amundi Dax UCITS ETF,ETF,XETRA,EUR,yfinance
+CLP.F,CLP Holdings Limited,STOCK,Frankfurt,EUR,yfinance
+CMC.DE,JPMorgan Chase & Co.,STOCK,XETRA,EUR,yfinance
+COPX.L,Global X Copper Miners UCITS ETF USD Acc,ETF,LSE,USD,yfinance
+CSJ.F,CSL Limited,STOCK,Frankfurt,EUR,yfinance
+CTO.DE,Costco Wholesale Corporation,STOCK,XETRA,EUR,yfinance
+CWW.F,Commonwealth Bank of Australia,STOCK,Frankfurt,EUR,yfinance
+D2MN.DE,Duke Energy Corporation,STOCK,XETRA,EUR,yfinance
+D500.DE,Invesco S&P 500 UCITS ETF (Dist),ETF,XETRA,EUR,yfinance
+D5BG.DE,Xtrackers II EUR Corporate Bond UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+D5BH.DE,Xtrackers MSCI Canada Screened UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+DBXD.DE,Xtrackers DAX UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+DBXI.DE,Xtrackers FTSE MIB UCITS ETF 1D,ETF,XETRA,EUR,yfinance
+EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,ETF,Paris,EUR,yfinance
+EL4A.DE,Deka DAX UCITS ETF,ETF,XETRA,EUR,yfinance
+ENI.DE,Eni S.p.A.,STOCK,XETRA,EUR,yfinance
+ENL.DE,Enel SpA,STOCK,XETRA,EUR,yfinance
+ENOA.DE,BNP Paribas Easy MSCI USA Min TE UCITS ETF Cap,ETF,XETRA,EUR,yfinance
+EQQB.DE,Invesco EQQQ NASDAQ-100 UCITS ETF Acc,ETF,XETRA,EUR,yfinance
+ESIE.DE,iShares MSCI Europe Energy Sector UCITS ETF,ETF,XETRA,EUR,yfinance
+ESIH.DE,iShares MSCI Europe Health Care Sector UCITS ETF,ETF,XETRA,EUR,yfinance
+ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,ETF,Paris,EUR,yfinance
+ETLX.DE,L&G Gold Mining UCITS ETF,ETF,XETRA,EUR,yfinance
+EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),ETF,XETRA,EUR,yfinance
+EUNH.DE,iShares Core € Govt Bond UCITS ETF EUR (Dist),ETF,XETRA,EUR,yfinance
+EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),ETF,XETRA,EUR,yfinance
+EUNL.DE,iShares Core MSCI World UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),ETF,XETRA,EUR,yfinance
+EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),ETF,XETRA,EUR,yfinance
+EXS1.DE,iShares Core DAX UCITS ETF (DE) EUR (Acc),ETF,XETRA,EUR,yfinance
+EXS3.DE,iShares MDAX UCITS ETF (DE),ETF,XETRA,EUR,yfinance
+EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE) (Dist),ETF,XETRA,EUR,yfinance
+EXXY.DE,iShares Diversified Commodity Swap UCITS ETF (DE),ETF,XETRA,EUR,yfinance
+F500.DE,Amundi S&P 500 Screened UCITS ETF - Acc,ETF,XETRA,EUR,yfinance
+FB2A.DE,"Meta Platforms, Inc.",STOCK,XETRA,EUR,yfinance
+FLXC.DE,Franklin FTSE China UCITS ETF,ETF,XETRA,EUR,yfinance
+FLXK.DE,Franklin FTSE Korea UCITS ETF,ETF,XETRA,EUR,yfinance
+FP3.F,"NextEra Energy, Inc.",STOCK,Frankfurt,EUR,yfinance
+FPMB.DE,Freeport-McMoRan Inc.,STOCK,XETRA,EUR,yfinance
+FUSA.DE,Fidelity US Quality Income UCITS ETF Acc,ETF,XETRA,EUR,yfinance
+FUSR.DE,Fidelity US Equity Research Enhanced UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+FVJ.F,Fortescue Ltd,STOCK,Frankfurt,EUR,yfinance
+FVSJ.DE,Franklin FTSE Asia ex China ex Japan UCITS ETF,ETF,XETRA,EUR,yfinance
+FXAC.AS,iShares China Large Cap UCITS ETF USD Acc,ETF,Amsterdam,EUR,yfinance
+G2X.DE,VanEck Gold Miners UCITS ETF,ETF,XETRA,EUR,yfinance
+GCP.DE,General Electric Company,STOCK,XETRA,EUR,yfinance
+GE,GE Aerospace,STOCK,NYSE,USD,yfinance
+GS71.DE,GSK plc,STOCK,XETRA,EUR,yfinance
+GU81.DE,Aviva plc,STOCK,XETRA,EUR,yfinance
+GUI.DE,Diageo plc,STOCK,XETRA,EUR,yfinance
+H412.DE,HSBC USA Screened Equity UCITS ETF,ETF,XETRA,EUR,yfinance
+H4ZE.DE,HSBC MSCI Europe UCITS ETF,ETF,XETRA,EUR,yfinance
+H4ZP.DE,HSBC MSCI China UCITS ETF,ETF,XETRA,EUR,yfinance
+HBC1.DE,HSBC Holdings plc,STOCK,XETRA,EUR,yfinance
+HDI.DE,"The Home Depot, Inc.",STOCK,XETRA,EUR,yfinance
+HIA1.F,"Hitachi, Ltd.",STOCK,Frankfurt,EUR,yfinance
+HK2C.F,Hong Kong Exchanges and Clearing Limited,STOCK,Frankfurt,EUR,yfinance
+HLD.F,Henderson Land Development Company Limited,STOCK,Frankfurt,EUR,yfinance
+I500.DE,iShares S&P 500 Swap UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),ETF,XETRA,EUR,yfinance
+IBCH.DE,iShares MSCI World EUR Hedged UCITS ETF (Acc),ETF,XETRA,EUR,yfinance
+IBCJ.DE,iShares MSCI Poland UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+ICK.F,Industrial and Commercial Bank of China Limited,STOCK,Frankfurt,EUR,yfinance
+ICNT.DE,Invesco MSCI China Technology All Shares Stock Connect UCITS ETF,ETF,XETRA,EUR,yfinance
+IDR.MC,"Indra Sistemas, S.A.",STOCK,MCE,EUR,yfinance
+IES.DE,Intesa Sanpaolo S.p.A.,STOCK,XETRA,EUR,yfinance
+INL.DE,Intel Corporation,STOCK,XETRA,EUR,yfinance
+IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,ETF,XETRA,EUR,yfinance
+IQQD.DE,iShares UK Dividend UCITS ETF GBP (Dist),ETF,XETRA,EUR,yfinance
+IS0E.DE,iShares Gold Producers UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+IS3N.DE,iShares Core MSCI EM IMI UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),ETF,XETRA,EUR,yfinance
+ISAE.AS,iShares Agribusiness UCITS ETF USD (Acc),ETF,Amsterdam,EUR,yfinance
+ITB.DE,Imperial Brands PLC,STOCK,XETRA,EUR,yfinance
+IUSA.DE,iShares Core S&P 500 UCITS ETF B USD Distributing,ETF,XETRA,EUR,yfinance
+IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),ETF,XETRA,EUR,yfinance
+IUSN.DE,iShares MSCI World Small Cap UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+IUSQ.DE,iShares MSCI All Country World UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+J2B.F,Experian plc,STOCK,Frankfurt,EUR,yfinance
+JMLP.DE,Alerian Midstream Energy Dividend UCITS ETF,ETF,XETRA,EUR,yfinance
+JNHD.DE,Amundi Core MSCI Japan UCITS ETF EUR Hedged Dist,ETF,XETRA,EUR,yfinance
+JNJ.DE,Johnson & Johnson,STOCK,XETRA,EUR,yfinance
+LDAX.DE,Amundi DAX II UCITS ETF Dist,ETF,XETRA,EUR,yfinance
+LGI.F,Legal & General Group Plc,STOCK,Frankfurt,EUR,yfinance
+LI7U.DE,Global X Lithium & Battery Tech UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+LIN.DE,Linde plc,STOCK,XETRA,EUR,yfinance
+LLD.DE,Lloyds Banking Group plc,STOCK,XETRA,EUR,yfinance
+LLY.DE,Eli Lilly and Company,STOCK,XETRA,EUR,yfinance
+LOTB.BE,Lotus Bakeries NV,STOCK,Brussels,EUR,yfinance
+LSU2.F,Land Securities Group Plc,STOCK,Frankfurt,EUR,yfinance
+LYBK.DE,Amundi Euro Stoxx Banks UCITS ETF Acc,ETF,XETRA,EUR,yfinance
+LYMD.DE,Amundi MSCI India Swap UCITS ETF EUR ACC,ETF,XETRA,EUR,yfinance
+LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,ETF,XETRA,EUR,yfinance
+LYXIB.MC,Amundi IBEX 35 UCITS ETF Dist,ETF,MCE,EUR,yfinance
+MC.PA,"LVMH Moët Hennessy - Louis Vuitton, Société Européenne",STOCK,Paris,EUR,yfinance
+MCD,McDonald's Corporation,STOCK,NYSE,USD,yfinance
+MCHA.DE,Michelin,STOCK,XETRA,EUR,yfinance
+MIE1.F,Mitsubishi Electric Corporation,STOCK,Frankfurt,EUR,yfinance
+MIH.F,"Mitsubishi Heavy Industries, Ltd.",STOCK,Frankfurt,EUR,yfinance
+MPI0.F,Banca Monte dei Paschi di Siena S.p.A.,STOCK,Frankfurt,EUR,yfinance
+MRI.F,MTR Corporation Limited,STOCK,Frankfurt,EUR,yfinance
+MSF.DE,Microsoft Corporation,STOCK,XETRA,EUR,yfinance
+MUR1.F,"Murata Manufacturing Co., Ltd.",STOCK,Frankfurt,EUR,yfinance
+MY4.F,Goodman Group,ETF,Frankfurt,EUR,yfinance
+NADQ.DE,Amundi Core Nasdaq-100 Swap UCITS ETF Dist,ETF,XETRA,EUR,yfinance
+NAL.F,National Australia Bank Limited,STOCK,Frankfurt,EUR,yfinance
+NDX1.DE,Nordex SE,STOCK,XETRA,EUR,yfinance
+NESTE.FI,Neste Oyj,STOCK,Helsinki,EUR,yfinance
+NGL0.DE,Anglo American plc,STOCK,XETRA,EUR,yfinance
+NKE.DE,"NIKE, Inc.",STOCK,XETRA,EUR,yfinance
+NMM.DE,Newmont Corporation,STOCK,XETRA,EUR,yfinance
+NNGF.DE,National Grid plc,STOCK,XETRA,EUR,yfinance
+NNND.F,Tencent Holdings Limited,STOCK,Frankfurt,EUR,yfinance
+NOV.DE,Novo Nordisk A/S,STOCK,XETRA,EUR,yfinance
+NS7.F,Northern Star Resources Limited,STOCK,Frankfurt,EUR,yfinance
+NVD.DE,NVIDIA Corporation,STOCK,XETRA,EUR,yfinance
+NZM2.DE,Novozymes A/S,STOCK,XETRA,EUR,yfinance
+ORC.DE,Oracle Corporation,STOCK,XETRA,EUR,yfinance
+P2H.F,Partners Group Holding AG,STOCK,Frankfurt,EUR,yfinance
+PANX.PA,Amundi PEA US Tech Screened UCITS ETF - Acc,ETF,Paris,EUR,yfinance
+PE500.PA,Amundi PEA S&P 500 Screened UCITS ETF - Acc,ETF,Paris,EUR,yfinance
+PEP.DE,"PepsiCo, Inc.",STOCK,XETRA,EUR,yfinance
+PFE.DE,Pfizer Inc.,STOCK,XETRA,EUR,yfinance
+POJN.F,"Prologis, Inc.",ETF,Frankfurt,EUR,yfinance
+PRG.DE,The Procter & Gamble Company,STOCK,XETRA,EUR,yfinance
+PTC,PTC Inc.,STOCK,NasdaqGS,USD,yfinance
+PZX.F,"Ping An Insurance (Group) Company of China, Ltd.",STOCK,Frankfurt,EUR,yfinance
+QDV5.DE,iShares MSCI India UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+QDVB.DE,iShares Edge MSCI USA Quality Factor UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),ETF,XETRA,EUR,yfinance
+QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+R6C0.DE,Shell plc,STOCK,XETRA,EUR,yfinance
+RHM.DE,Rheinmetall AG,STOCK,XETRA,EUR,yfinance
+RIO1.DE,Rio Tinto Group,STOCK,XETRA,EUR,yfinance
+RRU.DE,Rolls-Royce Holdings plc,STOCK,XETRA,EUR,yfinance
+RY6.F,Realty Income Corporation,ETF,Frankfurt,EUR,yfinance
+S0LR.DE,Invesco Solar Energy UCITS ETF,ETF,XETRA,EUR,yfinance
+SAP.DE,SAP SE,STOCK,XETRA,EUR,yfinance
+SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF,ETF,XETRA,EUR,yfinance
+SGAS.DE,iShares MSCI USA Screened UCITS ETF USD Accumulation,ETF,XETRA,EUR,yfinance
+SHG.F,Sun Hung Kai Properties Limited,STOCK,Frankfurt,EUR,yfinance
+SIE.DE,Siemens Aktiengesellschaft,STOCK,XETRA,EUR,yfinance
+SMSE.L,Leverage Shares -1x Microsoft ETP Securities,STOCK,LSE,EUR,yfinance
+SMSEUR.MI,Invesco MSCI Europe UCITS ETF,ETF,Milan,EUR,yfinance
+SPPY.DE,State Street SPDR S&P 500 Leaders UCITS ETF,ETF,XETRA,EUR,yfinance
+SPY5.DE,State Street SPDR S&P 500 UCITS ETF USD Distribution UnHedged,ETF,XETRA,EUR,yfinance
+SPYF.DE,State Street SPDR FTSE UK All Share UCITS ETF Acc,ETF,XETRA,EUR,yfinance
+SPYN.DE,State Street SPDR MSCI Europe Energy UCITS ETF,ETF,XETRA,EUR,yfinance
+SR9.DE,Swiss Re AG,STOCK,XETRA,EUR,yfinance
+SRB.DE,Starbucks Corporation,STOCK,XETRA,EUR,yfinance
+STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,ETF,Paris,EUR,yfinance
+SU.PA,Schneider Electric S.E.,STOCK,Paris,EUR,yfinance
+SXR2.DE,iShares VII PLC - iShares MSCI Canada ETF USD Acc,ETF,XETRA,EUR,yfinance
+SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+SXRJ.DE,iShares VII PLC - iShares MSCI EMU Small Cap ETF EUR Acc,ETF,XETRA,EUR,yfinance
+SXRS.DE,iShares Diversified Commodity Swap UCITS ETF,ETF,XETRA,EUR,yfinance
+SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,ETF,XETRA,EUR,yfinance
+SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),ETF,XETRA,EUR,yfinance
+SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,ETF,XETRA,EUR,yfinance
+TCO0.DE,Tesco PLC,STOCK,XETRA,EUR,yfinance
+TL0.DE,"Tesla, Inc.",STOCK,XETRA,EUR,yfinance
+TU9.F,Transurban Group,ETF,Frankfurt,EUR,yfinance
+UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,ETF,XETRA,EUR,yfinance
+UBUT.DE,UBS Factor MSCI USA Quality Screened UCITS ETF USD dis,ETF,XETRA,EUR,yfinance
+UIPN.F,Unipol Assicurazioni S.p.A.,STOCK,Frankfurt,EUR,yfinance
+UNH.DE,UnitedHealth Group Incorporated,STOCK,XETRA,EUR,yfinance
+UNP.DE,Union Pacific Corporation,STOCK,XETRA,EUR,yfinance
+UNV0.DE,Unilever PLC,STOCK,XETRA,EUR,yfinance
+URNU.DE,Global X Uranium UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+USCP.DE,Ossiam Lux - Ossiam Shiller Barclays Cape US Sector Value TR 1C (EUR),ETF,XETRA,EUR,yfinance
+V,Visa Inc.,STOCK,NYSE,USD,yfinance
+V9N.DE,Global X Data Center REITS & Digital Infrastructure UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+VAN.F,Advantest Corporation,STOCK,Frankfurt,EUR,yfinance
+VGEK.DE,Vanguard FTSE Developed Asia Pacific ex Japan UCITS ETF USD Accumulation,ETF,XETRA,EUR,yfinance
+VODI.DE,Vodafone Group Public Limited Company,STOCK,XETRA,EUR,yfinance
+VUSA.DE,Vanguard S&P 500 UCITS ETF,ETF,XETRA,EUR,yfinance
+VVSM.DE,VanEck Semiconductor UCITS ETF,ETF,XETRA,EUR,yfinance
+VWCE.DE,Vanguard FTSE All-World UCITS ETF USD Accumulation,ETF,XETRA,EUR,yfinance
+VX1.DE,Vertex Pharmaceuticals Incorporated,STOCK,XETRA,EUR,yfinance
+WBC.F,Westpac Banking Corporation,STOCK,Frankfurt,EUR,yfinance
+WDP.DE,The Walt Disney Company,STOCK,XETRA,EUR,yfinance
+WF3.F,Wesfarmers Limited,STOCK,Frankfurt,EUR,yfinance
+WMT,Walmart Inc.,STOCK,NasdaqGS,USD,yfinance
+WOP0.F,Woodside Energy Group Ltd,STOCK,Frankfurt,EUR,yfinance
+WTD9.DE,WisdomTree US High Dividend UCITS ETF - Acc,ETF,XETRA,EUR,yfinance
+WTDM.DE,WisdomTree US Quality Dividend Growth UCITS ETF - USD Acc,ETF,XETRA,EUR,yfinance
+WTEH.DE,WisdomTree Enhanced Commodity UCITS ETF - EUR Hedged Acc,ETF,XETRA,EUR,yfinance
+XAD6.DE,Xtrackers Physical Silver ETC (EUR),STOCK,XETRA,EUR,yfinance
+XB4A.DE,Xtrackers ATX UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XEON.DE,Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XESD.DE,Xtrackers Spain UCITS ETF 1D,ETF,XETRA,EUR,yfinance
+XESP.DE,Xtrackers Spain UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XGR2.F,Compass Group PLC,STOCK,Frankfurt,EUR,yfinance
+XMAW.DE,Xtrackers MSCI AC World Screened UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XMK9.DE,Xtrackers MSCI Japan UCITS ETF 4C EUR Hedged,ETF,XETRA,EUR,yfinance
+XNAS.DE,Xtrackers NASDAQ 100 UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XOM,ExxonMobil Holdings Corporation,STOCK,NYSE,USD,yfinance
+XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,ETF,XETRA,EUR,yfinance
+XUEN.DE,Xtrackers MSCI USA Energy UCITS ETF 1D,ETF,XETRA,EUR,yfinance
+XUTC.DE,Xtrackers MSCI USA Information Technology UCITS ETF 1D,ETF,XETRA,EUR,yfinance
+ZEG.F,AstraZeneca PLC,STOCK,Frankfurt,EUR,yfinance
+ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,ETF,XETRA,EUR,yfinance
+ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,ETF,XETRA,EUR,yfinance
+ZPDI.DE,State Street SPDR S&P U.S. Industrials Select Sector UCITS ETF,ETF,XETRA,EUR,yfinance
+ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,ETF,XETRA,EUR,yfinance
+ZPRU.DE,State Street SPDR MSCI USA Value UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
+ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,ETF,XETRA,EUR,yfinance
