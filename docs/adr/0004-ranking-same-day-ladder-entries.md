@@ -492,6 +492,36 @@ Deposits are 10,500 over two years and 5,200 over one.
 - On the two-instrument lists it bought in only 51-60 weeks and cash waited (average 97-162). That cost it on
   NVD + AMD (XIRR 45.2% against 54.5% over two years) and turned the last year from +20.1% to -22.9%.
 
+Semi-blind profit over time: net profit after tax as a share of all deposits up to the date (two years).
+
+| List | 2025-05-27 | 2025-09-10 | 2025-12-30 | 2026-04-21 | 2026-08-06 | 2026-11-20 | End |
+|---|---|---|---|---|---|---|---|
+| 91 watchlist | -0.7% | 2.4% | 5.5% | 10.6% | 14.3% | 8.4% | 14.1% |
+| 25 ETFs | 3.3% | 4.0% | 6.2% | 8.5% | 12.7% | 8.2% | 11.7% |
+| 25 stocks | 7.5% | 6.7% | 11.0% | 12.1% | 20.5% | 11.4% | 15.4% |
+| Mixed 50 | 5.6% | 5.3% | 8.3% | 9.8% | 16.3% | 9.9% | 13.8% |
+| 10 large | -3.8% | 2.3% | 6.8% | 12.7% | 22.2% | 12.1% | 17.7% |
+| NVD + AMD | 1.9% | 20.3% | 31.4% | 44.9% | 87.3% | 44.5% | 49.1% |
+| INL + ORC | -2.4% | 39.7% | 15.2% | 52.2% | 78.7% | 3.1% | 9.6% |
+
+Peak day (best share on a day with at least 1,000 deposited; 1y window: at least 500):
+
+| List | 2y peak | Date | Profit | Deposited | 1y peak | Date | 1y end |
+|---|---|---|---|---|---|---|---|
+| 91 watchlist | 14.9% | 2026-08-11 | 1,325 | 8,900 | 7.0% | 2026-11-11 | 6.1% |
+| 25 ETFs | 13.2% | 2026-08-14 | 1,174 | 8,900 | 6.0% | 2026-11-13 | 4.6% |
+| 25 stocks | 21.2% | 2026-08-07 | 1,863 | 8,800 | 9.1% | 2026-07-31 | 5.3% |
+| Mixed 50 | 16.7% | 2026-08-07 | 1,473 | 8,800 | 7.4% | 2026-08-07 | 5.6% |
+| 10 large | 22.7% | 2026-08-10 | 2,022 | 8,900 | 10.7% | 2026-08-11 | 6.6% |
+| NVD + AMD | 125.2% | 2026-10-06 | 12,149 | 9,700 | 33.9% | 2026-10-06 | -12.0% |
+| INL + ORC | 146.4% | 2026-06-22 | 12,009 | 8,200 | 74.7% | 2026-05-11 | -19.6% |
+
+- The five broad lists peak in August 2026 and give back 1-6 points by the end of two years. Deposits keep
+  growing, so the euro profit can peak later than the share: October or November on the 91 watchlist, the ETFs,
+  the mixed list and the ten large instruments.
+- The two-instrument lists reach 125% and 146% on a few large holdings: NVD + AMD gives back 76 points, INL + ORC
+  137 points (ending at 9.6%).
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
