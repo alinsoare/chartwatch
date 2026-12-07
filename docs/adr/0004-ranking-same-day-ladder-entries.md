@@ -406,6 +406,33 @@ On the ten large instruments (the list of the section above; 30 seeds, taxed lik
 - The p10-p95 band at the end is 3.7 points, the narrowest of the lists: with ten instruments the weekly pick
   matters less.
 
+On Nvidia and AMD (`NVD.DE`, `AMD.DE`; 30 seeds, taxed like a sale):
+
+| Window | Mode | Buys | Invested | Net | Return | Return range | XIRR/yr |
+|---|---|---|---|---|---|---|---|
+| 2y | signal | 66 | 6,600 | 2,541 | 38.5% | 30.2-45.6% | 40.0% |
+| 2y | blind | 105 | 10,500 | 6,302 | 60.0% | 42.1-80.9% | 54.5% |
+| 1y | signal | 38 | 3,800 | 272 | 7.2% | 2.9-12.2% | 15.4% |
+| 1y | blind | 52 | 5,200 | 508 | 9.8% | -5.3-20.2% | 20.1% |
+
+| Date (2y) | Invested | p10 | p50 | p90 | p95 | Blind p90/p95 |
+|---|---|---|---|---|---|---|
+| 2025-02-05 | 700 | -8.0% | -6.7% | -5.7% | -5.7% | -8.9% / -8.5% |
+| 2025-05-27 | 1,400 | 2.1% | 3.0% | 3.7% | 3.7% | 2.3% / 2.5% |
+| 2025-09-10 | 1,900 | 23.3% | 23.7% | 24.0% | 24.1% | 23.3% / 23.4% |
+| 2025-12-30 | 3,100 | 25.7% | 26.3% | 27.6% | 28.0% | 35.7% / 36.5% |
+| 2026-04-21 | 4,200 | 38.4% | 39.5% | 41.7% | 42.0% | 52.8% / 54.4% |
+| 2026-08-06 | 5,200 | 75.3% | 79.6% | 84.2% | 85.7% | 109.6% / 116.0% |
+| 2026-09-29 | 5,800 | 97.5% | 102.9% | 108.8% | 110.4% | 141.7% / 151.1% |
+| 2026-11-20 | 6,400 | 31.2% | 35.1% | 40.2% | 41.0% | 65.8% / 73.3% |
+| 2026-12-04 | 6,600 | 35.1% | 38.9% | 44.2% | 45.0% | 71.1% / 78.9% |
+
+- Blind buying beats the signal by a wide margin (XIRR 54.5% against 40.0% over two years, 20.1% against 15.4%
+  over the last year). The signal skipped weeks (66 buys in 105, 38 in 52), and the money it held back missed
+  the strongest run of the two stocks.
+- Profit peaked in late September 2026 and then fell sharply: the signal's p95 went from 123.8% (2026-10-06) to
+  45.0% at the end, blind p95 from 151% to 79%.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
