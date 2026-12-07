@@ -460,6 +460,38 @@ On Intel and Oracle (`INL.DE`, `ORC.DE`; 30 seeds, taxed like a sale):
   against 14.6%); over the last year, while the stocks fell, skipping lost less (-20.7% against -33.1%).
 - With two instruments the early rows have one or two buys and the percentiles coincide.
 
+### Semi-blind: deposit weekly, buy on the MACD trigger
+
+`--semi`. €100 is deposited on the first trading day of each week and waits as cash. On any day an instrument
+shows the MACD red morning-star trough (the screener trigger on its own, no score), all free cash is split
+equally across that day's signalled instruments and bought at the close; nothing is sold. Deterministic, so
+one run; blind is the 30-seed median from above.
+
+| List | Window | Semi net | Semi return | Semi XIRR | Blind net | Blind return | Blind XIRR |
+|---|---|---|---|---|---|---|---|
+| 91 watchlist | 2y | 1,478 | 14.1% | 13.6% | 1,707 | 16.3% | 15.7% |
+| 91 watchlist | 1y | 319 | 6.1% | 12.5% | 384 | 7.4% | 15.1% |
+| 25 ETFs | 2y | 1,227 | 11.7% | 11.4% | 1,217 | 11.6% | 11.3% |
+| 25 ETFs | 1y | 240 | 4.6% | 9.4% | 210 | 4.0% | 8.2% |
+| 25 stocks | 2y | 1,612 | 15.4% | 14.9% | 2,022 | 19.3% | 18.5% |
+| 25 stocks | 1y | 273 | 5.3% | 10.7% | 331 | 6.4% | 13.0% |
+| Mixed 50 | 2y | 1,445 | 13.8% | 13.3% | 1,628 | 15.5% | 15.0% |
+| Mixed 50 | 1y | 294 | 5.6% | 11.5% | 271 | 5.2% | 10.6% |
+| 10 large | 2y | 1,863 | 17.7% | 17.1% | 1,932 | 18.4% | 17.7% |
+| 10 large | 1y | 342 | 6.6% | 13.5% | 419 | 8.1% | 16.6% |
+| NVD + AMD | 2y | 5,154 | 49.1% | 45.2% | 6,302 | 60.0% | 54.5% |
+| NVD + AMD | 1y | -622 | -12.0% | -22.9% | 508 | 9.8% | 20.1% |
+| INL + ORC | 2y | 1,010 | 9.6% | 9.4% | 1,587 | 15.1% | 14.6% |
+| INL + ORC | 1y | -1,018 | -19.6% | -36.4% | -919 | -17.7% | -33.1% |
+
+Deposits are 10,500 over two years and 5,200 over one.
+
+- The trigger fires so often that cash rarely waits: it bought in 97-105 of 105 weeks on the larger lists, and
+  average idle cash is under 20 on the 25- and 10-instrument lists. The mode is blind buying with a
+  signal-picked set, and it adds no clear edge.
+- On the two-instrument lists it bought in only 51-60 weeks and cash waited (average 97-162). That cost it on
+  NVD + AMD (XIRR 45.2% against 54.5% over two years) and turned the last year from +20.1% to -22.9%.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.

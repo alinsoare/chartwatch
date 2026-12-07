@@ -3,7 +3,7 @@
  * Weekly fixed-amount buy-and-hold backtest on the ladder harness's entry signal (docs/adr/0004).
  *
  *   node tools/weekly_dca_backtest.mjs --db data/universe-100.db --symbols tools/universes/eu-etf-25.csv
- *     [--start 2024-12-06] [--end ...] [--weekly 100] [--seeds 30] [--json]
+ *     [--start 2024-12-06] [--end ...] [--weekly 100] [--seeds 30] [--semi] [--json]
  *
  * New money, no cash pool, no sells. "signal": the first day of each week on which any instrument has a score
  * entry at the close buys `weekly` EUR of one of them, picked by a seeded shuffle (median over --seeds). "blind":
@@ -113,6 +113,73 @@ export function runWeeklyDca({ series, start, end = null, weekly = 100, mode = "
   };
 }
 
+/**
+ * Semi-blind: `weekly` EUR is deposited on the first trading day of each week and waits as cash. On any day
+ * where instruments show the MACD red morning-star trough (the screener trigger on its own, no score), all free
+ * cash is split equally across them and bought at the close. Nothing is sold; deposits never stop.
+ */
+export function runSemiBlindDca({ series, start, end = null, weekly = 100 }) {
+  const byDay = new Map();
+  for (const [symbol, s] of series) {
+    s.bars.forEach((bar, i) => {
+      const k = dayKey(bar.time);
+      if (k < start || (end && k > end)) return;
+      if (!byDay.has(k)) byDay.set(k, []);
+      byDay.get(k).push({ symbol, i });
+    });
+  }
+  const days = [...byDay.keys()].sort();
+  const tax = defaultSettings().taxRate;
+  const lots = [];
+  const flows = [];
+  const lastClose = new Map();
+  const curve = [];
+  let cash = 0;
+  let deposited = 0;
+  let week = null;
+  let cashDaySum = 0;
+  for (const day of days) {
+    const monday = mondayOf(day);
+    if (monday !== week) {
+      week = monday;
+      cash += weekly;
+      deposited += weekly;
+      flows.push({ day, amount: -weekly });
+    }
+    const todays = byDay.get(day);
+    for (const { symbol, i } of todays) lastClose.set(symbol, series.get(symbol).bars[i].close);
+    const signalled = todays.filter(({ symbol, i }) => series.get(symbol).macd[i]);
+    if (signalled.length && cash > 0) {
+      const each = cash / signalled.length;
+      for (const { symbol, i } of signalled) lots.push({ symbol, eur: each, price: series.get(symbol).bars[i].close, day });
+      cash = 0;
+    }
+    let net = 0;
+    for (const l of lots) net += netProfitFromGross(l.eur * (lastClose.get(l.symbol) / l.price - 1), tax);
+    cashDaySum += cash;
+    curve.push([day, deposited, net]);
+  }
+  const lastDay = days[days.length - 1];
+  const [, , netEnd] = curve[curve.length - 1];
+  const value = cash + lots.reduce((s, l) => s + l.eur, 0) + netEnd;
+  const rate = xirr([...flows, { day: lastDay, amount: value }]);
+  return {
+    mode: "semi",
+    from: days[0],
+    to: lastDay,
+    deposited,
+    buyDays: new Set(lots.map((l) => l.day)).size,
+    lots: lots.length,
+    cashEnd: cash,
+    avgCash: cashDaySum / days.length,
+    value,
+    net: value - deposited,
+    returnPct: ((value - deposited) / deposited) * 100,
+    xirrPct: rate === null ? null : rate * 100,
+    curve,
+  };
+}
+
 const median = (xs) => {
   const v = xs.filter((x) => x !== null).sort((a, b) => a - b);
   return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
@@ -142,7 +209,7 @@ export function summarise(runs) {
 
 async function main() {
   const argv = process.argv.slice(2);
-  const o = { db: path.join(ROOT, "data", "market.db"), symbols: null, start: "2024-12-06", end: null, weekly: 100, seeds: 30, json: false };
+  const o = { semi: false, db: path.join(ROOT, "data", "market.db"), symbols: null, start: "2024-12-06", end: null, weekly: 100, seeds: 30, json: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--db") o.db = argv[++i];
@@ -151,12 +218,19 @@ async function main() {
     else if (a === "--end") o.end = argv[++i];
     else if (a === "--weekly") o.weekly = Number(argv[++i]);
     else if (a === "--seeds") o.seeds = Number(argv[++i]);
+    else if (a === "--semi") o.semi = true;
     else if (a === "--json") o.json = true;
     else throw new Error(`Unknown argument ${a}`);
   }
   if (!o.symbols) throw new Error("--symbols is required");
   const db = new DatabaseSync(o.db, { readOnly: true });
   const { series, missing } = loadSeries(db, readSymbolList(o.symbols), o.start, readCatalog());
+  if (o.semi) {
+    const semi = runSemiBlindDca({ series, start: o.start, end: o.end, weekly: o.weekly });
+    const blind = summarise(Array.from({ length: o.seeds }, (_, k) => runWeeklyDca({ series, start: o.start, end: o.end, weekly: o.weekly, mode: "blind", seed: k + 1 })));
+    console.log(JSON.stringify({ instruments: series.size, missing, weekly: o.weekly, semi, blind }));
+    return;
+  }
   const out = ["signal", "blind"].map((mode) => {
     const runs = [];
     for (let seed = 1; seed <= o.seeds; seed++) runs.push(runWeeklyDca({ series, start: o.start, end: o.end, weekly: o.weekly, mode, seed }));
