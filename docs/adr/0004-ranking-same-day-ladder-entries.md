@@ -379,6 +379,33 @@ The same curves on the two 25-instrument lists (signal; blind p90/p95 for compar
 - On the ETFs and stocks blind buying leads at p90 and p95 for most of the window, by 2-6 points on the stocks;
   on the 91-instrument list the two curves are close. The signal shows no consistent edge.
 
+On the ten large instruments (the list of the section above; 30 seeds, taxed like a sale):
+
+| Window | Mode | Buys | Invested | Net | Return | Return range | XIRR/yr |
+|---|---|---|---|---|---|---|---|
+| 2y | signal | 103 | 10,300 | 1,862 | 18.1% | 16.5-21.0% | 17.6% |
+| 2y | blind | 105 | 10,500 | 1,932 | 18.4% | 14.0-21.7% | 17.7% |
+| 1y | signal | 52 | 5,200 | 502 | 9.6% | 7.5-12.7% | 19.9% |
+| 1y | blind | 52 | 5,200 | 419 | 8.1% | 4.9-11.4% | 16.6% |
+
+| Date (2y) | Invested | p10 | p50 | p90 | p95 | Blind p90/p95 |
+|---|---|---|---|---|---|---|
+| 2025-02-05 | 1,000 | -0.6% | 0.2% | 1.0% | 1.6% | 2.7% / 3.5% |
+| 2025-05-27 | 2,600 | -10.6% | -8.5% | -6.8% | -6.7% | -0.2% / 2.4% |
+| 2025-09-10 | 3,900 | -4.3% | -2.5% | -1.4% | -1.3% | 6.1% / 6.7% |
+| 2025-12-30 | 5,500 | 1.8% | 2.8% | 5.2% | 5.6% | 9.7% / 10.6% |
+| 2026-04-21 | 7,100 | 9.2% | 11.5% | 14.8% | 15.1% | 17.2% / 19.2% |
+| 2026-08-06 | 8,600 | 17.4% | 19.5% | 22.5% | 22.8% | 26.3% / 27.1% |
+| 2026-11-20 | 10,100 | 11.1% | 12.4% | 13.3% | 14.2% | 14.5% / 16.0% |
+| 2026-12-04 | 10,300 | 16.9% | 18.1% | 19.3% | 20.6% | 20.7% / 21.5% |
+
+- The signal matches blind buying over two years and leads by 3 points of XIRR over the last year, both inside
+  the seed spread.
+- This list had the deepest early loss: -8.5% at the median in spring 2025, and the p95 stayed below zero until
+  after September 2025, while blind buying was at or above zero. The p95 peaks at 25.3% (2026-06-30).
+- The p10-p95 band at the end is 3.7 points, the narrowest of the lists: with ten instruments the weekly pick
+  matters less.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
