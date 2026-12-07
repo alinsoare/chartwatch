@@ -54,6 +54,13 @@ export function runWeeklyDca({ series, start, end = null, weekly = 100, mode = "
   const lots = [];
   const flows = [];
   const lastClose = new Map();
+  const tax = defaultSettings().taxRate;
+  const curve = [];
+  const markNet = (day) => {
+    let net = 0;
+    for (const l of lots) net += netProfitFromGross(l.eur * (lastClose.get(l.symbol) / l.price - 1), tax);
+    return [day, lots.length * weekly, net];
+  };
   let week = null;
   let bought = false;
   let weeks = 0;
@@ -66,15 +73,19 @@ export function runWeeklyDca({ series, start, end = null, weekly = 100, mode = "
     }
     const todays = byDay.get(day).sort((a, b) => a.symbol.localeCompare(b.symbol));
     for (const { symbol, i } of todays) lastClose.set(symbol, series.get(symbol).bars[i].close);
-    if (bought) continue;
+    if (bought) {
+      curve.push(markNet(day));
+      continue;
+    }
     const pool = mode === "blind" ? todays : todays.filter(({ symbol, i }) => series.get(symbol).entry[i]);
-    if (!pool.length) continue;
-    const pick = pool[Math.floor(rng() * pool.length)];
-    lots.push({ symbol: pick.symbol, eur: weekly, price: series.get(pick.symbol).bars[pick.i].close });
-    flows.push({ day, amount: -weekly });
-    bought = true;
+    if (pool.length) {
+      const pick = pool[Math.floor(rng() * pool.length)];
+      lots.push({ symbol: pick.symbol, eur: weekly, price: series.get(pick.symbol).bars[pick.i].close });
+      flows.push({ day, amount: -weekly });
+      bought = true;
+    }
+    curve.push(markNet(day));
   }
-  const tax = defaultSettings().taxRate;
   const invested = lots.reduce((s, l) => s + l.eur, 0);
   let value = 0;
   for (const l of lots) {
@@ -98,6 +109,7 @@ export function runWeeklyDca({ series, start, end = null, weekly = 100, mode = "
     returnPct: invested ? ((value - invested) / invested) * 100 : 0,
     xirrPct: rate === null ? null : rate * 100,
     symbols: bySymbol.size,
+    curve,
   };
 }
 

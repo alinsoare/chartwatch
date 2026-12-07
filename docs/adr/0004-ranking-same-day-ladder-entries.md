@@ -338,6 +338,25 @@ instrument always has an entry:
 - Here the signal trails blind buying on both windows, inside the seed spread (1y return 0.7-9.2% against
   1.1-13.7%). The smaller lists had it ahead over the last year, so the lead there was not robust.
 
+Profit over time on the same list, two years, as a share of the money invested up to each date (after tax,
+30 seeds; the script returns the daily curve as `curve`):
+
+| Date | Invested | Signal p10 | Signal p50 | Signal p90 | Signal p95 | Blind p90 | Blind p95 |
+|---|---|---|---|---|---|---|---|
+| 2025-02-05 | 1,000 | -0.2% | 2.2% | 4.3% | 6.0% | 3.4% | 3.8% |
+| 2025-05-27 | 2,600 | -2.2% | -0.3% | 2.6% | 2.7% | 3.2% | 3.6% |
+| 2025-09-10 | 4,100 | 0.5% | 2.7% | 5.5% | 6.3% | 5.9% | 6.1% |
+| 2025-12-30 | 5,700 | 4.0% | 7.4% | 9.8% | 11.8% | 8.6% | 10.2% |
+| 2026-04-21 | 7,300 | 9.6% | 13.4% | 16.1% | 18.1% | 15.4% | 16.9% |
+| 2026-08-06 | 8,800 | 12.8% | 16.3% | 19.5% | 20.5% | 18.7% | 20.4% |
+| 2026-09-29 | 9,600 | 8.8% | 11.9% | 17.0% | 17.6% | 16.3% | 17.6% |
+| 2026-11-20 | 10,300 | 4.7% | 8.1% | 11.3% | 11.8% | 12.0% | 12.1% |
+| 2026-12-04 | 10,500 | 11.0% | 15.2% | 18.7% | 19.2% | 18.6% | 18.9% |
+
+- The signal's p95 peaks at 22.0% (2026-08-21) and ends at 19.2% (€2,017); profit fell by about 8 points of
+  the invested sum between August and November 2026 before recovering.
+- p90 and p95 are ranks of the weekly pick's luck: the p10-p95 band is wide, and p95 over 30 seeds is noisy.
+
 ## Test 1: swing rise as an R1 gate
 
 Rule: R1 only (not R2 or R3) when the instrument's own percentile of its HL → HH rises, over every swing confirmed before the entry bar (ADR 0003), is at least the R1 net TP of 8%. The day's candidates are ranked by that percentile, highest first, and one R1 opens a day; passed-over candidates are not queued and enter later only if the score entry fires again. An instrument needs five prior rises to have a percentile.
