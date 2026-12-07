@@ -1,0 +1,79 @@
+/* Concurrent-ladder backtest tests. Dev-time only; run: node tests/js/run_ladder_multi_backtest.mjs */
+
+import { runMulti } from "../../tools/ladder_multi_backtest.mjs";
+
+const DAY = 86_400;
+// 2026-01-05 00:00 UTC
+const T0 = 1_767_571_200;
+
+let failures = 0;
+
+function check(name, condition, detail = "") {
+  if (!condition) {
+    failures += 1;
+    console.error(`FAIL ${name}${detail ? `: ${detail}` : ""}`);
+  }
+}
+
+/** One bar per close; `lows` and `highs` override a bar's range. */
+function instrument(closes, entryDays, { lows = {}, highs = {} } = {}) {
+  return {
+    bars: closes.map((c, i) => ({ time: T0 + i * DAY, open: c, high: highs[i] ?? c, low: lows[i] ?? c, close: c })),
+    entry: closes.map((_, i) => entryDays.includes(i)),
+  };
+}
+
+const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01-01", rungs: [300, 500, 800, 1300], tpPct: 13, ...opts });
+
+{
+  // Flat price: ladders never reach TP or R2, so only the cap and the gate decide how many open.
+  const s = instrument(Array(10).fill(100), [0, 1, 2, 3, 4, 5, 6]);
+  check("cap 1 holds one ladder", run(s, { cap: 1 }).openAtEndCount === 1);
+  check("cap 5 without gate opens five", run(s, { cap: 5 }).openAtEndCount === 5);
+  const gated = run(s, { cap: 5, gate: "r2plus" });
+  check("gate blocks a second R1 while the first is at R1", gated.openAtEndCount === 1 && gated.blocked.gate === 6, JSON.stringify(gated.blocked));
+}
+
+{
+  // R1 on day 0 at 100; day 2 low reaches -23.6% (76.4) so R2 fills; the gate then lets a second R1 open at the close.
+  const s = instrument([100, 100, 90, 90, 90], [0, 2, 3], { lows: { 2: 70 } });
+  const r = run(s, { cap: 5, gate: "r2plus" });
+  check("R2 fill opens the gate for the next R1 on the same bar", r.openAtEndCount === 2, `open ${r.openAtEndCount}`);
+  check("the second ladder is independent: a signal while it is at R1 is dropped", r.blocked.gate === 1, JSON.stringify(r.blocked));
+  const ladders = r.openAtEnd.map((l) => l.rung).sort();
+  check("one ladder at R2, one at R1", ladders.join() === "1,2", ladders.join());
+}
+
+{
+  // R1 at 100, TP at about 100 * (1 + 0.13 / 0.9): a high above it sells the ladder and later signals reopen.
+  const s = instrument([100, 100, 100, 100, 100], [0, 3], { highs: { 2: 120 } });
+  const r = run(s, { cap: 1 });
+  check("TP closes the ladder", r.closedCount === 1 && r.closed[0].rung === 1, JSON.stringify(r.closed));
+  check("net after tax is 13% of the rung", Math.abs(r.closed[0].net - 300 * 0.13) < 0.5, String(r.closed[0].net));
+  check("a new ladder opens after the sale", r.openAtEndCount === 1);
+}
+
+{
+  // A signal on the bar where the instrument's ladder sold is dropped.
+  const s = instrument([100, 100, 100], [0, 1], { highs: { 1: 120 } });
+  const r = run(s, { cap: 5 });
+  check("no R1 on a bar where a ladder sold", r.closedCount === 1 && r.openAtEndCount === 0, `${r.closedCount} closed, ${r.openAtEndCount} open`);
+}
+
+{
+  // €500 of cash covers one R1 (300) only.
+  const s = instrument(Array(5).fill(100), [0, 1, 2]);
+  const r = run(s, { cap: 5, capital: 500 });
+  check("cash caps the number of R1s", r.openAtEndCount === 1 && r.blocked.cash === 2, JSON.stringify(r.blocked));
+}
+
+try {
+  run(instrument([100], []), { cap: 0 });
+  check("cap 0 is rejected", false);
+} catch {}
+
+if (failures) {
+  console.error(`${failures} failure(s)`);
+  process.exit(1);
+}
+console.log("ladder multi backtest: all passed");
