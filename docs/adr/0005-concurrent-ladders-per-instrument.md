@@ -19,7 +19,7 @@ Variants: **cap 1** (the baseline: one ladder, as before), **cap 5 ungated** (a 
 
 ## Universe and windows
 
-`tools/universes/diversified-91.csv` (50 stocks, 41 ETFs, ADR 0004), daily bars from `data/universe-100.db` up to 2026-12-04. Windows are those of ADR 0004: two years from 2024-12-06, the last year from 2025-12-06 (first bar 2025-12-08), and the design window 2024-12-06 to 2025-12-03. Frankfurt spreads and FX are not modelled.
+`tools/universes/diversified-91.csv` (50 stocks, 41 ETFs, ADR 0004), daily bars from `data/universe-100.db` up to 2026-12-04. Three windows, each a fresh account: **2 years** from 2024-12-06, the **2nd year** from 2025-12-06 (first bar 2025-12-08), and the **1st year** 2024-12-06 to 2025-12-03. They are the windows of ADR 0004, where the 2nd year is the holdout and the 1st year the design window. Frankfurt spreads and FX are not modelled.
 
 ## Results, rungs 300/500/800/1300
 
@@ -30,12 +30,12 @@ Variants: **cap 1** (the baseline: one ladder, as before), **cap 5 ungated** (a 
 | 2 years | cap 1 | €10,831 | €44,700 | €4,691 | €10,842 | 27.1% | 11.5% |
 | 2 years | cap 5 ungated | €49,736 | €216,000 | €20,938 | €13,357 | 33.4% | 15.3% |
 | 2 years | cap 5 gated | €13,458 | €61,300 | €4,998 | €10,619 | 26.5% | 12.0% |
-| 1 year | cap 1 | €4,411 | €37,300 | €2,650 | €4,411 | 11.0% | 5.9% |
-| 1 year | cap 5 ungated | €21,652 | €174,400 | €12,508 | €10,196 | 25.5% | 6.9% |
-| 1 year | cap 5 gated | €5,143 | €47,400 | €3,559 | €5,006 | 12.5% | 7.9% |
-| Design | cap 1 | €4,851 | €42,900 | €4,691 | €4,939 | 12.3% | 11.5% |
-| Design | cap 5 ungated | €21,949 | €201,000 | €20,938 | €3,676 | 9.2% | 15.3% |
-| Design | cap 5 gated | €6,127 | €51,500 | €4,998 | €4,903 | 12.3% | 12.0% |
+| 2nd year | cap 1 | €4,411 | €37,300 | €2,650 | €4,411 | 11.0% | 5.9% |
+| 2nd year | cap 5 ungated | €21,652 | €174,400 | €12,508 | €10,196 | 25.5% | 6.9% |
+| 2nd year | cap 5 gated | €5,143 | €47,400 | €3,559 | €5,006 | 12.5% | 7.9% |
+| 1st year | cap 1 | €4,851 | €42,900 | €4,691 | €4,939 | 12.3% | 11.5% |
+| 1st year | cap 5 ungated | €21,949 | €201,000 | €20,938 | €3,676 | 9.2% | 15.3% |
+| 1st year | cap 5 gated | €6,127 | €51,500 | €4,998 | €4,903 | 12.3% | 12.0% |
 
 ## Results, rungs 200/300/500/800
 
@@ -44,16 +44,16 @@ Variants: **cap 1** (the baseline: one ladder, as before), **cap 5 ungated** (a 
 | 2 years | cap 1 | €7,007 | €28,800 | €3,103 | €7,007 | 17.5% | 7.6% |
 | 2 years | cap 5 ungated | €32,413 | €140,600 | €13,879 | €12,274 | 30.7% | 16.1% |
 | 2 years | cap 5 gated | €8,773 | €39,400 | €3,308 | €8,773 | 21.9% | 8.1% |
-| 1 year | cap 1 | €2,868 | €24,200 | €1,697 | €2,868 | 7.2% | 3.9% |
-| 1 year | cap 5 ungated | €14,353 | €113,200 | €8,026 | €9,039 | 22.6% | 7.5% |
-| 1 year | cap 5 gated | €3,386 | €30,700 | €2,283 | €3,386 | 8.5% | 5.3% |
-| Design | cap 1 | €3,124 | €27,600 | €3,103 | €3,124 | 7.8% | 7.6% |
-| Design | cap 5 ungated | €14,116 | €129,400 | €13,879 | €3,570 | 8.9% | 16.1% |
-| Design | cap 5 gated | €3,919 | €33,300 | €3,308 | €3,919 | 9.8% | 8.1% |
+| 2nd year | cap 1 | €2,868 | €24,200 | €1,697 | €2,868 | 7.2% | 3.9% |
+| 2nd year | cap 5 ungated | €14,353 | €113,200 | €8,026 | €9,039 | 22.6% | 7.5% |
+| 2nd year | cap 5 gated | €3,386 | €30,700 | €2,283 | €3,386 | 8.5% | 5.3% |
+| 1st year | cap 1 | €3,124 | €27,600 | €3,103 | €3,124 | 7.8% | 7.6% |
+| 1st year | cap 5 ungated | €14,116 | €129,400 | €13,879 | €3,570 | 8.9% | 16.1% |
+| 1st year | cap 5 gated | €3,919 | €33,300 | €3,308 | €3,919 | 9.8% | 8.1% |
 
 ## Funding the unlimited runs
 
-Peak cost basis overstates what an account must put in, because cash from closed ladders is reused. The charts count the funding instead: on each day the cost basis held less the profit realized so far, and the account is funded whenever that exceeds what it has put in. The **initial investment** is the first day's requirement (ten R1s signalled on the first day, so €3,000 with the 300 rungs); every later rise is a **top-up**. The totals sit under the peak cost basis (two years, cap 1, 300 rungs: €41,926 against €44,700). The design window shows the same funding as two years because the requirement peaks early in 2025.
+Peak cost basis overstates what an account must put in, because cash from closed ladders is reused. The charts count the funding instead: on each day the cost basis held less the profit realized so far, and the account is funded whenever that exceeds what it has put in. The **initial investment** is the first day's requirement (ten R1s signalled on the first day, so €3,000 with the 300 rungs); every later rise is a **top-up**. The totals sit under the peak cost basis (2 years, cap 1, 300 rungs: €41,926 against €44,700). The 1st year shows the same funding as the 2 years because the requirement peaks early in 2025.
 
 ![Unlimited-cash runs, rungs 300/500/800/1300](0005-unlimited-rungs-300.svg)
 
@@ -61,7 +61,7 @@ Peak cost basis overstates what an account must put in, because cash from closed
 
 ## Stocks against ETFs
 
-Two years, rungs 300/500/800/1300, each half run on its own pool. "Net / peak" is the unlimited-cash net over its peak capital.
+2 years, rungs 300/500/800/1300, each half run on its own pool. "Net / peak" is the unlimited-cash net over its peak capital.
 
 | Half | Variant | Net / peak | €40k return | €40k max DD |
 |---|---|---|---|---|
@@ -74,11 +74,11 @@ Two years, rungs 300/500/800/1300, each half run on its own pool. "Net / peak" i
 
 ## Reading
 
-- **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (two years: 24.2%, 23.0% and 22.0% for cap 1, ungated and gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash the ungated variant peaks at €216,000 and a €20,938 drawdown.
+- **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, ungated and gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash the ungated variant peaks at €216,000 and a €20,938 drawdown.
 - **The gate cuts the capital need by about 3.5× and the drawdown by 4×** (peak €61,300 against €216,000; drawdown €4,998 against €20,938) and keeps most of the per-capital return. Even gated, the peak is above the baseline's (€61,300 against €44,700), and at most five ladders were open on one instrument.
-- **At €40k the ungated variant is cash-bound and window-dependent.** It returns 33.4% over two years but 9.2% in the design window, below the single-ladder 12.3%, with 2,618 R1 signals and 1,016 rung fills skipped for cash. Skips go to whichever instrument comes first alphabetically that day, so the figure is one funding order, not a median.
-- **The gated variant roughly matches the baseline with the 300 rungs and beats it with the 200 rungs.** Over two years it returns 26.5% against 27.1% (300) and 21.9% against 17.5% (200); in the design window 12.3% against 12.3% and 9.8% against 7.8%; in the last year 12.5% against 11.0% and 8.5% against 7.2%. The 300 baseline already uses most of the €40k, so there is little cash left for a second ladder; the smaller rungs leave room. The 200 set returns less in absolute terms than the 300 set, so the better result is relative to its own baseline.
-- **ETFs carry the return**, as in ADR 0004: 27.9–31.1% on peak capital against 16.3–18.6% for stocks over two years.
+- **At €40k the ungated variant is cash-bound and window-dependent.** It returns 33.4% over 2 years but 9.2% in the 1st year, below the single-ladder 12.3%, with 2,618 R1 signals and 1,016 rung fills skipped for cash. Skips go to whichever instrument comes first alphabetically that day, so the figure is one funding order, not a median.
+- **The gated variant roughly matches the baseline with the 300 rungs and beats it with the 200 rungs.** Over 2 years it returns 26.5% against 27.1% (300) and 21.9% against 17.5% (200); in the 1st year 12.3% against 12.3% and 9.8% against 7.8%; in the 2nd year 12.5% against 11.0% and 8.5% against 7.2%. The 300 baseline already uses most of the €40k, so there is little cash left for a second ladder; the smaller rungs leave room. The 200 set returns less in absolute terms than the 300 set, so the better result is relative to its own baseline.
+- **ETFs carry the return**, as in ADR 0004: 27.9–31.1% on peak capital against 16.3–18.6% for stocks over 2 years.
 
 ## Not checked
 
