@@ -19,6 +19,8 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { dayKey, loadSeries, parseArgs, parseSizing, readCatalog, readSymbolList, runPortfolio } from "./ladder_portfolio_backtest.mjs";
 import { runMulti } from "./ladder_multi_backtest.mjs";
+import { yearEnd } from "./year_end_rule.mjs";
+import { defaultSettings } from "../web/reports/settings.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPITAL = 40000;
@@ -130,6 +132,16 @@ function runYear(year, orders) {
     return seriesCache.get(key);
   };
 
+  const lastDataDay = Math.max(...[...seriesFor(false, []).values()].map((s) => (s.bars.length ? dayKey(s.bars[s.bars.length - 1].time) : "")).map((d) => Date.parse(d)));
+  // The rule needs bars after the year end; a year that runs to the last bar has none.
+  const yearEndOf = (r, series) => {
+    if (!(Date.parse(r.to) < lastDataDay)) return null;
+    const y = yearEnd(r.openAtEnd, series, r.to, defaultSettings().taxRate);
+    const sorted = [...y.waits].sort((a, b) => a - b);
+    const at = (q) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] : null);
+    return { a: round(((r.realizedNet + y.sold + y.marked) / CAPITAL) * 100, 3), b: round(((r.realizedNet + y.sold + y.afterWait) / CAPITAL) * 100, 3), losers: y.losers, never: y.neverHit, med: sorted.length ? sorted[Math.floor(0.5 * (sorted.length - 1))] : null, p90: at(0.9), max: sorted.length ? sorted[sorted.length - 1] : null };
+  };
+
   const portfolio = (v, order) => {
     const opts = parseArgs(["--symbols", LIST, "--capital", String(CAPITAL), "--start", start, ...v.args]);
     const entry = first(opts.entry);
@@ -141,17 +153,17 @@ function runYear(year, orders) {
       exitMode: first(opts.exit), entryMode: entry, trendMode: first(opts.trend), protect: first(opts.protect), reservePct: first(opts.reserve),
       maxOpen: first(opts.maxOpen), escalationStepPct: first(opts.escStep), tpCapPts: first(opts.tpCap), triggersPct: first(opts.triggers),
       rungConfirm: first(opts.rungConfirm), fixedTpFromRung: first(opts.fixedTpFrom), minHistory: first(opts.minHistory), entryFill: first(opts.entryFill),
-      ladder: first(opts.ladder), swingExit, riseGate, fundingRank: order.fundingRank, bottomPct: order.bottomPct,
+      ladder: first(opts.ladder), swingExit, riseGate, fundingRank: order.fundingRank, bottomPct: order.bottomPct, collectLegs: true,
     });
     return {
-      ret: r.returnPct, net: r.endEquity - CAPITAL, real: r.realizedNet, unreal: r.openUnrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to,
+      ret: r.returnPct, net: r.endEquity - CAPITAL, real: r.realizedNet, unreal: r.openUnrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, seriesFor(swing, opts.dropTriggers ?? [])),
       // Without a funding rank the harness funds a rise-gated day by rise value, not by symbol.
       ...(riseGate !== null && order.fundingRank === null && { note: "Same-day R1s are funded by rise value (the gate's own order), not alphabetically." }),
     };
   };
   const multi = (v, order) => {
     const r = runMulti({ series: seriesFor(false, []), start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
-    return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to };
+    return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, seriesFor(false, [])) };
   };
 
   const runs = [];
@@ -165,7 +177,7 @@ function runYear(year, orders) {
         if (![r.ret, r.net, r.real, r.unreal, r.dd].every(Number.isFinite)) throw new Error("non-finite result");
         from ??= r.from;
         to ??= r.to;
-        runs.push({ ...key, ret: round(r.ret, 3), net: round(r.net, 2), real: round(r.real, 2), unreal: round(r.unreal, 2), dd: round(r.dd, 3), closed: r.closed, open: r.open, ...(r.note && { note: r.note }) });
+        runs.push({ ...key, ret: round(r.ret, 3), net: round(r.net, 2), real: round(r.real, 2), unreal: round(r.unreal, 2), dd: round(r.dd, 3), closed: r.closed, open: r.open, ...(r.ye && { ye: r.ye }), ...(r.note && { note: r.note }) });
       } catch (err) {
         runs.push({ ...key, error: err.message });
       }
@@ -223,7 +235,7 @@ function client(D) {
   const orderIndex = new Map(D.orders.map((o, i) => [o.id, i]));
   const years = D.years.map((y) => y.year);
 
-  const rows = D.runs.map((r) => ({ ...r, ...D.variants[r.v], oi: orderIndex.get(r.o), order: D.orders[orderIndex.get(r.o)].label }));
+  const rows = D.runs.map((r) => ({ ...r, yeb: r.ye?.b ?? null, yelosers: r.ye?.losers ?? null, yemed: r.ye?.med ?? null, yep90: r.ye?.p90 ?? null, yemax: r.ye?.max ?? null, yenever: r.ye?.never ?? null, ...D.variants[r.v], oi: orderIndex.get(r.o), order: D.orders[orderIndex.get(r.o)].label }));
   const cell = new Map(rows.map((r) => [`${r.v}|${r.y}|${r.o}`, r]));
   for (const y of years) {
     for (const o of D.orders) {
@@ -254,6 +266,7 @@ function client(D) {
     }
   }
 
+  const yeCells = (r) => (r.ye ? `<td class="num"><b>${pct(r.ye.b)}</b></td><td>${r.ye.losers}</td><td>${r.ye.med ?? "–"}</td><td>${r.ye.p90 ?? "–"}</td><td>${r.ye.max ?? "–"}</td><td>${r.ye.never}</td>` : `<td colspan="6" class="text" title="The year runs to the last bar, so there is no later bar to wait on">n/a</td>`);
   const COLS = {
     table: [
       { k: "label", t: "Strategy", text: true },
@@ -268,6 +281,12 @@ function client(D) {
       { k: "dd", t: "Max drawdown", asc: true },
       { k: "closed", t: "Closed" },
       { k: "open", t: "Open at end" },
+      { k: "yeb", t: "Year-end return", tip: "Last trading day: ladders in profit are sold at the close, ladders at a loss move their take-profit to the blended entry price and wait for it. A ladder that never reaches it by the last bar is valued at that bar's close. Not available for the year that runs to the last bar." },
+      { k: "yelosers", t: "Waiting", tip: "Ladders (or rungs, for per-rung take-profit) at a loss on the last trading day" },
+      { k: "yemed", t: "Median wait, days", asc: true, tip: "Calendar days from the year end to the first later bar that touches the break-even price, median over the waiting ladders that reached it" },
+      { k: "yep90", t: "90th pct, days", asc: true },
+      { k: "yemax", t: "Longest wait, days", asc: true },
+      { k: "yenever", t: "Never reached", asc: true, tip: "Waiting ladders that had not touched break-even by the last bar" },
     ],
   };
   const pivotCols = () => [
@@ -278,6 +297,8 @@ function client(D) {
     { k: "spread", t: "Spread", tip: "Best minus worst of the shown orders, in points" },
     { k: "best", t: "Best order", text: true },
     { k: "mean", t: "Mean, all years", heat: true, tip: "Mean return over every year and the shown orders" },
+    { k: "yemean", t: "Year-end return, mean", heat: true, tip: "Mean of the year-end-rule return over the years that have later bars and the shown orders" },
+    { k: "yewait", t: "Median wait, days", asc: true, tip: "Median over those runs of each run's median days to reach break-even" },
     { k: "rank", t: "Avg rank", asc: true, tip: `Rank among the ${D.variants.length} strategies within each year and order (1 is best), averaged over every year and the shown orders` },
   ];
 
@@ -323,8 +344,8 @@ function client(D) {
     const body = sorted(shown, "table", cols)
       .map((r) =>
         r.error !== undefined
-          ? `<tr class="err"><td class="text">${esc(r.label)}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td><td>${r.y}</td><td>${esc(r.order)}</td><td colspan="7" class="text">not run: ${esc(r.error)}</td></tr>`
-          : `<tr><td class="text">${esc(r.label)}${r.note ? `<sup title="${esc(r.note)}">†</sup>` : ""}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td><td>${r.y}</td><td>${esc(r.order)}</td><td class="num" style="${heat(r.ret, scale)}"><b>${pct(r.ret)}</b></td><td>${eur(r.net)}</td><td>${eur(r.real)}</td><td>${eur(r.unreal)}</td><td>${pct(r.dd)}</td><td class="${r.closed < 15 ? "thin" : ""}">${r.closed}</td><td>${r.open}</td></tr>`,
+          ? `<tr class="err"><td class="text">${esc(r.label)}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td><td>${r.y}</td><td>${esc(r.order)}</td><td colspan="13" class="text">not run: ${esc(r.error)}</td></tr>`
+          : `<tr><td class="text">${esc(r.label)}${r.note ? `<sup title="${esc(r.note)}">†</sup>` : ""}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td><td>${r.y}</td><td>${esc(r.order)}</td><td class="num" style="${heat(r.ret, scale)}"><b>${pct(r.ret)}</b></td><td>${eur(r.net)}</td><td>${eur(r.real)}</td><td>${eur(r.unreal)}</td><td>${pct(r.dd)}</td><td class="${r.closed < 15 ? "thin" : ""}">${r.closed}</td><td>${r.open}</td>${yeCells(r)}</tr>`,
       )
       .join("");
     $("#grid").innerHTML = head(cols, "table") + `<tbody>${body}</tbody>`;
@@ -356,6 +377,10 @@ function client(D) {
         }
       }
       const vals = shownOrders.map((o) => ({ o, v: line[`o:${o.id}`] })).filter((x) => x.v != null);
+      const yes = shownOrders.flatMap((o) => pick.map((y) => cell.get(`${vi}|${y}|${o.id}`))).filter((r) => r && r.error === undefined && r.ye);
+      line.yemean = yes.length ? mean(yes.map((r) => r.ye.b)) : null;
+      const meds = yes.map((r) => r.ye.med).filter((x) => x != null).sort((a, b) => a - b);
+      line.yewait = meds.length ? meds[Math.floor((meds.length - 1) / 2)] : null;
       line.mean = mean(everything);
       line.rank = mean(ranks);
       line.spread = vals.length > 1 ? Math.max(...vals.map((x) => x.v)) - Math.min(...vals.map((x) => x.v)) : null;
@@ -512,7 +537,7 @@ function render(D) {
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#1c1c1c;--muted:#5c5c5c;--line:#e3e3e3;--head:#f6f6f6;--chip:#f0f0f0;--on:#1f5fa8;--on-fg:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#e8e8e8;--muted:#a0a0a0;--line:#333;--head:#222226;--chip:#2a2a2e;--on:#5b9be0;--on-fg:#0d0d0d}}
-body{font:14px/1.45 system-ui,sans-serif;max-width:1500px;margin:24px auto;padding:0 16px;color:var(--fg);background:var(--bg)}
+body{font:14px/1.45 system-ui,sans-serif;max-width:2250px;margin:24px auto;padding:0 16px;color:var(--fg);background:var(--bg)}
 h1{font-size:22px}h2{margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px;font-size:17px}
 .note{color:var(--muted)}ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0}code{font-size:13px}
 table{border-collapse:collapse}th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}

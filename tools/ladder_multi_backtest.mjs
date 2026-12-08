@@ -316,12 +316,12 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       if (perRungTp) {
         const px = lastClose.get(symbol);
         const cost = lad.legs.reduce((a, l) => a + l.volume * l.openPrice, 0);
-        openAtEnd.push({ symbol, rung: lad.bought, invested: cost, unrealized: lad.legs.reduce((a, l) => a + (px - l.openPrice) * l.volume, 0) });
+        openAtEnd.push({ symbol, rung: lad.bought, invested: cost, unrealized: lad.legs.reduce((a, l) => a + (px - l.openPrice) * l.volume, 0), perLeg: true, legs: lad.legs.map((l) => ({ amount: l.volume * l.openPrice, volume: l.volume })) });
         continue;
       }
       for (const l of lad.legs) l.currentPrice = lastClose.get(symbol);
       const state = evaluate(lad, new Date(`${lastDay}T00:00:00Z`));
-      openAtEnd.push({ symbol, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized });
+      openAtEnd.push({ symbol, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized, legs: lad.legs.map((l) => ({ amount: l.volume * l.openPrice, volume: l.volume })) });
     }
   }
   const unrealized = openAtEnd.reduce((a, l) => a + l.unrealized, 0);
