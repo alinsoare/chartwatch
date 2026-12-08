@@ -4,20 +4,21 @@
  * repeated for each funding order (alphabetical, YTD rank, YTD rank with new R1s kept to the weakest N% by that rank,
  * prior-year rank). Writes one self-contained HTML comparison.
  *
- * Usage: node tools/adr_prior_year_campaign.mjs [--years 2023,2024,2025,2026] [--orders alpha,ytd,ytd-bottom50,...]
+ * Usage: node tools/adr_prior_year_campaign.mjs [--years 2022,2023,2024,2025,2026] [--orders alpha,ytd,ytd-bottom50,...]
  *   [--json runs.json]          run and write the results as JSON, no HTML
  *   [--from-json a.json,b.json] skip the runs, merge these files and render
  *   [--out docs/backtests/adr-prior-year-ytd-2026.html]
  *
  * One process per year in parallel, then a render:
- *   for y in 2023 2024 2025 2026; do node tools/adr_prior_year_campaign.mjs --years $y --json /tmp/c-$y.json & done; wait
- *   node tools/adr_prior_year_campaign.mjs --from-json /tmp/c-2023.json,/tmp/c-2024.json,/tmp/c-2025.json,/tmp/c-2026.json
+ *   for y in 2022 2023 2024 2025 2026; do node tools/adr_prior_year_campaign.mjs --years $y --json /tmp/c-$y.json & done; wait
+ *   node tools/adr_prior_year_campaign.mjs --from-json /tmp/c-2022.json,/tmp/c-2023.json,/tmp/c-2024.json,/tmp/c-2025.json,/tmp/c-2026.json
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
-import { dayKey, loadSeries, parseArgs, parseSizing, readCatalog, readSymbolList, runPortfolio } from "./ladder_portfolio_backtest.mjs";
+import { dayKey, loadSeries, parseArgs, parseSizing, psarSeries, readCatalog, readSymbolList, runPortfolio } from "./ladder_portfolio_backtest.mjs";
+import { gateEntries, symbolTypes } from "./macd_psar_stock_etf_backtest.mjs";
 import { runMulti } from "./ladder_multi_backtest.mjs";
 import { yearEnd } from "./year_end_rule.mjs";
 import { defaultSettings } from "../web/reports/settings.js";
@@ -25,7 +26,7 @@ import { defaultSettings } from "../web/reports/settings.js";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPITAL = 40000;
 const LIST = path.join(ROOT, "tools", "universes", "diversified-91.csv");
-const YEARS = [2023, 2024, 2025, 2026];
+const YEARS = [2022, 2023, 2024, 2025, 2026];
 const BOTTOM_PCTS = [100, 95, 90, 66, 50, 33];
 const ORDERS = [
   { id: "alpha", label: "Alphabetical", fundingRank: null, bottomPct: null },
@@ -38,6 +39,7 @@ const FAV = "pct:8/13/21";
 const HALF = "pct:4/6.5/10.5@5/3/2";
 const P = (adr, group, label, args) => ({ adr, group, label, kind: "portfolio", args });
 const M = (adr, group, label, opts) => ({ adr, group, label, kind: "multi", opts });
+const SE = (adr, group, label, opts) => ({ adr, group, label, kind: "stocketf", opts });
 
 const VARIANTS = [
   // ADR 0001: sizing
@@ -102,6 +104,9 @@ const VARIANTS = [
   M("0005", "Take-profit level, rungs 300", "cap 5 R2-gated, per-rung TP 8/13/21/21", { cap: 5, gate: "r2plus", tpPct: [8, 13, 21, 21], perRungTp: true }),
 ];
 
+// ADR 0001: macd entry with psar exit (SAR 0.02/0.3), fixed rungs on the initial account, stocks sized apart from ETFs.
+VARIANTS.push(SE("0001", "Stock and ETF sizing", "macd + psar 0.02/0.3, stocks 2/3/5 and ETFs 8/13/21 of the initial account, new ladders only when SMA75 ≥ SMA200", { stock: "pct:2/3/5", etf: "pct:8/13/21", slow: 200, psar: [0.02, 0.3] }));
+
 const SKIPPED = [
   ["0002", "Every test", "Nike alone and its variants: one instrument, not the 91 list."],
   ["0003", "Statistics and single-instrument results", "S0LR.DE and the watchlist counts are descriptive statistics, not strategies. The 173-symbol list is another universe."],
@@ -161,6 +166,26 @@ function runYear(year, orders) {
       ...(riseGate !== null && order.fundingRank === null && { note: "Same-day R1s are funded by rise value (the gate's own order), not alphabetically." }),
     };
   };
+  const stockEtf = (v, order) => {
+    const key = `stocketf|${JSON.stringify(v.opts)}`;
+    if (!seriesCache.has(key)) {
+      const { series } = loadSeries(db, symbols, start, catalog, { swing: false });
+      for (const s of series.values()) {
+        s.psarAbove = psarSeries(s.bars, ...v.opts.psar);
+        gateEntries(s, v.opts.slow);
+      }
+      seriesCache.set(key, series);
+    }
+    const series = seriesCache.get(key);
+    const types = symbolTypes();
+    const etf = parseSizing(v.opts.etf);
+    const stock = parseSizing(v.opts.stock);
+    const r = runPortfolio({
+      series, sizing: etf, sizingBySymbol: new Map(symbols.map((s) => [s, types.get(s) === "ETF" ? etf : stock])), fixedBasis: true,
+      capital: CAPITAL, start, end, exitMode: "psar", entryMode: "macd", fundingRank: order.fundingRank, bottomPct: order.bottomPct, collectLegs: true,
+    });
+    return { ret: r.returnPct, net: r.endEquity - CAPITAL, real: r.realizedNet, unreal: r.openUnrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, series) };
+  };
   const multi = (v, order) => {
     const r = runMulti({ series: seriesFor(false, []), start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
     return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, seriesFor(false, [])) };
@@ -173,7 +198,7 @@ function runYear(year, orders) {
     for (const order of orders) {
       const key = { v: vi, y: year, o: order.id };
       try {
-        const r = v.kind === "portfolio" ? portfolio(v, order) : multi(v, order);
+        const r = v.kind === "portfolio" ? portfolio(v, order) : v.kind === "stocketf" ? stockEtf(v, order) : multi(v, order);
         if (![r.ret, r.net, r.real, r.unreal, r.dd].every(Number.isFinite)) throw new Error("non-finite result");
         from ??= r.from;
         to ??= r.to;

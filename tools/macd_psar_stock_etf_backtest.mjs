@@ -30,13 +30,13 @@ const arg = (n) => {
 
 const dayOf = (t) => new Date(t * (t < 1e11 ? 1000 : 1)).toISOString().slice(0, 10);
 
-function symbolTypes() {
+export function symbolTypes() {
   const rows = fs.readFileSync(LIST, "utf8").trim().split("\n").slice(1);
   return new Map(rows.map((l) => { const m = l.match(/^([^,]+),("[^"]*"|[^,]*),([^,]*)/); return [m[1], m[3]]; }));
 }
 
 /** Clears entry signals on bars where SMA(fast) is below SMA(slow); bars without `slow` closes of history never pass. */
-function gateEntries(s, slow) {
+export function gateEntries(s, slow) {
   const c = s.bars.map((b) => b.close);
   const sma = (n, i) => (i + 1 < n ? NaN : c.slice(i + 1 - n, i + 1).reduce((a, v) => a + v, 0) / n);
   for (let i = 0; i < c.length; i++) if (s.entry[i] && !(sma(MA_FAST, i) >= sma(slow, i))) s.entry[i] = false;
