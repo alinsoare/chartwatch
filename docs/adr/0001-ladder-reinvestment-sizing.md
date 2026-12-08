@@ -1955,6 +1955,60 @@ One rung of 2% of the account (`pct:2@21`), no R2 or R3, no stop-loss: a ladder 
 - 2023 was the weak year (−4.2% to +6.0% by entry). Drawdowns are mostly 6–8%, 9–17% in 2025.
 - With no stop-loss about 50 ladders (43–55) are still open at each year end, so part of the return is unrealized; only 5–45 ladders close per year.
 
+### R1 only at 5%, 8% and 13% net take-profit
+
+Same test as above with `pct:2@5`, `pct:2@8` and `pct:2@13`. Mean return over 2023–2026, in %:
+
+**TP 5**
+
+| Entry | Alpha | YTD | Bottom 100 | 95 | 90 | 66 | 50 | 33 |
+|---|---|---|---|---|---|---|---|---|
+| score | 7.0 | 7.6 | 7.6 | 7.4 | 8.0 | 7.5 | 7.1 | 5.9 |
+| candle | 7.4 | 7.5 | 7.5 | 7.3 | 7.0 | 6.4 | 4.8 | 3.9 |
+| confirm | 7.3 | 7.3 | 7.3 | 7.3 | 6.9 | 5.7 | 4.1 | 3.0 |
+| macd | 7.3 | 7.5 | 7.5 | 7.7 | 8.4 | 7.5 | 6.7 | 5.8 |
+| macd-limit | 7.3 | 7.5 | 7.5 | 7.3 | 7.6 | 7.0 | 6.3 | 5.2 |
+| monthly | 8.9 | 9.3 | 9.3 | 9.8 | 9.6 | 9.8 | 8.9 | 6.6 |
+| score:3 | 8.5 | 8.2 | 8.2 | 8.3 | 8.8 | 7.0 | 6.4 | 5.3 |
+| score+candle:2 | 7.6 | 7.5 | 7.5 | 6.9 | 8.4 | 7.5 | 7.5 | 6.3 |
+| swing-hh | 9.0 | 9.0 | 9.0 | 8.5 | 7.8 | 4.9 | 3.3 | 1.8 |
+| swing-hh-hl | 7.8 | 7.8 | 7.8 | 7.3 | 6.7 | 3.5 | 2.3 | 1.3 |
+
+**TP 8**
+
+| Entry | Alpha | YTD | Bottom 100 | 95 | 90 | 66 | 50 | 33 |
+|---|---|---|---|---|---|---|---|---|
+| score | 8.2 | 8.6 | 8.6 | 8.7 | 8.9 | 7.3 | 7.3 | 6.8 |
+| candle | 8.3 | 8.3 | 8.3 | 8.1 | 8.1 | 8.0 | 6.6 | 5.1 |
+| confirm | 8.5 | 8.5 | 8.5 | 8.9 | 8.8 | 7.3 | 5.4 | 3.7 |
+| macd | 8.6 | 8.6 | 8.6 | 9.2 | 9.1 | 7.8 | 7.2 | 6.8 |
+| macd-limit | 8.8 | 8.1 | 8.1 | 8.3 | 8.4 | 8.5 | 7.8 | 5.8 |
+| monthly | 9.4 | 9.4 | 9.4 | 10.3 | 9.8 | 10.6 | 9.6 | 7.7 |
+| score:3 | 8.8 | 7.7 | 7.7 | 7.5 | 8.2 | 7.1 | 7.1 | 6.3 |
+| score+candle:2 | 8.2 | 8.9 | 8.9 | 9.4 | 8.7 | 7.8 | 7.7 | 7.5 |
+| swing-hh | 10.2 | 10.1 | 10.1 | 9.6 | 9.1 | 6.1 | 4.4 | 2.3 |
+| swing-hh-hl | 8.8 | 8.8 | 8.8 | 8.4 | 7.8 | 4.4 | 3.0 | 1.7 |
+
+**TP 13**
+
+| Entry | Alpha | YTD | Bottom 100 | 95 | 90 | 66 | 50 | 33 |
+|---|---|---|---|---|---|---|---|---|
+| score | 11.0 | 10.6 | 10.6 | 10.3 | 11.1 | 8.8 | 8.3 | 8.0 |
+| candle | 9.8 | 9.9 | 9.9 | 9.0 | 9.3 | 9.4 | 8.0 | 6.5 |
+| confirm | 9.5 | 9.4 | 9.4 | 9.6 | 9.7 | 8.5 | 6.8 | 4.7 |
+| macd | 10.1 | 9.7 | 9.7 | 10.6 | 10.2 | 8.2 | 8.1 | 7.8 |
+| macd-limit | 10.0 | 9.4 | 9.4 | 9.6 | 9.2 | 9.1 | 9.0 | 6.6 |
+| monthly | 11.1 | 9.2 | 9.2 | 10.0 | 9.6 | 11.6 | 10.2 | 9.6 |
+| score:3 | 10.1 | 8.8 | 8.8 | 8.6 | 8.4 | 7.8 | 7.9 | 7.7 |
+| score+candle:2 | 10.7 | 9.5 | 9.5 | 10.4 | 10.6 | 9.4 | 9.0 | 8.5 |
+| swing-hh | 11.7 | 11.3 | 11.3 | 11.5 | 10.8 | 7.6 | 5.8 | 3.3 |
+| swing-hh-hl | 10.3 | 10.2 | 10.2 | 10.1 | 9.1 | 5.5 | 3.9 | 2.3 |
+
+- A lower take-profit gives a lower return. The best cell is 9.8% (monthly, bottom 95) at TP 5, 10.6% (monthly, bottom 66) at TP 8 and 11.7% (swing-hh, alphabetical) at TP 13, against 11.8% at TP 21 and 13.3% for buy-and-hold.
+- Closed ladders per year rise as the take-profit falls (alphabetical swing-hh: 8/31/20/43 at TP 21, 41/98/78/117 at TP 8). About 50 ladders are still open at every year end at every level, so part of each return is unrealized.
+- Bottom cuts still do not help: the swing entries fall sharply at the 66, 50 and 33 cuts (swing-hh-hl 4.4 / 3.0 / 1.7 at TP 8), only monthly holds up.
+- 2023 stays the weak year; drawdowns are 5–9%, 12–17% in 2025.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
