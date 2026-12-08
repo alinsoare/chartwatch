@@ -1932,6 +1932,29 @@ the backtest does not model their spreads.
   and 21/8/3, so the 21% R1 target alone decides those runs; the only gain over them is a wider p90.
 - The Decision keeps 8/5/3; the gaps to flat 13 are within noise at this sample.
 
+### R1 only, fixed 21% net take-profit, no stop-loss
+
+One rung of 2% of the account (`pct:2@21`), no R2 or R3, no stop-loss: a ladder closes only at its take-profit and otherwise stays open. Every entry rule, one fresh €40k account per year, the 91 list, alphabetical funding and the YTD order with new R1s kept to the weakest N% by YTD. Mean return over 2023–2026, in %:
+
+| Entry | Alpha | YTD | Bottom 100 | 95 | 90 | 66 | 50 | 33 |
+|---|---|---|---|---|---|---|---|---|
+| score | 10.6 | 10.7 | 10.7 | 10.8 | 10.6 | 9.1 | 9.3 | 9.4 |
+| candle | 11.4 | 11.3 | 11.3 | 11.2 | 10.7 | 9.7 | 9.4 | 8.4 |
+| confirm | 9.8 | 9.7 | 9.7 | 10.0 | 9.8 | 9.7 | 8.1 | 5.8 |
+| macd | 10.1 | 9.8 | 9.8 | 8.9 | 8.5 | 9.8 | 9.3 | 9.3 |
+| macd-limit | 8.6 | 8.4 | 8.4 | 9.1 | 8.3 | 7.9 | 9.2 | 7.9 |
+| monthly | 11.6 | 10.3 | 10.3 | 11.1 | 10.6 | 11.5 | 11.3 | 10.0 |
+| score:3 | 10.3 | 10.3 | 10.3 | 10.3 | 9.4 | 8.8 | 9.0 | 9.2 |
+| score+candle:2 | 9.8 | 9.9 | 9.9 | 10.6 | 11.2 | 10.3 | 9.7 | 10.0 |
+| swing-hh | 11.3 | 11.1 | 11.1 | 11.4 | 11.1 | 8.6 | 6.6 | 3.7 |
+| swing-hh-hl | 11.8 | 11.8 | 11.8 | 11.0 | 10.4 | 6.6 | 4.6 | 2.7 |
+
+- Equal-weight buy-and-hold of the 91 averaged 13.3% over the same years (6.2, 15.9, 13.1, 18.2); no cell reaches it. The best is swing-hh-hl alphabetical at 11.8%.
+- Bottom cuts do not help. The swing entries lose most at the 66, 50 and 33 cuts (swing-hh-hl 11.8 down to 2.7); only monthly and score+candle:2 hold up. Bottom 100 equals plain YTD by construction.
+- Alphabetical is at or near the top for most entries, so funding order matters little here.
+- 2023 was the weak year (−4.2% to +6.0% by entry). Drawdowns are mostly 6–8%, 9–17% in 2025.
+- With no stop-loss about 50 ladders (43–55) are still open at each year end, so part of the return is unrealized; only 5–45 ladders close per year.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
@@ -1956,3 +1979,4 @@ the backtest does not model their spreads.
 - `tools/instrument_scorecard.mjs` holds the selection filters and the out-of-sample check
   (`--as-of`, `--top`, `--corr`, `--sizing`, `--exit`); rerun it with a later `--as-of` before relying on
   the ranking.
+- `tools/r1_only_backtest.mjs [--years ...] [--sizing pct:2@21]`: the R1-only test across entries and funding orders.
