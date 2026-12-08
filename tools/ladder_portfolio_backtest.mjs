@@ -546,7 +546,8 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null, strategies = null, winnerAt = null }) {
+  if (strategies !== null && (!Array.isArray(strategies) || strategies.length === 0 || fundingRank !== null || trendMode !== null || riseGate !== null || rankMode !== null || priority !== null || seed !== null || protect.length > 0 || rungConfirm !== null || onePerDay !== null || topups.length > 0 || typeof winnerAt !== "function")) throw new Error("strategies needs a non-empty list, a winnerAt function and no funding rank, trend, protection, rise gate, rank, priority, seed, rung confirmation, one-per-day or top-ups");
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank and onePerDay");
   if (topPct !== null && (fundingRank === null || !(topPct > 0 && topPct <= 100))) throw new Error("topPct needs a fundingRank and a value above 0 and up to 100");
@@ -623,10 +624,33 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     const t = readingsOf(s)[j]?.lowerLowTime ?? null;
     return t !== null && t > (lad.lowerLowAtDecision ?? -Infinity);
   };
-  const entersOn = entryRule(parseEntry(entryMode), swingSignals);
-  const nextOpen = entryFill !== null || SWING_ENTRY_KINDS.includes(entryKind);
-  const pending = new Map();
-  const swingPending = new Map();
+  // One context per strategy; a ladder keeps the context it opened under, so its exit and rungs never change.
+  const makeCtx = (c) => {
+    const entry = parseEntry(c.entryMode ?? "score");
+    const cache = new Map();
+    const signals = (s) => {
+      if (!cache.has(s)) cache.set(s, swingTriggers(s.bars, readingsOf(s), entry.kind));
+      return cache.get(s);
+    };
+    if (c.ladder != null && !LADDER_MODES.includes(c.ladder)) throw new Error(`Unknown ladder "${c.ladder}"`);
+    return {
+      name: c.name ?? null,
+      sizing: c.sizing,
+      exit: parseExit(c.exitMode ?? "tp"),
+      entryKind: entry.kind,
+      ladder: c.ladder ?? null,
+      maxOpen: c.maxOpen ?? null,
+      minHistory: c.minHistory ?? null,
+      escalationStepPct: c.escalationStepPct ?? null,
+      triggersPct: c.triggersPct ?? null,
+      signals,
+      entersOn: entryRule(entry, signals),
+      nextOpen: (c.entryFill ?? null) !== null || SWING_ENTRY_KINDS.includes(entry.kind),
+      pending: new Map(),
+      swingPending: new Map(),
+    };
+  };
+  const ctxs = (strategies ?? [{ sizing, exitMode, entryMode, ladder, maxOpen, minHistory, entryFill, triggersPct, escalationStepPct }]).map(makeCtx);
   const riseStatsOf = (s) => {
     if (!RISE_STATS_CACHE.has(s)) RISE_STATS_CACHE.set(s, riseStatsSeries(s.bars, s.pointSize ?? 0.01, s.splitScales ?? null));
     return RISE_STATS_CACHE.get(s);
@@ -676,7 +700,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     lad.bestPeakHigh = null;
     lad.trailHigh = null;
     lad.armed = false;
-    lad.resistance = exit.kind === "resistance" ? resistanceAt(s, i) : null;
+    lad.resistance = lad.exit.kind === "resistance" ? resistanceAt(s, i) : null;
   };
   const byDay = new Map();
   for (const [symbol, s] of series) {
@@ -769,7 +793,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       const state = evaluate(lad, asOf);
       const active = state.levels[state.activeRung - 1];
       const stopSale = lad.stopPx != null && bar.low <= lad.stopPx ? { reason: "sl-be", price: Math.min(bar.open, lad.stopPx) } : null;
-      const sale = stopSale ?? (lad.lowerLowPending ? { reason: "lower-low", price: bar.open } : exitFill(exit, lad, s, i, bar, active));
+      const sale = stopSale ?? (lad.lowerLowPending ? { reason: "lower-low", price: bar.open } : exitFill(lad.exit, lad, s, i, bar, active));
       if (active.reached && !sale) heldPastTp += 1;
       if (sale) {
         exitReasons[sale.reason] = (exitReasons[sale.reason] ?? 0) + 1;
@@ -795,7 +819,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         closedToday.add(symbol);
       } else {
         if (swingExit !== null && newerLowerLow(lad, s, i)) lad.lowerLowPending = true;
-        if (exit.kind === "tp-be" && !lad.beDone && !lad.beOff) {
+        if (lad.exit.kind === "tp-be" && !lad.beDone && !lad.beOff) {
           const avg = active.blendedAverage;
           if (price < lad.legs[lad.legs.length - 1].openPrice) lad.beOff = true;
           else if (price > avg + (active.exitPrice - avg) / 2) {
@@ -841,8 +865,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     const candidates = [];
     const claimed = new Set();
     const taken = (symbol) => open.has(symbol) || claimed.has(symbol);
-    const fund = ({ symbol, i, price, decision, rise }) => {
-      if (maxOpen !== null && open.size >= maxOpen) {
+    const fund = ({ symbol, i, price, decision, rise, ctx }) => {
+      const { sizing, ladder, maxOpen, triggersPct, escalationStepPct } = ctx;
+      if (maxOpen !== null && (ctxs.length === 1 ? open.size : [...open.values()].filter((l) => l.ctx === ctx).length) >= maxOpen) {
         blocked.entries += 1;
         return;
       }
@@ -861,7 +886,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       }
       const s = series.get(symbol);
       if (!firstR1.has(symbol)) firstR1.set(symbol, { amount, price, day });
-      const lad = { symbol, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)], entryTrendOk: trendMode === null ? null : okAt(symbol, decision), rise: rise ?? null, levels };
+      const lad = { symbol, ctx, exit: ctx.exit, settings, openDate: day, legs: [leg(symbol, 0, amount, price, day)], entryTrendOk: trendMode === null ? null : okAt(symbol, decision), rise: rise ?? null, levels };
       if (swingExit !== null) {
         lad.lowerLowAtDecision = readingsOf(s)[decision]?.lowerLowTime ?? null;
         lad.lowerLowPending = newerLowerLow(lad, s, i);
@@ -884,7 +909,11 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
       if (vals.length) bottomCut = vals[Math.ceil((bottomPct / 100) * vals.length) - 1];
     }
-    for (const { symbol, i } of todays) {
+    const winner = winnerAt === null ? null : winnerAt(day);
+    const ordered = ctxs.length === 1 ? ctxs : [...ctxs.filter((c) => c.name === winner), ...ctxs.filter((c) => c.name !== winner)];
+    for (const ctx of ordered) for (const { symbol, i } of todays) {
+      const { ladder, entryKind, entersOn, nextOpen, pending, swingPending, minHistory } = ctx;
+      const canPlace = winnerAt === null || ctx.name === winner;
       const s = series.get(symbol);
       let price;
       let rise;
@@ -893,8 +922,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         const order = swingPending.get(symbol);
         if (order && i > order.expiresIndex) swingPending.delete(symbol);
         const live = swingPending.get(symbol);
-        if (!taken(symbol) && entersOn(s, i) && (minHistory === null || i + 1 >= minHistory)) {
-          const found = swingSignals(s)[i].rise;
+        if (canPlace && !taken(symbol) && entersOn(s, i) && (minHistory === null || i + 1 >= minHistory)) {
+          const found = ctx.signals(s)[i].rise;
           swingPending.set(symbol, { limit: ladderEntryLimit(ladder, found), expiresIndex: i + SWING_LIMIT_LIFE_BARS, signalIndex: i, rise: found });
         }
         if (!live || taken(symbol) || closedToday.has(symbol) || s.bars[i].low > live.limit) continue;
@@ -906,20 +935,20 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         const order = pending.get(symbol);
         if (order && i > order.expiresIndex) pending.delete(symbol);
         const live = pending.get(symbol);
-        if (!taken(symbol) && entersOn(s, i) && (minHistory === null || i + 1 >= minHistory)) pending.set(symbol, { limit: s.bars[i].open, expiresIndex: i + LIMIT_LIFE_BARS, signalIndex: i });
+        if (canPlace && !taken(symbol) && entersOn(s, i) && (minHistory === null || i + 1 >= minHistory)) pending.set(symbol, { limit: s.bars[i].open, expiresIndex: i + LIMIT_LIFE_BARS, signalIndex: i });
         if (!live || taken(symbol) || closedToday.has(symbol) || s.bars[i].low > live.limit) continue;
         pending.delete(symbol);
         price = Math.min(s.bars[i].open, live.limit);
         decision = live.signalIndex;
       } else if (entryKind !== "monthly" && nextOpen) {
         // A ladder still open at the end of decision bar d stays taken on d + 1; one that closes on d + 1 is in closedToday.
-        if (i < 1 || taken(symbol) || closedToday.has(symbol)) continue;
+        if (!canPlace || i < 1 || taken(symbol) || closedToday.has(symbol)) continue;
         decision = i - 1;
         if (dayKey(s.bars[decision].time) < start || !entersOn(s, decision)) continue;
         price = s.bars[i].open;
-        if (SWING_ENTRY_KINDS.includes(entryKind)) rise = swingSignals(s)[decision].rise;
+        if (SWING_ENTRY_KINDS.includes(entryKind)) rise = ctx.signals(s)[decision].rise;
       } else {
-        if (taken(symbol) || !entersOn(s, i)) continue;
+        if (!canPlace || taken(symbol) || !entersOn(s, i)) continue;
         if (closedToday.has(symbol)) continue;
         price = entryKind === "monthly" ? s.bars[i].open : s.bars[i].close;
         if (entryKind === "monthly") decision = i - 1;
@@ -942,7 +971,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         blocked.bottomRank = (blocked.bottomRank ?? 0) + 1;
         continue;
       }
-      const candidate = { symbol, i, price, decision, rise, riseValue };
+      const candidate = { symbol, i, price, decision, rise, riseValue, ctx };
       if (!rank && !rng && priority === null && !queued && rankMode === null && ytd === null) {
         fund(candidate);
         continue;
@@ -1043,7 +1072,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   for (const c of closed) rungAtClose[`R${c.rung}`] = (rungAtClose[`R${c.rung}`] ?? 0) + 1;
 
   return {
-    sizing: sizing.label,
+    sizing: sizing?.label ?? "multi",
     exitMode,
     entryMode,
     trendMode,

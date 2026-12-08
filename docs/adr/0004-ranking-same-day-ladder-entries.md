@@ -734,6 +734,22 @@ Pending. Settled so far:
 - The classifier with a one-a-day cap is the strongest deterministic setup on the holdout and weak elsewhere. One window is not evidence.
 - The shadow ladders use unlimited cash. A shadow with the same cash limit would show how much of a rank's value is funding order rather than instrument quality.
 
+## Test 3: the best recent strategy opens the day's ladders
+
+Instead of ranking instruments, rank strategies. Four sleeves (macd-limit entry with 8/13/21 at TP 8/8/8, swing-hh-hl with the scaled-prev ladder, psar exit, half rungs with at most 20 open) each run a standalone €40k shadow account from the start of the year before the test. Each day the sleeve with the best shadow equity change over the last 126 trading days, read before that day's bars, is the winner and the only one allowed to open new ladders, on any instrument. A ladder follows its opening sleeve's rungs and exit until it closes. One €40k account per calendar year, alphabetical funding, the 91 list; signals the shared cash cannot fund are dropped.
+
+| Year | Winner-picks | Max drawdown | Closed / open | macd-limit | scaled-prev | psar | half |
+|---|---|---|---|---|---|---|---|
+| 2023 | −1.1% | 7.6% | 25 / 20 | −5.9% | 2.3% | −3.7% | 4.9% |
+| 2024 | 19.9% | 6.1% | 63 / 9 | 21.3% | 21.7% | 17.4% | 12.6% |
+| 2025 | 4.4% | 17.2% | 21 / 20 | 10.0% | 6.1% | 12.7% | 9.5% |
+| 2026 | 11.5% | 8.6% | 37 / 8 | 16.5% | 29.7% | 20.4% | 20.3% |
+| Mean | 8.7% | | | 10.5% | 14.9% | 11.7% | 11.8% |
+
+Compounded over the four years: about +38%, against +55.8% for the fixed aggressive split of the same sleeves and about +64.5% for equal-weight buy-and-hold. The mean is below every sleeve held alone, and 2025 had the worst drawdown of the four years. Trailing return picks the sleeve that just did well, and the lead rotated: days as winner in 2023 were psar 95 and half 120 of 255, in 2024 scaled-prev 127 and half 96, in 2026 scaled-prev 132 and macd-limit 101. Switching did not capture the best sleeve of the year.
+
+A limit order a sleeve placed while it was the winner still fills later, whoever leads then. The half sleeve's cap counts its own open ladders only.
+
 ## Harness
 
 `tools/ladder_portfolio_backtest.mjs`, with unit tests in `tests/js/run_ladder_portfolio_backtest.mjs`:
@@ -743,3 +759,4 @@ Pending. Settled so far:
 - `--rank none,shadow` and `--rank-from 2015-01-01`: Test 2; `--rank-from` is where shadow history starts.
 - `tools/weekly_dca_backtest.mjs --symbols <csv> --start <date> --seeds 30`: the weekly buy-and-hold test.
 - `--semi` runs the semi-blind mode; `--tp <pct>`, `--restart now|wait` and `--entry-eur <n>` add the account take-profit, its restart rule and the per-trigger cap.
+- `tools/ladder_winner_backtest.mjs --years 2023,2024,2025,2026 --score-days 126`: Test 3; `runPortfolio` takes `strategies` and `winnerAt` for it.

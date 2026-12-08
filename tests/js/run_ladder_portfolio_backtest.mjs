@@ -2454,6 +2454,19 @@ try {
   }
 }
 
+{
+  const mk = () => new Map([["A", instrument([100, 110, 112, 115], [0], [2])], ["B", instrument([50, 55, 56, 57], [0], [2])]]);
+  const base = { sizing: parseSizing("pct:50/50"), capital: 1000, start: "2026-01-01", end: null };
+  const plain = runPortfolio({ series: mk(), ...base, exitMode: "tp" });
+  const one = runPortfolio({ series: mk(), strategies: [{ name: "x", sizing: base.sizing, exitMode: "tp" }], winnerAt: () => "x", capital: 1000, start: base.start, end: null });
+  check("winner gate: a single always-winning strategy equals the plain run", one.endEquity === plain.endEquity && one.closedCount === plain.closedCount);
+  const none = runPortfolio({ series: mk(), strategies: [{ name: "x", sizing: base.sizing }], winnerAt: () => "y", capital: 1000, start: base.start, end: null });
+  check("winner gate: a non-winning strategy opens nothing", none.closedCount === 0 && none.openAtEndCount === 0 && none.endEquity === 1000);
+  const firstDay = dayKey(mk().get("A").bars[0].time);
+  const two = runPortfolio({ series: mk(), strategies: [{ name: "tp", sizing: base.sizing }, { name: "hold", sizing: base.sizing, exitMode: "hold" }], winnerAt: (d) => (d === firstDay ? "hold" : "tp"), capital: 1000, start: base.start, end: null });
+  check("winner gate: a ladder keeps its opening strategy's exit", two.closedCount === 0 && two.openAtEndCount >= 1, JSON.stringify([two.closedCount, two.openAtEndCount]));
+}
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);
