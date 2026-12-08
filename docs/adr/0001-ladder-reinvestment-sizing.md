@@ -2009,6 +2009,57 @@ Same test as above with `pct:2@5`, `pct:2@8` and `pct:2@13`. Mean return over 20
 - Bottom cuts still do not help: the swing entries fall sharply at the 66, 50 and 33 cuts (swing-hh-hl 4.4 / 3.0 / 1.7 at TP 8), only monthly holds up.
 - 2023 stays the weak year; drawdowns are 5–9%, 12–17% in 2025.
 
+### Stocks and ETFs sized apart, macd entry with psar exit
+
+Question: does a smaller fixed rung for single stocks keep the return of the full-size ladder while cutting the loss
+when one stock keeps falling? The 91 list has 46 stocks and 41 ETFs. Entry `macd`, exit `psar` with SAR step 0.02 and
+cap 0.3 (picked from a 4×4 step/cap grid on four years, so the pick carries selection risk), YTD funding, one €40k
+account per calendar year, `pct` rungs as a fixed share of the initial €40k rather than of capital plus realized profit.
+ETFs 8/13/21%; stocks 4/6/10%, that is €1,600 / €2,400 / €4,000, at most €8,000 per ladder against €16,800 for an ETF.
+Gate: a new ladder opens only when SMA75 is at or above SMA200 (or SMA175) on the signal bar; open ladders keep
+buying lower rungs. Each setting runs with MACD 13/34/9 and 12/26/9.
+
+Three views per year: the return at year end; the return with the year-end rule (ladders in profit sold at the last
+close, losers moved to break-even and waited for, valued at the last bar if never reached; not available for 2026, which
+runs to the last bar 2026-12-04); and the account followed to 2026-12-04 with no new entries after the year ("hold"),
+whose open ladders are valued gross.
+
+| MACD | Gate | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|
+| 13/34/9 | SMA200 | 6.7 → 13.1 | 23.1 → 27.3 | 7.0 → 11.4 | 11.5 |
+| 13/34/9 | SMA175 | 5.2 → 11.6 | 21.6 → 25.6 | 5.3 → 10.6 | 12.4 |
+| 12/26/9 | SMA200 | 4.1 → 10.9 | 22.6 → 27.8 | 4.2 → 10.7 | 19.3 |
+| 12/26/9 | SMA175 | 5.4 → 11.2 | 21.7 → 27.3 | 4.2 → 10.8 | 18.5 |
+
+Cells are the return at year end → with the year-end rule, in % of €40k.
+
+| MACD | Gate | Year end, 2023–2026 | Year-end rule, 2023–2025 | Hold, 2023–2026 | Unrealized on ladders still open, mean per year |
+|---|---|---|---|---|---|
+| 13/34/9 | SMA200 | 12.1% | 17.3% | 32.4% | +€6 |
+| 13/34/9 | SMA175 | 11.1% | 15.9% | 30.6% | +€401 |
+| 12/26/9 | SMA200 | 12.5% | 16.4% | 36.7% | +€1,666 |
+| 12/26/9 | SMA175 | 12.5% | 16.4% | 33.8% | +€1,506 |
+
+Stock rung size, all with the SMA200 gate, year-end rule mean 2023–2025 (ETFs 8/13/21 throughout):
+
+| Stock rungs | 13/34/9 | 12/26/9 | Largest open loss |
+|---|---|---|---|
+| 8/13/21% of capital plus realized profit | 17.3% | 15.8% | −€10.6k (Meituan, 2024) |
+| 4/6/10% of €40k | 17.3% | 16.4% | −€4.2k (Meituan, 2024) |
+| 2/3/5% of €40k | 15.5% | 15.5% | −€2.5k (Nike, 2022) |
+
+- Halving the stock rungs to 4/6/10 keeps the year-end-rule return of the full-size ladder and cuts the largest open
+  loss from −€10.6k to −€4.2k. 2/3/5 cuts it further to −€2.5k but gives up about 2 points on 13/34/9.
+- SMA200 is at least as good as SMA175. With 12/26/9 the two gates are within 0.1 points on the year-end-rule mean;
+  with 13/34/9 SMA175 is 1.4 points lower and lets Nike back in 2024 (−€3,947 open at 4/6/10).
+- The gate removes Nike from the open book at every stock size, but a trend gate on new ladders does not stop a lower
+  rung from buying a falling stock. Smaller stock rungs bound that loss; the gate only changes which stock it is.
+- Which MACD setting is better changed with the instrument list and the funding order (12/26/9 ahead on the full
+  91 list over 2015–2025, 13/34/9 ahead on the blue-chip and ETF subset), so neither is a settled choice.
+- 19–29 ladders are open at the end of 2023–2025, against about 13 with full-size stock rungs.
+- The year-end-rule and hold figures assume every waiting ladder recovers; the waits reach up to about 2.5 years (762
+  days, 2023, SMA200 gate) and a few ladders never reach break-even by the last bar.
+
 ## Consequences
 
 - If reinvestment ships: use the realized-profit basis above, `8/13/21%` (net TP 8/5/3) for a narrow
@@ -2034,3 +2085,7 @@ Same test as above with `pct:2@5`, `pct:2@8` and `pct:2@13`. Mean return over 20
   (`--as-of`, `--top`, `--corr`, `--sizing`, `--exit`); rerun it with a later `--as-of` before relying on
   the ranking.
 - `tools/r1_only_backtest.mjs [--years ...] [--sizing pct:2@21]`: the R1-only test across entries and funding orders.
+- `tools/macd_psar_stock_etf_backtest.mjs [--years ...] [--stock-sizing pct:4/6/10] [--etf-sizing pct:8/13/21] [--ma-slow 200|none]`:
+  the stock/ETF sizing and trend-gate test. `runPortfolio` gained `sizingBySymbol` (a sizing per symbol), `fixedBasis`
+  (rungs as a share of the initial capital), `entriesEnd` (no new ladders after a day, so open ladders can be followed to
+  the last bar) and `fundingGroups` (separate YTD rank per group, groups interleaved by size).

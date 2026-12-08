@@ -2467,6 +2467,50 @@ try {
   check("winner gate: a ladder keeps its opening strategy's exit", two.closedCount === 0 && two.openAtEndCount >= 1, JSON.stringify([two.closedCount, two.openAtEndCount]));
 }
 
+{
+  const hold = (extra) => runPortfolio({ capital: 1000, start: "2026-01-01", end: null, exitMode: "hold", ...extra });
+  const day1 = dayKey(T0 + DAY);
+  const entries = new Map([["A", instrument([100, 100, 100, 100, 100], [0])], ["B", instrument([50, 50, 50, 50, 50], [3])]]);
+  const cut = hold({ series: entries, sizing: parseSizing("pct:10/10"), entriesEnd: day1 });
+  check("entriesEnd: no ladder opens after the day", cut.openAtEnd.map((o) => o.symbol).join() === "A");
+  check("entriesEnd: null opens every signal", hold({ series: entries, sizing: parseSizing("pct:10/10") }).openAtEndCount === 2);
+
+  const sized = hold({ series: new Map([["A", instrument([100, 100, 100], [0])], ["B", instrument([50, 50, 50], [0])]]), sizing: parseSizing("pct:50/50"), sizingBySymbol: new Map([["B", parseSizing("pct:10/10")]]) });
+  const invested = (r, symbol) => r.openAtEnd.find((o) => o.symbol === symbol).invested;
+  check("sizingBySymbol: a listed symbol uses its own sizing, the rest the default", close(invested(sized, "A"), 500, 1) && close(invested(sized, "B"), 100, 1), JSON.stringify(sized.openAtEnd.map((o) => [o.symbol, o.invested])));
+
+  const profit = () => new Map([["A", instrument([100, 110, 112, 112, 112, 112], [0])], ["B", instrument([50, 50, 50, 50, 50, 50], [3])]]);
+  const floating = runPortfolio({ series: profit(), sizing: parseSizing("pct:50/50@5/5"), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp" });
+  const fixed = runPortfolio({ series: profit(), sizing: parseSizing("pct:50/50@5/5"), capital: 1000, start: "2026-01-01", end: null, exitMode: "tp", fixedBasis: true });
+  check("fixedBasis: the first ladder realizes a profit", floating.closedCount === 1 && floating.realizedNet > 0);
+  check("fixedBasis: rung size follows realized profit by default", invested(floating, "B") > 500 + 1, String(invested(floating, "B")));
+  check("fixedBasis: rung size stays on the initial capital", close(invested(fixed, "B"), 500, 1), String(invested(fixed, "B")));
+}
+
+{
+  // Prior-year returns: A +10%, M +50%, Z +100%, D flat; cash funds two of the three R1s that signal on the last bar.
+  const mk = (closes, signal = true) => ({
+    bars: closes.map((c, i) => ({ time: Date.UTC(2025, 11, 29 + i) / 1000, open: c, high: c, low: c, close: c })),
+    entry: closes.map((_, i) => signal && i === closes.length - 1),
+    exit: closes.map(() => false),
+    exitPeak: closes.map(() => -1),
+  });
+  const flat = (v) => Array(5).fill(v);
+  const series = new Map([["A", mk([100, 105, 110, ...flat(110)])], ["M", mk([100, 125, 150, ...flat(150)])], ["Z", mk([100, 150, 200, ...flat(200)])], ["D", mk([100, 100, 100, ...flat(100)], false)]]);
+  const go = (extra = {}) => runPortfolio({ series, sizing: parseSizing("pct:50/50"), capital: 200, start: "2025-12-29", end: null, exitMode: "hold", entryMode: "score", fundingRank: "prior-year", ...extra });
+  const opened = (r) => r.openAtEnd.map((o) => o.symbol).sort().join();
+  const groups = new Map([["A", "stock"], ["M", "stock"], ["D", "stock"], ["Z", "etf"]]);
+  check("fundingGroups: without groups the best prior-year return is funded first", opened(go()) === "M,Z", opened(go()));
+  check("fundingGroups: groups interleave by size, the larger group first", opened(go({ fundingGroups: groups })) === "A,M", opened(go({ fundingGroups: groups })));
+  let threw = false;
+  try {
+    go({ fundingRank: null, fundingGroups: groups });
+  } catch {
+    threw = true;
+  }
+  check("fundingGroups: needs a fundingRank", threw);
+}
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);

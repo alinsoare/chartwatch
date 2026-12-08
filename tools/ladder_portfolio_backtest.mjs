@@ -546,7 +546,7 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null, strategies = null, winnerAt = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null, strategies = null, winnerAt = null, entriesEnd = null, fundingGroups = null, sizingBySymbol = null, fixedBasis = false }) {
   if (strategies !== null && (!Array.isArray(strategies) || strategies.length === 0 || fundingRank !== null || trendMode !== null || riseGate !== null || rankMode !== null || priority !== null || seed !== null || protect.length > 0 || rungConfirm !== null || onePerDay !== null || topups.length > 0 || typeof winnerAt !== "function")) throw new Error("strategies needs a non-empty list, a winnerAt function and no funding rank, trend, protection, rise gate, rank, priority, seed, rung confirmation, one-per-day or top-ups");
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank and onePerDay");
@@ -713,6 +713,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   }
   const days = [...byDay.keys()].sort();
   const ytd = fundingRank !== null ? ytdReturnFn(series, fundingRank) : null;
+  if (fundingGroups !== null && fundingRank === null) throw new Error("fundingGroups needs a fundingRank");
+  const groupSizes = new Map();
+  if (fundingGroups !== null) for (const symbol of series.keys()) groupSizes.set(fundingGroups.get(symbol), (groupSizes.get(fundingGroups.get(symbol)) ?? 0) + 1);
 
   let cash = capital;
   // Deposits after the first bar: each lands at the first bar on or after its date and sizes later ladders like capital.
@@ -866,12 +869,13 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     const claimed = new Set();
     const taken = (symbol) => open.has(symbol) || claimed.has(symbol);
     const fund = ({ symbol, i, price, decision, rise, ctx }) => {
-      const { sizing, ladder, maxOpen, triggersPct, escalationStepPct } = ctx;
+      const { ladder, maxOpen, triggersPct, escalationStepPct } = ctx;
+      const sizing = sizingBySymbol?.get(symbol) ?? ctx.sizing;
       if (maxOpen !== null && (ctxs.length === 1 ? open.size : [...open.values()].filter((l) => l.ctx === ctx).length) >= maxOpen) {
         blocked.entries += 1;
         return;
       }
-      const settings = ladderSettings(sizing, deposited + realized, escalationStepPct, triggersPct);
+      const settings = ladderSettings(sizing, fixedBasis ? capital : deposited + realized, escalationStepPct, triggersPct);
       const amount = settings.rungAmountsEur[0];
       if (amount > cash + 1e-9 || (reservePct > 0 && cash - amount < (reservePct / 100) * (deposited + realized) - 1e-9)) {
         blocked.entries += 1;
@@ -913,7 +917,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     const ordered = ctxs.length === 1 ? ctxs : [...ctxs.filter((c) => c.name === winner), ...ctxs.filter((c) => c.name !== winner)];
     for (const ctx of ordered) for (const { symbol, i } of todays) {
       const { ladder, entryKind, entersOn, nextOpen, pending, swingPending, minHistory } = ctx;
-      const canPlace = winnerAt === null || ctx.name === winner;
+      const canPlace = (winnerAt === null || ctx.name === winner) && (entriesEnd === null || day <= entriesEnd);
       const s = series.get(symbol);
       let price;
       let rise;
@@ -987,6 +991,17 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         ...candidates.map((c) => ({ symbol: c.symbol, kind: 1, rank: ytd(c.symbol, c.i), run: () => fund(c) })),
       ];
       items.sort((x, y) => y.rank - x.rank || x.symbol.localeCompare(y.symbol) || x.kind - y.kind);
+      if (fundingGroups !== null) {
+        // Each group keeps its own YTD order; groups interleave in proportion to their size in the universe.
+        const seen = new Map();
+        for (const it of items) {
+          const g = fundingGroups.get(it.symbol);
+          const k = seen.get(g) ?? 0;
+          seen.set(g, k + 1);
+          it.key = (k + 1) / groupSizes.get(g);
+        }
+        items.sort((x, y) => x.key - y.key);
+      }
       for (const item of items) item.run();
     }
     if (rng) {
