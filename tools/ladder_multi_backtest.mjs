@@ -7,7 +7,7 @@
  *   [--tp 13] [--cap 1,5] [--gate none,r2plus,r3plus] [--json]
  *
  * runMulti also takes fundingRank ("ytd" | "prior-year") and, with it, topPct: a new R1 only for instruments at or
- * above that percentile of the day's rank values.
+ * above that percentile of the day's rank values, or bottomPct: a new R1 only for the weakest share of them.
  *
  * Rules: entry at the close when score >= 2; every ladder is independent (own rung triggers from its own R1,
  * own net TP on its own average, no stop-loss); exits are checked before rungs on a bar, rungs fill at
@@ -72,11 +72,13 @@ function shuffled(list, seed, day) {
   return out;
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, taxOnGains = true, topPct = null }) {
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, taxOnGains = true, topPct = null, bottomPct = null }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && seed !== null) throw new Error("fundingRank and seed both set the funding order");
   if (topPct !== null && (fundingRank === null || !(topPct > 0 && topPct <= 100))) throw new Error("topPct needs a fundingRank and a value above 0 and up to 100");
+  if (bottomPct !== null && (fundingRank === null || !(bottomPct > 0 && bottomPct <= 100))) throw new Error("bottomPct needs a fundingRank and a value above 0 and up to 100");
+  if (bottomPct !== null && topPct !== null) throw new Error("topPct and bottomPct cannot be combined");
   if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
   if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
   const base = defaultSettings();
@@ -215,6 +217,12 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
       topCut = vals.length ? vals[Math.ceil((topPct / 100) * (vals.length - 1))] : Infinity;
     }
+    // bottomPct keeps new R1s to the weakest share of the day's finite rank values, ties at the cut included; an instrument without a rank value passes.
+    let bottomCut = null;
+    if (bottomPct !== null) {
+      const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
+      if (vals.length) bottomCut = vals[Math.ceil((bottomPct / 100) * vals.length) - 1];
+    }
 
     const openR1 = ({ symbol, i }) => {
       const s = series.get(symbol);
@@ -235,6 +243,10 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       }
       if (topCut !== null && !(ytd(symbol, i) >= topCut)) {
         blocked.topRank = (blocked.topRank ?? 0) + 1;
+        return;
+      }
+      if (bottomCut !== null && !(ytd(symbol, i) <= bottomCut)) {
+        blocked.bottomRank = (blocked.bottomRank ?? 0) + 1;
         return;
       }
       const amount = rungs[0];

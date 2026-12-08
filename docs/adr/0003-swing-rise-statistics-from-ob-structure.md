@@ -367,7 +367,26 @@ Return (max drawdown, ladders closed):
 - **R1 at L or at the midpoint does not beat the next-open R1 clearly.** Variant 1's midpoint limit fills at the next open in practice, because the signal bar already closed under the midpoint. Variants 2 and 3 wait for a fall back to L, open fewer ladders (47 against 58 in the 2025-rank run) and lose the ladders that never retrace, in a year that rose.
 - **One year, one list, 0 to 65 closed ladders per cell.** The cells with fewer than 15 closed ladders are one or two ladders' outcome.
 
-Harness: `ladder_portfolio_backtest.mjs --ladder scaled-mid|scaled-low|scaled-prev` for the buy levels. The funding rank and the percentile filter are `runPortfolio` options (`fundingRank: "ytd" | "prior-year"`, `topPct`) with no command-line flag; the runs are in `tools/adr_prior_year_campaign.mjs` for the prior-year rank and were otherwise run from scratch scripts.
+**Four years, bottom cuts.** The percentile test above was repeated for the 91 list over four separate trading years (2023, 2024, 2025, 2026), each a fresh €40k account, with 86 strategies from ADRs 0001, 0003, 0004 and 0005 and nine funding orders: alphabetical, YTD, prior-year, and YTD with a bottom cut, where pN keeps the weakest N% of the day's instruments by YTD return (p95, p90, p66, p50, p33; p100 is no filter) and funding among them is best YTD first. The top cuts above were not repeated. All 3,096 runs are in `docs/backtests/adr-prior-year-ytd-2026.html`, which can be filtered and sorted.
+
+Strategies (of 86) where alphabetical is at or above the cut:
+
+| Cut | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|
+| Bottom 100% | 38 | 37 | 48 | 75 |
+| Bottom 95% | 27 | 53 | 56 | 70 |
+| Bottom 90% | 31 | 38 | 69 | 56 |
+| Bottom 66% | 37 | 72 | 66 | 69 |
+| Bottom 50% | 48 | 69 | 55 | 71 |
+| Bottom 33% | 20 | 75 | 62 | 72 |
+
+- **No order wins in every year.** The best median is bottom 33% in 2023 (4.0%), prior-year in 2024 (14.3%), bottom 95% in 2025 (9.3%) and alphabetical in 2026 (19.7%). Over all cells alphabetical averages 9.66%, bottom 95% 9.65% and bottom 66%, 50% and 33% 7.3% to 7.8%: the tighter bottom cuts are lower on average.
+- **Alphabetical funding is not systematically best.** The 2026 gap in its favour (75 of 86 against bottom 100%) is 37 to 48 of 86 in the other years, which is close to even.
+- **The median run is below the equal-weight buy-and-hold of the list in every year** (6.2%, 15.9%, 13.1%, 18.2%), except alphabetical in 2026.
+- **Best on the average over the four years:** swing `scaled-mid` 13.7% (0.6% in 2025), `exit psar` 12.5% (best average rank), `entry macd-limit` 12.3% and swing `scaled-prev` 12.1%.
+- Bottom 100% equals the plain YTD order in every cell. Several strategies give identical results within a year (favorite = max 20 open = max 25 open = TP cap 5); the R4 safety net never triggers within one year.
+
+Harness: `ladder_portfolio_backtest.mjs --ladder scaled-mid|scaled-low|scaled-prev` for the buy levels. The funding rank and the percentile filters are `runPortfolio` and `runMulti` options (`fundingRank: "ytd" | "prior-year"`, `topPct` for the top cut, `bottomPct` for the bottom cut) with no command-line flag. The four-year runs are `tools/adr_prior_year_campaign.mjs`; the 2026-only top-cut table above was run from scratch scripts.
 
 ## Decision
 

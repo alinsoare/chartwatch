@@ -546,10 +546,12 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null }) {
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank and onePerDay");
   if (topPct !== null && (fundingRank === null || !(topPct > 0 && topPct <= 100))) throw new Error("topPct needs a fundingRank and a value above 0 and up to 100");
+  if (bottomPct !== null && (fundingRank === null || !(bottomPct > 0 && bottomPct <= 100))) throw new Error("bottomPct needs a fundingRank and a value above 0 and up to 100");
+  if (bottomPct !== null && topPct !== null) throw new Error("topPct and bottomPct cannot be combined");
   if (fundingRank !== null && protect.includes("rank")) throw new Error("fundingRank replaces the rank protection");
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
@@ -876,6 +878,12 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
       topCut = vals.length ? vals[Math.ceil((topPct / 100) * (vals.length - 1))] : Infinity;
     }
+    // bottomPct keeps new R1s to the weakest share of the day's finite rank values, ties at the cut included; an instrument without a rank value passes.
+    let bottomCut = null;
+    if (bottomPct !== null) {
+      const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
+      if (vals.length) bottomCut = vals[Math.ceil((bottomPct / 100) * vals.length) - 1];
+    }
     for (const { symbol, i } of todays) {
       const s = series.get(symbol);
       let price;
@@ -928,6 +936,10 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       }
       if (topCut !== null && !(ytd(symbol, i) >= topCut)) {
         blocked.topRank = (blocked.topRank ?? 0) + 1;
+        continue;
+      }
+      if (bottomCut !== null && !(ytd(symbol, i) <= bottomCut)) {
+        blocked.bottomRank = (blocked.bottomRank ?? 0) + 1;
         continue;
       }
       const candidate = { symbol, i, price, decision, rise, riseValue };

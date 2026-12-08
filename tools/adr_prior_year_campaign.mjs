@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * Every ADR strategy that runs on the diversified 91-instrument list, one fresh €40k account per trading year,
- * repeated for each funding order (alphabetical, YTD rank, YTD rank with a top-percentile filter on new R1s,
+ * repeated for each funding order (alphabetical, YTD rank, YTD rank with new R1s kept to the weakest N% by that rank,
  * prior-year rank). Writes one self-contained HTML comparison.
  *
- * Usage: node tools/adr_prior_year_campaign.mjs [--years 2023,2024,2025,2026] [--orders alpha,ytd,ytd-top50,...]
+ * Usage: node tools/adr_prior_year_campaign.mjs [--years 2023,2024,2025,2026] [--orders alpha,ytd,ytd-bottom50,...]
  *   [--json runs.json]          run and write the results as JSON, no HTML
  *   [--from-json a.json,b.json] skip the runs, merge these files and render
  *   [--out docs/backtests/adr-prior-year-ytd-2026.html]
@@ -24,12 +24,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPITAL = 40000;
 const LIST = path.join(ROOT, "tools", "universes", "diversified-91.csv");
 const YEARS = [2023, 2024, 2025, 2026];
-const TOP_PCTS = [100, 95, 90, 66, 50, 33];
+const BOTTOM_PCTS = [100, 95, 90, 66, 50, 33];
 const ORDERS = [
-  { id: "alpha", label: "Alphabetical", fundingRank: null, topPct: null },
-  { id: "ytd", label: "YTD", fundingRank: "ytd", topPct: null },
-  ...TOP_PCTS.map((p) => ({ id: `ytd-top${p}`, label: `YTD p${p}`, fundingRank: "ytd", topPct: p })),
-  { id: "prior-year", label: "Prior year", fundingRank: "prior-year", topPct: null },
+  { id: "alpha", label: "Alphabetical", fundingRank: null, bottomPct: null },
+  { id: "ytd", label: "YTD", fundingRank: "ytd", bottomPct: null },
+  ...BOTTOM_PCTS.map((p) => ({ id: `ytd-bottom${p}`, label: `YTD bottom ${p}%`, fundingRank: "ytd", bottomPct: p })),
+  { id: "prior-year", label: "Prior year", fundingRank: "prior-year", bottomPct: null },
 ];
 
 const FAV = "pct:8/13/21";
@@ -141,7 +141,7 @@ function runYear(year, orders) {
       exitMode: first(opts.exit), entryMode: entry, trendMode: first(opts.trend), protect: first(opts.protect), reservePct: first(opts.reserve),
       maxOpen: first(opts.maxOpen), escalationStepPct: first(opts.escStep), tpCapPts: first(opts.tpCap), triggersPct: first(opts.triggers),
       rungConfirm: first(opts.rungConfirm), fixedTpFromRung: first(opts.fixedTpFrom), minHistory: first(opts.minHistory), entryFill: first(opts.entryFill),
-      ladder: first(opts.ladder), swingExit, riseGate, fundingRank: order.fundingRank, topPct: order.topPct,
+      ladder: first(opts.ladder), swingExit, riseGate, fundingRank: order.fundingRank, bottomPct: order.bottomPct,
     });
     return {
       ret: r.returnPct, net: r.endEquity - CAPITAL, real: r.realizedNet, unreal: r.openUnrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to,
@@ -150,7 +150,7 @@ function runYear(year, orders) {
     };
   };
   const multi = (v, order) => {
-    const r = runMulti({ series: seriesFor(false, []), start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, topPct: order.topPct, ...v.opts });
+    const r = runMulti({ series: seriesFor(false, []), start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
     return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to };
   };
 
@@ -551,7 +551,7 @@ body[data-view=table] .pivot-only,body[data-view=pivot] .table-only{display:none
 <li><b>Tax:</b> 10%, charged per leg on each winning rung's gain; a losing rung does not reduce it.</li>
 <li><b>Alphabetical:</b> no rank. Rungs of open ladders are bought first, then new R1s by symbol. With a rise gate (ADR 0004, marked †) the harness funds same-day R1s by rise value instead.</li>
 <li><b>YTD:</b> rung buys and new R1s share one queue, best return so far in the calendar year first. In the first 20 bars of a year the rank is the previous year's full return. The rank reads closes before the bar only.</li>
-<li><b>YTD pN:</b> the YTD queue, and a new R1 is allowed only when the instrument's rank is at or above the Nth percentile of that day's rank values over the instruments with a bar. p100 is the day's single best instrument, p50 the upper half, p33 the upper two thirds. Rungs of open ladders are never filtered.</li>
+<li><b>YTD bottom N%:</b> a cut keeps new R1s to the weakest N% of the day's instruments by YTD rank value: of the n instruments with a rank value that day, the lowest ceil(N% × n), ties at the cut included. Bottom 100% is every instrument, bottom 33% the weakest third. Among the eligible, funding is still best YTD first, and rungs of open ladders are never filtered.</li>
 <li><b>Prior year:</b> the queue ordered by the previous calendar year's return, fixed for the whole year.</li>
 <li><b>Take-profit escalation:</b> 1% per 30 days on every run unless the label says otherwise (escalation off, 0.5%, fixed TP) and except the ADR 0005 per-rung TP runs, which have none. ADR 0005 runs use rungs 300/500/800/1300 and net TP 13% unless the group says otherwise.</li>
 <li><b>Noise:</b> a year with fewer than 15 closed ladders (grey italic count) says little; one or two exits decide the return.</li>

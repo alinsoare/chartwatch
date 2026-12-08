@@ -2427,6 +2427,33 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
+{
+  // 2025 returns: A +10%, M +50%, Z +100%; all three signal on the last bar.
+  const mk = (closes) => ({
+    bars: closes.map((c, i) => ({ time: Date.UTC(2025, 11, 29 + i) / 1000, open: c, high: c, low: c, close: c })),
+    entry: closes.map((_, i) => i === closes.length - 1),
+    exit: closes.map(() => false),
+    exitPeak: closes.map(() => -1),
+  });
+  const flat = (v) => Array(5).fill(v);
+  const series = new Map([["A", mk([100, 105, 110, ...flat(110)])], ["M", mk([100, 125, 150, ...flat(150)])], ["Z", mk([100, 150, 200, ...flat(200)])]]);
+  const go = (extra = {}) => runPortfolio({ series, sizing: parseSizing("pct:10/10"), capital: 1000, start: "2025-12-29", end: null, exitMode: "tp", entryMode: "score", fundingRank: "prior-year", ...extra });
+  const opened = (extra) => go(extra).openAtEnd.map((l) => l.symbol).sort().join();
+  check("bottomPct 33 funds the weakest and excludes the best", opened({ bottomPct: 33 }) === "A", opened({ bottomPct: 33 }));
+  check("bottomPct 66 keeps the weakest two", opened({ bottomPct: 66 }) === "A,M", opened({ bottomPct: 66 }));
+  check("bottomPct 100 equals no filter", JSON.stringify(go({ bottomPct: 100 })) === JSON.stringify(go()) && opened() === "A,M,Z");
+  check("bottomPct counts the R1s it drops", go({ bottomPct: 33 }).blocked.bottomRank === 2);
+  for (const bad of [{ bottomPct: 50, fundingRank: null }, { bottomPct: 0 }, { bottomPct: 101 }, { bottomPct: 50, topPct: 50 }]) {
+    let threw = false;
+    try {
+      go(bad);
+    } catch {
+      threw = true;
+    }
+    check(`bottomPct ${JSON.stringify(bad)} is rejected`, threw);
+  }
+}
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);
