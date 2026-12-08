@@ -345,6 +345,30 @@ two scaled runs with the most stuck money. Prices in the quote currency.
 - `RHM.DE`, `MIH.F`, `ALI=F` and `BTCE.DE` made their low in the last two weeks of the data. For them
   "not recovered" means still falling when the test ended.
 
+### The 91 list in 2026: other buy levels and a top-YTD entry filter
+
+A different protocol from the runs above, so the figures do not compare with them: the 91 instruments of `diversified-91.csv` (50 stocks, 41 ETFs), one fresh €40k account trading only in 2026 (2026-01-01 to 2026-12-04), `swing-hh-hl` entry with 8/13/21% rungs, and tax charged on each winning rung's gain instead of the ladder total. 2025 bars are used for the rank only. Return is net (realized after tax plus open ladders at the last close) over €40k.
+
+Four ladders. **Current scaled:** R1 at the next open, R2 at L, R3 at L − (H − L) / 2, net TP 50r / 30r / 20r with r = H / L − 1. The others rest R1 as a buy limit for 20 bars after the signal: **1** at the midpoint of the rise, R2 at L, R3 at L − (H − L); **2** at L, R2 at L − (H − L), no R3 (8/13% rungs); **3** at L, R2 at the previous swing low Lp, R3 at the nearest earlier low under Lp, with no R3 when there is none. Their TPs are the current scaled ones. The funding order is alphabetical, the previous calendar year's return ("2025 rank") or the return so far this year ("YTD"), and the p-columns allow a new R1 only for instruments at or above that percentile of the day's YTD returns (p100 is the single best, p66 the best third); rungs of open ladders are not filtered.
+
+Return (max drawdown, ladders closed):
+
+| Variant | Alphabetical | 2025 rank | 2025 rank, p90 | YTD | YTD p100 | YTD p95 | YTD p90 | YTD p66 | YTD p50 | YTD p33 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Current scaled | 29.8% (9%, 62) | 34.3% (8%, 58) | 26.5% (7%, 20) | 27.4% (8%, 59) | 5.1% (4%, 3) | −7.5% (22%, 7) | 0.4% (22%, 13) | 14.6% (15%, 35) | 30.6% (8%, 52) | 30.8% (8%, 56) |
+| 1: R1 limit at the midpoint | 26.8% (6%, 47) | 35.0% (8%, 65) | 23.7% (7%, 20) | 37.5% (6%, 63) | 4.6% (4%, 3) | −0.8% (20%, 9) | 16.9% (8%, 20) | 14.9% (12%, 29) | 31.5% (8%, 54) | 36.3% (11%, 62) |
+| 2: R1 limit at L, no R3 | 20.2% (6%, 52) | 15.1% (9%, 47) | 6.4% (5%, 11) | 21.1% (7%, 51) | −0.3% (3%, 0) | 0.2% (7%, 4) | 2.0% (7%, 8) | 11.7% (7%, 32) | 18.4% (7%, 47) | 19.6% (9%, 52) |
+| 3: R2 at Lp, R3 at Lpp | 29.7% (4%, 57) | 20.6% (6%, 47) | 12.9% (9%, 12) | 18.4% (14%, 48) | 3.4% (7%, 2) | 8.0% (7%, 7) | 10.3% (7%, 11) | 19.6% (10%, 32) | 28.4% (4%, 47) | 31.0% (6%, 51) |
+
+- **The filter lowers the return at every cut that keeps fewer than half the instruments.** At p100 to p90 only 0 to 20 ladders close, against 47 to 65 unfiltered, and the return is −7.5% to 17%. At p66 it is 12% to 20%. Only p50 and p33 (about half to two thirds of the names allowed) come back to the unfiltered or alphabetical level, without beating it clearly.
+- **Why the tight cuts fail.** The unfiltered profit comes from many short R1 wins that recycle the same cash. With few signals the cash sits in a handful of large ladders: for the current scaled ladder at YTD p90, V9N.DE at R3 holds €18,079 and FLXK.DE and VVSM.DE hold €9,040 each, all bought in June as the top YTD names and under cost at the end, and realized profit is €4,166 against €14,563 unfiltered. The swing entry buys a retracement, and the best recent performers are the ones that most often keep retracing.
+- **The 2025 rank filtered at p90 is also lower than unfiltered** (26.5% against 34.3% for the current scaled ladder, and 6% to 24% for the rest), so the filter does not depend on which rank is used.
+- **The funding order moves a variant by 2 to 12 points in either direction.** The YTD rank helps variant 1 (26.8% to 37.5% from alphabetical) and hurts variant 3 (29.7% to 18.4%), so no variant is ranked from one order.
+- **R1 at L or at the midpoint does not beat the next-open R1 clearly.** Variant 1's midpoint limit fills at the next open in practice, because the signal bar already closed under the midpoint. Variants 2 and 3 wait for a fall back to L, open fewer ladders (47 against 58 in the 2025-rank run) and lose the ladders that never retrace, in a year that rose.
+- **One year, one list, 0 to 65 closed ladders per cell.** The cells with fewer than 15 closed ladders are one or two ladders' outcome.
+
+Harness: `ladder_portfolio_backtest.mjs --ladder scaled-mid|scaled-low|scaled-prev` for the buy levels. The funding rank and the percentile filter are `runPortfolio` options (`fundingRank: "ytd" | "prior-year"`, `topPct`) with no command-line flag; the runs are in `tools/adr_prior_year_campaign.mjs` for the prior-year rank and were otherwise run from scratch scripts.
+
 ## Decision
 
 Pending. What is settled so far:

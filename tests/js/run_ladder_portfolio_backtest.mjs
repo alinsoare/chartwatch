@@ -1083,7 +1083,7 @@ const firstConfirming = (bars) => {
   // Swing readings (task 3.2).
   const PS = SW_PS;
   const PARAMS = SW_PARAMS;
-  const NULL_READING = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+  const NULL_READING = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
   const walk = swingWalk;
   const timesOf = (r) => [r.H?.time, r.Hp?.time, r.L?.time, r.Lp?.time, r.lowerLowTime].filter((t) => t != null);
   const bars700 = walk(7, 700);
@@ -1094,7 +1094,7 @@ const firstConfirming = (bars) => {
   check("readings: some lower low is recorded", full.some((r) => r.lowerLowTime !== null));
   for (const r of full) {
     const keys = Object.keys(r).join();
-    if (keys !== "H,Hp,L,Lp,lowerLowTime") {
+    if (keys !== "H,Hp,L,Lp,Lpp,lowerLowTime") {
       check("readings: shape", false, keys);
       break;
     }
@@ -1173,7 +1173,7 @@ const firstConfirming = (bars) => {
     const ref = (i, size) => {
       const win = bars700.slice(Math.max(0, i - size + 1), i + 1);
       const c = computeSwingStructure(win, PS, PARAMS).pivots.filter((p) => p.isConfirmed);
-      const out = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+      const out = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
       const last = (isHigh, below) => {
         for (let k = below - 1; k >= 0; k--) if (c[k].isHigh === isHigh) return k;
         return -1;
@@ -1187,7 +1187,15 @@ const firstConfirming = (bars) => {
         if (li >= 0) {
           out.L = { time: c[li].barTime, low: c[li].low };
           const lp = last(false, li);
-          if (lp >= 0) out.Lp = { time: c[lp].barTime, low: c[lp].low };
+          if (lp >= 0) {
+            out.Lp = { time: c[lp].barTime, low: c[lp].low };
+            for (let k = last(false, lp); k >= 0; k = last(false, k)) {
+              if (c[k].low < c[lp].low) {
+                out.Lpp = { time: c[k].barTime, low: c[k].low };
+                break;
+              }
+            }
+          }
         }
       }
       const lows = c.filter((p) => !p.isHigh);
@@ -1238,7 +1246,7 @@ const firstConfirming = (bars) => {
 
 {
   // Swing triggers on injected readings (task 3.3).
-  const NULL_READING = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+  const NULL_READING = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
   const rdg = ({ ht = 2, h = 120, hp = 110, l = 100, lp = null, ll = null } = {}) => ({
     H: { time: T0 + ht * DAY, high: h },
     Hp: hp === null ? null : { time: T0 + (ht - 2) * DAY, high: hp },
@@ -1404,8 +1412,8 @@ const firstConfirming = (bars) => {
     // Closed by TP on bar 3 with a signal on bar 3: opens at bar 4's open.
     const q = runN({ A: mkS([F, F, F, TPB, [128, 128, 128, 128], [128, 128, 128, 128]], [0, 3]) }, "next-open");
     check("a ladder closed by TP on the decision bar does not block it", q.closedCount === 1 && q.openAtEndCount === 1 && q.openAtEnd[0].openDate === "2026-01-09", JSON.stringify([q.closed, q.openAtEnd]));
-    const NULL_READING = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
-    const hit = { H: { time: T0, high: 120 }, Hp: { time: T0 - 2 * DAY, high: 110 }, L: { time: T0 - DAY, low: 100 }, Lp: null, lowerLowTime: null };
+    const NULL_READING = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
+    const hit = { H: { time: T0, high: 120 }, Hp: { time: T0 - 2 * DAY, high: 110 }, L: { time: T0 - DAY, low: 100 }, Lp: null, Lpp: null, lowerLowTime: null };
     const hit2 = { ...hit, H: { time: T0 + 2 * DAY, high: 200 } };
     const sw = { bars: rowsOf([F, F, F, TPB, [128, 128, 128, 128], [128, 128, 128, 128]]), entry: [false, false, false, false, false, false], swing: [hit, NULL_READING, NULL_READING, hit2, NULL_READING, NULL_READING] };
     const s = runN({ A: sw }, null, {}, "swing-hh");
@@ -1607,7 +1615,7 @@ const firstConfirming = (bars) => {
 
 {
   // Scaled ladder (task 3.6): swing-hh trigger on bar 1, R1 fills at bar 2's open.
-  const NULLR = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+  const NULLR = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
   const rdgOf = (l, h) => ({ H: { time: T0, high: h }, Hp: { time: T0 - 2 * DAY, high: h - 5 }, L: { time: T0 - DAY, low: l }, Lp: null, lowerLowTime: null });
   const bar = ([o, h, l, c], i) => ({ time: T0 + i * DAY, open: o, high: h, low: l, close: c });
   const flat = (p) => [p, p, p, p];
@@ -1718,7 +1726,7 @@ const firstConfirming = (bars) => {
 
 {
   // Lower-low exit (task 3.7).
-  const NULLR = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+  const NULLR = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
   const bar = ([o, h, l, c], i) => ({ time: T0 + i * DAY, open: o, high: h, low: l, close: c });
   const flat = (p) => [p, p, p, p];
   const llFrom = (n, from, ll) => Array.from({ length: n }, (_, i) => (i >= from ? { ...NULLR, lowerLowTime: ll } : NULLR));
@@ -1783,7 +1791,7 @@ const firstConfirming = (bars) => {
   }
   {
     // The fill bar counts: a swing-hh ladder fills at bar 2's open, its reading there is newer than at the decision bar 1.
-    const trig = { H: { time: T0, high: 120 }, Hp: { time: T0 - 2 * DAY, high: 110 }, L: { time: T0 - DAY, low: 100 }, Lp: null, lowerLowTime: null };
+    const trig = { H: { time: T0, high: 120 }, Hp: { time: T0 - 2 * DAY, high: 110 }, L: { time: T0 - DAY, low: 100 }, Lp: null, Lpp: null, lowerLowTime: null };
     const swing = [NULLR, trig, { ...trig, lowerLowTime: T0 + DAY }, { ...trig, lowerLowTime: T0 + DAY }, { ...trig, lowerLowTime: T0 + DAY }];
     const rows = [flat(100), flat(100), flat(100), flat(80), flat(60)];
     const r = runX({ A: mkS(rows, [], swing) }, {}, "pct:50/50", "swing-hh");

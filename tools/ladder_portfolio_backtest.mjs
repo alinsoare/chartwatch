@@ -13,7 +13,7 @@
  *   [--esc-step 0,0.5,...] [--tp-cap 3,5,none] [--triggers -20/-35,...]
  *   [--rung-confirm none,score] [--fixed-tp-from none,4]
  *   [--min-history none,420] [--entry-fill none,next-open] [--priority none,classifier]
- *   [--ladder none,scaled] [--swing-exit none,lower-low] [--rise-gate none,p33,median,p90] [--one-per-day none,yes]
+ *   [--ladder none,scaled,scaled-mid,scaled-low,scaled-prev] [--swing-exit none,lower-low] [--rise-gate none,p33,median,p90] [--one-per-day none,yes]
  *   [--rank none,shadow] [--rank-from 2015-01-01]
  *   [--drop-trigger fvg,ob,macd] [--symbols list.csv] [--json]
  *
@@ -232,6 +232,20 @@ export function dayKey(time) {
 }
 
 const LIMIT_LIFE_BARS = 2;
+const SWING_LIMIT_LIFE_BARS = 20;
+// Rung count each ladder mode needs. "scaled" buys R1 at the next open; the other modes rest R1 as a buy limit
+// (scaled-mid at the midpoint of the rise, the rest at its low) and place R2 and R3 from the rise L..H.
+const LADDER_RUNGS = { scaled: 3, "scaled-mid": 3, "scaled-low": 2, "scaled-prev": 3 };
+export const LADDER_MODES = Object.keys(LADDER_RUNGS);
+const LIMIT_LADDERS = ["scaled-mid", "scaled-low", "scaled-prev"];
+const ladderLevels = (mode, { low, high, lp, lpp }) => {
+  const h = high - low;
+  if (mode === "scaled") return [null, low, low - h / 2];
+  if (mode === "scaled-mid") return [null, low, low - h];
+  if (mode === "scaled-low") return [null, low - h];
+  return [null, lp, lpp];
+};
+const ladderEntryLimit = (mode, { low, high }) => (mode === "scaled-mid" ? (low + high) / 2 : low);
 
 export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "psar", "resistance", "tp-candle", "tp-be", "hold"];
 const FIB_NET_TPS = [2, 3, 5, 8, 13, 21, 34];
@@ -340,7 +354,7 @@ const SWING_ENTRY_KINDS = ["swing-hh", "swing-hh-hl"];
  * lowerLowTime = bar time of the latest confirmed low strictly under the confirmed low before it.
  */
 export function swingReadingAt(bars, i, pointSize) {
-  const reading = { H: null, Hp: null, L: null, Lp: null, lowerLowTime: null };
+  const reading = { H: null, Hp: null, L: null, Lp: null, Lpp: null, lowerLowTime: null };
   if (i + 1 < SWING_MIN_BARS) return reading;
   const { pivots } = computeSwingStructure(bars.slice(Math.max(0, i - SCAN_BAR_CAP + 1), i + 1), pointSize, SWING_PARAMS);
   const confirmed = pivots.filter((p) => p.isConfirmed);
@@ -357,7 +371,16 @@ export function swingReadingAt(bars, i, pointSize) {
     if (li >= 0) {
       reading.L = { time: confirmed[li].barTime, low: confirmed[li].low };
       const lpi = before(li, false);
-      if (lpi >= 0) reading.Lp = { time: confirmed[lpi].barTime, low: confirmed[lpi].low };
+      if (lpi >= 0) {
+        reading.Lp = { time: confirmed[lpi].barTime, low: confirmed[lpi].low };
+        // The nearest earlier low strictly under Lp, so the third level is always below the second.
+        for (let k = before(lpi, false); k >= 0; k = before(k, false)) {
+          if (confirmed[k].low < confirmed[lpi].low) {
+            reading.Lpp = { time: confirmed[k].barTime, low: confirmed[k].low };
+            break;
+          }
+        }
+      }
     }
   }
   let prevLow = null;
@@ -483,7 +506,7 @@ export function swingTriggers(bars, readings, kind) {
     if (needHigherLow && !(r.Lp && r.L.low > r.Lp.low)) return null;
     if (!(bar.close < (r.L.low + r.H.high) / 2)) return null;
     fired.add(r.H.time);
-    return { hTime: r.H.time, rise: { low: r.L.low, high: r.H.high } };
+    return { hTime: r.H.time, rise: { low: r.L.low, high: r.H.high, lp: r.Lp?.low ?? null, lpp: r.Lpp?.low ?? null } };
   });
 }
 
@@ -523,9 +546,10 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null }) {
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank and onePerDay");
+  if (topPct !== null && (fundingRank === null || !(topPct > 0 && topPct <= 100))) throw new Error("topPct needs a fundingRank and a value above 0 and up to 100");
   if (fundingRank !== null && protect.includes("rank")) throw new Error("fundingRank replaces the rank protection");
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
@@ -560,11 +584,11 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   if (rankMode !== null && !(rankData?.shadow instanceof Map && Number.isFinite(rankData.k))) throw new Error("rankMode shadow needs rankData { shadow: Map, k }");
   if (rankMode !== null && (riseGate !== null || priority !== null || seed !== null || protect.includes("rank"))) throw new Error("rankMode cannot be combined with riseGate, priority, seed or the rank protection");
   if (onePerDay !== null && riseGate === null && priority === null && rankMode === null) throw new Error("onePerDay without riseGate needs priority classifier or a rank");
-  if (ladder !== null && ladder !== "scaled") throw new Error(`ladder must be null or "scaled", got ${JSON.stringify(ladder)}`);
+  if (ladder !== null && !LADDER_MODES.includes(ladder)) throw new Error(`ladder must be null or one of ${LADDER_MODES.join(", ")}, got ${JSON.stringify(ladder)}`);
   if (ladder !== null) {
     const swingEntry = SWING_ENTRY_KINDS.includes(parseEntry(entryMode).kind);
-    if (!swingEntry || sizing.kind !== "pct" || sizing.pcts.length !== 3 || sizing.netTps || triggersPct !== null || rungConfirm !== null) {
-      throw new Error("ladder \"scaled\" needs a swing entry, a pct sizing with three rungs and no @ net TPs, and neither triggersPct nor rungConfirm");
+    if (!swingEntry || sizing.kind !== "pct" || sizing.pcts.length !== LADDER_RUNGS[ladder] || sizing.netTps || triggersPct !== null || rungConfirm !== null) {
+      throw new Error(`ladder "${ladder}" needs a swing entry, a pct sizing with ${LADDER_RUNGS[ladder]} rungs and no @ net TPs, and neither triggersPct nor rungConfirm`);
     }
   }
   const rank = protect.includes("rank");
@@ -600,6 +624,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const entersOn = entryRule(parseEntry(entryMode), swingSignals);
   const nextOpen = entryFill !== null || SWING_ENTRY_KINDS.includes(entryKind);
   const pending = new Map();
+  const swingPending = new Map();
   const riseStatsOf = (s) => {
     if (!RISE_STATS_CACHE.has(s)) RISE_STATS_CACHE.set(s, riseStatsSeries(s.bars, s.pointSize ?? 0.01, s.splitScales ?? null));
     return RISE_STATS_CACHE.get(s);
@@ -829,8 +854,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       let levels = null;
       if (ladder !== null && rise) {
         const r = rise.high / rise.low - 1;
-        settings.rungNetTpPct = [50 * r, 30 * r, 20 * r];
-        levels = [null, rise.low, rise.low - (rise.high - rise.low) / 2];
+        settings.rungNetTpPct = [50 * r, 30 * r, 20 * r].slice(0, LADDER_RUNGS[ladder]);
+        levels = ladderLevels(ladder, rise);
       }
       const s = series.get(symbol);
       if (!firstR1.has(symbol)) firstR1.set(symbol, { amount, price, day });
@@ -845,12 +870,31 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     // Without rank each candidate is funded as found, so a second bar of the same symbol and day
     // sees the open ladder; with rank or a seed, claimed stands in for that, so the second bar is skipped
     // even when the first one's funding is blocked.
+    // New R1s only, and only for instruments at or above the topPct percentile of the funding rank among the day's bars; rungs of open ladders are not gated.
+    let topCut = null;
+    if (topPct !== null) {
+      const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
+      topCut = vals.length ? vals[Math.ceil((topPct / 100) * (vals.length - 1))] : Infinity;
+    }
     for (const { symbol, i } of todays) {
       const s = series.get(symbol);
       let price;
       let rise;
       let decision = i;
-      if (entryKind === "macd-limit") {
+      if (ladder !== null && LIMIT_LADDERS.includes(ladder)) {
+        const order = swingPending.get(symbol);
+        if (order && i > order.expiresIndex) swingPending.delete(symbol);
+        const live = swingPending.get(symbol);
+        if (!taken(symbol) && entersOn(s, i) && (minHistory === null || i + 1 >= minHistory)) {
+          const found = swingSignals(s)[i].rise;
+          swingPending.set(symbol, { limit: ladderEntryLimit(ladder, found), expiresIndex: i + SWING_LIMIT_LIFE_BARS, signalIndex: i, rise: found });
+        }
+        if (!live || taken(symbol) || closedToday.has(symbol) || s.bars[i].low > live.limit) continue;
+        swingPending.delete(symbol);
+        price = Math.min(s.bars[i].open, live.limit);
+        decision = live.signalIndex;
+        rise = live.rise;
+      } else if (entryKind === "macd-limit") {
         const order = pending.get(symbol);
         if (order && i > order.expiresIndex) pending.delete(symbol);
         const live = pending.get(symbol);
@@ -881,6 +925,10 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
           riseGated += 1;
           continue;
         }
+      }
+      if (topCut !== null && !(ytd(symbol, i) >= topCut)) {
+        blocked.topRank = (blocked.topRank ?? 0) + 1;
+        continue;
       }
       const candidate = { symbol, i, price, decision, rise, riseValue };
       if (!rank && !rng && priority === null && !queued && rankMode === null && ytd === null) {
@@ -1364,7 +1412,7 @@ export function parseArgs(argv) {
     else if (a === "--min-history") opts.minHistory = listOf("--min-history", next(), parseMinHistory);
     else if (a === "--entry-fill") opts.entryFill = listOf("--entry-fill", next(), parseChoice(["next-open"]));
     else if (a === "--priority") opts.priority = listOf("--priority", next(), parseChoice(["classifier"]));
-    else if (a === "--ladder") opts.ladder = listOf("--ladder", next(), parseChoice(["scaled"]));
+    else if (a === "--ladder") opts.ladder = listOf("--ladder", next(), parseChoice(LADDER_MODES));
     else if (a === "--swing-exit") opts.swingExit = listOf("--swing-exit", next(), parseChoice(["lower-low"]));
     else if (a === "--rise-gate") opts.riseGate = listOf("--rise-gate", next(), parseChoice(["p33", "median", "p90"]));
     else if (a === "--rank") opts.rank = listOf("--rank", next(), parseChoice(["shadow"]));
@@ -1414,10 +1462,10 @@ export function parseArgs(argv) {
     const swingOnly = opts.entry.every((e) => SWING_ENTRY_KINDS.includes(parseEntry(e).kind));
     const threeRungPct = opts.sizing.every((spec) => {
       const sizing = parseSizing(spec);
-      return sizing.kind === "pct" && sizing.pcts.length === 3 && !sizing.netTps;
+      return sizing.kind === "pct" && opts.ladder.every((l) => l === null || sizing.pcts.length === LADDER_RUNGS[l]) && !sizing.netTps;
     });
     if (!swingOnly || !threeRungPct || opts.triggers.some((t) => t !== null) || opts.rungConfirm.some((x) => x !== null)) {
-      throw new Error("--ladder scaled needs every --entry to be a swing mode, every --sizing a pct list of three rungs without @ net TPs, and neither --triggers nor --rung-confirm");
+      throw new Error("--ladder scaled needs every --entry to be a swing mode, every --sizing a pct list with the mode's rung count (three, two for scaled-low) without @ net TPs, and neither --triggers nor --rung-confirm");
     }
   }
   return opts;

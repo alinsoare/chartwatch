@@ -150,6 +150,34 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
 }
 
 {
+  // 2025 returns: A +10%, M +50%, Z +100%. All three signal on the last bar; the ranks are -Infinity before 2026, so the cut is read on 2026 bars only.
+  const days = (closes) => closes.map((c, i) => ({ time: Date.UTC(2025, 11, 29 + i) / 1000, open: c, high: c, low: c, close: c }));
+  const mk = (closes, entryDays) => ({ bars: days(closes), entry: closes.map((_, i) => entryDays.includes(i)) });
+  const flat = (v) => Array(5).fill(v);
+  const series = new Map([["A", mk([100, 105, 110, ...flat(110)], [7])], ["M", mk([100, 125, 150, ...flat(150)], [7])], ["Z", mk([100, 150, 200, ...flat(200)], [7])]]);
+  const opts = { series, start: "2025-12-29", rungs: [300, 500, 800, 1300], capital: 10000, cap: 5, fundingRank: "prior-year" };
+  const opened = (topPct) => runMulti({ ...opts, topPct }).openAtEnd.map((l) => l.symbol).sort().join();
+  check("topPct 100 opens only the best-ranked instrument", opened(100) === "Z", opened(100));
+  check("topPct 50 opens the upper half", opened(50) === "M,Z", opened(50));
+  const cut = runMulti({ ...opts, topPct: 100 });
+  check("topPct counts the R1s it drops", cut.blocked.topRank === 2, JSON.stringify(cut.blocked));
+  check("topPct unset leaves the result and the blocked keys unchanged", opened(null) === "A,M,Z" && !("topRank" in runMulti(opts).blocked));
+
+  // A is alone on day 3, so it passes the cut and opens; on the last bar it is ranked last and reaches its R2 trigger: the rung still fills.
+  const gap = (s) => ({ bars: s.bars.filter((_, i) => i !== 3), entry: s.entry.filter((_, i) => i !== 3) });
+  const aBars = days([100, 105, 110, 110, 110, 110, 110, 80]);
+  aBars[7].low = 70;
+  const dip = new Map([["A", { bars: aBars, entry: aBars.map((_, i) => i === 3) }], ["M", gap(series.get("M"))], ["Z", gap(series.get("Z"))]]);
+  const rungs = runMulti({ ...opts, series: dip, topPct: 100 }).openAtEnd.find((l) => l.symbol === "A");
+  check("topPct does not gate the rungs of an open ladder", rungs?.rung === 2, JSON.stringify(rungs));
+  for (const bad of [{ topPct: 50, fundingRank: null }, { topPct: 0 }, { topPct: 101 }]) {
+    let threw = false;
+    try { runMulti({ ...opts, ...bad }); } catch { threw = true; }
+    check(`topPct ${JSON.stringify(bad)} is rejected`, threw);
+  }
+}
+
+{
   // R1 100 and R2 76.4 sell together at the ladder target; the tax is 10% of R2's gain only, not of the ladder's total.
   const s = instrument([100, 80, 80, 80], [0], { lows: { 1: 70 }, highs: { 2: 100 } });
   const px = (800 / (3 + 500 / 76.4)) * (1 + 0.13 / 0.9);

@@ -6,6 +6,9 @@
  *   [--start 2024-12-06] [--end YYYY-MM-DD] [--capital 40000|unlimited] [--rungs 300/500/800/1300]
  *   [--tp 13] [--cap 1,5] [--gate none,r2plus,r3plus] [--json]
  *
+ * runMulti also takes fundingRank ("ytd" | "prior-year") and, with it, topPct: a new R1 only for instruments at or
+ * above that percentile of the day's rank values.
+ *
  * Rules: entry at the close when score >= 2; every ladder is independent (own rung triggers from its own R1,
  * own net TP on its own average, no stop-loss); exits are checked before rungs on a bar, rungs fill at
  * min(open, trigger), a TP sells at max(open, target). A new R1 needs fewer than `cap` open ladders on the
@@ -69,10 +72,11 @@ function shuffled(list, seed, day) {
   return out;
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, taxOnGains = true }) {
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, taxOnGains = true, topPct = null }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && seed !== null) throw new Error("fundingRank and seed both set the funding order");
+  if (topPct !== null && (fundingRank === null || !(topPct > 0 && topPct <= 100))) throw new Error("topPct needs a fundingRank and a value above 0 and up to 100");
   if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
   if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
   const base = defaultSettings();
@@ -205,6 +209,13 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       lad.legs.push(leg(symbol, lad.legs.length, amount, Math.min(bar.open, trigPx), day));
     };
 
+    // New R1s only, and only for instruments at or above the topPct percentile of the funding rank among the day's bars; rungs of open ladders are not gated.
+    let topCut = null;
+    if (topPct !== null) {
+      const vals = todays.map(({ symbol, i }) => ytd(symbol, i)).filter(Number.isFinite).sort((a, b) => a - b);
+      topCut = vals.length ? vals[Math.ceil((topPct / 100) * (vals.length - 1))] : Infinity;
+    }
+
     const openR1 = ({ symbol, i }) => {
       const s = series.get(symbol);
       if (!s.entry[i] || soldToday.has(symbol)) return;
@@ -220,6 +231,10 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       }
       if (gate !== "none" && ladders.some((l) => reached(l) < GATE_LEGS[gate])) {
         blocked.gate += 1;
+        return;
+      }
+      if (topCut !== null && !(ytd(symbol, i) >= topCut)) {
+        blocked.topRank = (blocked.topRank ?? 0) + 1;
         return;
       }
       const amount = rungs[0];
