@@ -118,6 +118,49 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   check("YTD rank funds the instrument with the best return", runMulti({ ...opts, fundingRank: "ytd" }).openAtEnd[0].symbol === "Z");
 }
 
+{
+  // R2 fills at 76.4 on day 1; on day 2 a high of 85 is above R2's own target (about 83.2) but far below R1's (about 108.9).
+  const s = instrument([100, 80, 80, 80], [0], { lows: { 1: 70 }, highs: { 2: 85 } });
+  const r = run(s, { cap: 1, perRungTp: true, tpPct: 8 });
+  check("per-rung TP sells R2 alone", r.closedCount === 1 && r.closed[0].rung === 2, JSON.stringify(r.closed));
+  check("R2 net after tax is 8% of the rung", Math.abs(r.closed[0].net - 500 * 0.08) < 0.5, String(r.closed[0].net));
+  check("R1 stays open", r.openAtEndCount === 1 && Math.abs(r.openAtEnd[0].invested - 300) < 1e-6, JSON.stringify(r.openAtEnd));
+}
+
+{
+  // A TP list gives each rung its own target: R1 at 8% is still held at a high of 105, R2 at 4% sells.
+  const s = instrument([100, 80, 80, 80], [0], { lows: { 1: 70 }, highs: { 2: 85 } });
+  const r = run(s, { cap: 1, perRungTp: true, tpPct: [30, 8, 8, 8] });
+  check("a TP list sets one target per rung", r.closedCount === 1 && r.closed[0].rung === 2 && r.openAtEndCount === 1, JSON.stringify(r.closed));
+  let threw = false;
+  try { run(s, { cap: 1, tpPct: [8, 8, 8, 8] }); } catch { threw = true; }
+  check("a TP list needs perRungTp", threw);
+}
+
+{
+  // 2025 favours Z (+100% against +10%); by the signal day 2026 favours A (+82% against 0%), so the YTD rank picks A and the prior-year rank stays on Z.
+  const days = (closes) => closes.map((c, i) => ({ time: Date.UTC(2025, 11, 29 + i) / 1000, open: c, high: c, low: c, close: c }));
+  const closesA = [100, 105, 110, ...Array(25).fill(0).map((_, k) => 110 + (k + 1) * 3.6)];
+  const closesZ = [100, 150, 200, ...Array(25).fill(200)];
+  const mk = (closes) => ({ bars: days(closes), entry: closes.map((_, i) => i === closes.length - 1) });
+  const series = new Map([["A", mk(closesA)], ["Z", mk(closesZ)]]);
+  const opts = { series, start: "2025-12-29", rungs: [300, 500, 800, 1300], capital: 300, cap: 1 };
+  check("YTD rank funds the instrument leading this year", runMulti({ ...opts, fundingRank: "ytd" }).openAtEnd[0].symbol === "A");
+  check("prior-year rank funds the instrument that led last year", runMulti({ ...opts, fundingRank: "prior-year" }).openAtEnd[0].symbol === "Z");
+}
+
+{
+  // R1 100 and R2 76.4 sell together at the ladder target; the tax is 10% of R2's gain only, not of the ladder's total.
+  const s = instrument([100, 80, 80, 80], [0], { lows: { 1: 70 }, highs: { 2: 100 } });
+  const px = (800 / (3 + 500 / 76.4)) * (1 + 0.13 / 0.9);
+  const gain2 = 500 * (px / 76.4 - 1);
+  const expected = 300 * (px / 100 - 1) + gain2 - 0.1 * gain2;
+  const r = run(s, { cap: 1 });
+  check("tax is charged on the winning rung only", r.closedCount === 1 && Math.abs(r.closed[0].net - expected) < 1e-6, `${r.closed[0]?.net} vs ${expected}`);
+  const old = run(s, { cap: 1, taxOnGains: false });
+  check("taxOnGains false taxes the ladder total", old.closed[0].net > r.closed[0].net);
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);

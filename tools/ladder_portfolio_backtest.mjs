@@ -151,7 +151,10 @@ export const DEFAULT_SIZINGS = [
  * decided by a few days. Null when there is no prior year to measure against.
  */
 const YTD_MIN_BARS = 20;
-export function ytdReturnFn(series) {
+export const FUNDING_RANKS = ["ytd", "prior-year"];
+
+/** "prior-year" ranks by the previous calendar year's return, fixed for the whole year, so no rank moves mid-year. */
+export function ytdReturnFn(series, mode = "ytd") {
   const info = new Map();
   for (const [symbol, s] of series) {
     const years = s.bars.map((b) => Number(dayKey(b.time).slice(0, 4)));
@@ -167,6 +170,12 @@ export function ytdReturnFn(series) {
     const { bars, years, first, last } = info.get(symbol);
     if (i < 1) return -Infinity;
     const y = years[i];
+    if (mode === "prior-year") {
+      const end = last.get(y - 1);
+      if (end === undefined) return -Infinity;
+      const before = last.get(y - 2);
+      return bars[end].close / bars[before === undefined ? first.get(y - 1) : before].close - 1;
+    }
     const priorEnd = last.get(y - 1);
     if (priorEnd === undefined) return i - first.get(y) >= YTD_MIN_BARS ? bars[i - 1].close / bars[first.get(y)].close - 1 : -Infinity;
     if (i - first.get(y) >= YTD_MIN_BARS) return bars[i - 1].close / bars[priorEnd].close - 1;
@@ -514,9 +523,10 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null }) {
-  if (![null, "ytd"].includes(fundingRank)) throw new Error(`fundingRank must be ytd, got ${fundingRank}`);
-  if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || riseGate !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank, riseGate and onePerDay");
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true }) {
+  if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
+  if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank and onePerDay");
+  if (fundingRank !== null && protect.includes("rank")) throw new Error("fundingRank replaces the rank protection");
   if (trendMode !== null) parseTrend(trendMode);
   if (rungConfirm !== null) parseRungConfirm(rungConfirm);
   for (const p of protect) if (!PROTECTIONS.includes(p)) throw new Error(`Unknown protection "${p}"`);
@@ -651,7 +661,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     });
   }
   const days = [...byDay.keys()].sort();
-  const ytd = fundingRank === "ytd" ? ytdReturnFn(series) : null;
+  const ytd = fundingRank !== null ? ytdReturnFn(series, fundingRank) : null;
 
   let cash = capital;
   // Deposits after the first bar: each lands at the first bar on or after its date and sizes later ladders like capital.
@@ -738,15 +748,17 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         exitReasons[sale.reason] = (exitReasons[sale.reason] ?? 0) + 1;
         for (const leg of lad.legs) leg.currentPrice = sale.price;
         const sold = evaluate(lad, asOf);
-        cash += sold.invested + sold.sellNow.net;
-        realized += sold.sellNow.net;
+        // The tax falls on each winning rung's gain; a losing rung's loss does not reduce it.
+        const net = taxOnGains ? lad.legs.reduce((a, l) => a + (sale.price - l.openPrice) * l.volume, 0) - taxRate * lad.legs.reduce((a, l) => a + Math.max(0, (sale.price - l.openPrice) * l.volume), 0) : sold.sellNow.net;
+        cash += sold.invested + net;
+        realized += net;
         closed.push({
           symbol,
           openDate: lad.openDate,
           closeDate: day,
           rung: state.activeRung,
           invested: sold.invested,
-          net: sold.sellNow.net,
+          net,
           price: sale.price,
           days: state.ageDays,
           reason: sale.reason,
@@ -895,7 +907,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
       }
       for (const c of candidates) fund(c);
     }
-    if (priority !== null || riseGate !== null || rankMode !== null) {
+    if (ytd === null && (priority !== null || riseGate !== null || rankMode !== null)) {
       const keyed = candidates.map((c) => (rankMode !== null ? { c, ...rankOf(c, day) } : { c, raw: riseGate !== null ? c.riseValue : classifierAt(c), e: 0 }));
       keyed.sort((a, b) => b.raw - a.raw || b.e - a.e || a.c.symbol.localeCompare(b.c.symbol));
       if (queued) {

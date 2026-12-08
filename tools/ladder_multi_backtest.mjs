@@ -17,8 +17,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeLadders } from "../web/reports/ladder.js";
-import { defaultSettings } from "../web/reports/settings.js";
-import { dayKey, loadSeries, readCatalog, readSymbolList, ytdReturnFn } from "./ladder_portfolio_backtest.mjs";
+import { defaultSettings, grossMoveFromNetRate, netProfitFromGross } from "../web/reports/settings.js";
+import { dayKey, FUNDING_RANKS, loadSeries, readCatalog, readSymbolList, ytdReturnFn } from "./ladder_portfolio_backtest.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const EMPTY_RANKINGS = { ranking: [] };
@@ -69,9 +69,9 @@ function shuffled(list, seed, day) {
   return out;
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null }) {
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, taxOnGains = true }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
-  if (![null, "ytd"].includes(fundingRank)) throw new Error(`fundingRank must be ytd, got ${fundingRank}`);
+  if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && seed !== null) throw new Error("fundingRank and seed both set the funding order");
   if (!(totalCap === Infinity || (Number.isInteger(totalCap) && totalCap >= 1))) throw new Error(`totalCap must be a positive integer, got ${totalCap}`);
   if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
@@ -81,8 +81,11 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     ...base,
     rungAmountsEur: [...rungs],
     rungTriggersPct: base.rungTriggersPct.slice(0, rungs.length),
-    rungNetTpPct: rungs.map(() => tpPct),
+    rungNetTpPct: rungs.map((_, k) => (Array.isArray(tpPct) ? tpPct[k] : tpPct)),
   });
+  if (Array.isArray(tpPct) && (!perRungTp || tpPct.length !== rungs.length)) throw new Error("a tpPct list needs perRungTp and one entry per rung");
+  const grossTp = (k) => grossMoveFromNetRate(Array.isArray(tpPct) ? tpPct[k] : tpPct, base.taxRate);
+  const reached = (l) => (perRungTp ? l.bought : l.legs.length);
   const unlimited = capital === Infinity;
   const byDay = new Map();
   for (const [symbol, s] of series) {
@@ -94,7 +97,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     });
   }
   const days = [...byDay.keys()].sort();
-  const ytd = fundingRank === "ytd" ? ytdReturnFn(series) : null;
+  const ytd = fundingRank !== null ? ytdReturnFn(series, fundingRank) : null;
   const open = new Map();
   const lastClose = new Map();
   const closed = [];
@@ -132,6 +135,22 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       const bar = series.get(symbol).bars[i];
       lastClose.set(symbol, bar.close);
       for (const lad of open.get(symbol) ?? []) {
+        if (perRungTp) {
+          // Each rung is its own position: it sells alone at its own entry plus the TP, no escalation.
+          lad.legs = lad.legs.filter((l) => {
+            if (bar.high < l.target) return true;
+            const price = Math.max(bar.open, l.target);
+            const net = netProfitFromGross((price - l.openPrice) * l.volume, base.taxRate);
+            cash += l.volume * l.openPrice + net;
+            realized += net;
+            closed.push({ symbol, openDate: lad.openDate, closeDate: day, rung: l.rung, invested: l.volume * l.openPrice, net, days: Math.round((asOf - l.openAt) / 864e5) });
+            soldToday.add(symbol);
+            return false;
+          });
+          if (lad.legs.length === 0) lad.done = true;
+          else survivors.push({ symbol, i, lad, state: null, bar });
+          continue;
+        }
         for (const l of lad.legs) l.currentPrice = bar.close;
         const state = evaluate(lad, asOf);
         const target = state.levels[state.activeRung - 1].exitPrice;
@@ -139,9 +158,11 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
           const price = Math.max(bar.open, target);
           for (const l of lad.legs) l.currentPrice = price;
           const sold = evaluate(lad, asOf);
-          cash += sold.invested + sold.sellNow.net;
-          realized += sold.sellNow.net;
-          closed.push({ symbol, openDate: lad.openDate, closeDate: day, rung: state.activeRung, invested: sold.invested, net: sold.sellNow.net, days: state.ageDays });
+          // The tax falls on each winning rung's gain; a losing rung's loss does not reduce it.
+          const net = taxOnGains ? lad.legs.reduce((a, l) => a + (price - l.openPrice) * l.volume, 0) - base.taxRate * lad.legs.reduce((a, l) => a + Math.max(0, (price - l.openPrice) * l.volume), 0) : sold.sellNow.net;
+          cash += sold.invested + net;
+          realized += net;
+          closed.push({ symbol, openDate: lad.openDate, closeDate: day, rung: state.activeRung, invested: sold.invested, net, days: state.ageDays });
           lad.done = true;
           soldToday.add(symbol);
         } else {
@@ -153,6 +174,22 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
     }
 
     const buyRung = ({ symbol, lad, state, bar }) => {
+      if (perRungTp) {
+        const next = lad.bought;
+        if (next >= rungs.length) return;
+        const trigPx = lad.base * (1 + base.rungTriggersPct[next] / 100);
+        if (bar.low > trigPx) return;
+        const amount = rungs[next];
+        if (!unlimited && amount > cash + 1e-9) {
+          blocked.rungCash += 1;
+          return;
+        }
+        cash -= amount;
+        const px = Math.min(bar.open, trigPx);
+        lad.legs.push({ ...leg(symbol, next, amount, px, day), rung: next + 1, target: px * (1 + grossTp(next)) });
+        lad.bought += 1;
+        return;
+      }
       const next = state.activeRung;
       if (next >= lad.settings.rungAmountsEur.length) return;
       const trigPct = state.effectiveTriggers[next];
@@ -181,7 +218,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
         blocked.totalCap += 1;
         return;
       }
-      if (gate !== "none" && ladders.some((l) => l.legs.length < GATE_LEGS[gate])) {
+      if (gate !== "none" && ladders.some((l) => reached(l) < GATE_LEGS[gate])) {
         blocked.gate += 1;
         return;
       }
@@ -191,7 +228,9 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
         return;
       }
       cash -= amount;
-      const lad = { openDate: day, legs: [leg(symbol, 0, amount, s.bars[i].close, day)], settings: settingsOf() };
+      const px = s.bars[i].close;
+      const first = leg(symbol, 0, amount, px, day);
+      const lad = { openDate: day, base: px, bought: 1, legs: [perRungTp ? { ...first, rung: 1, target: px * (1 + grossTp(0)) } : first], settings: settingsOf() };
       open.set(symbol, [...ladders, lad]);
     };
 
@@ -247,6 +286,12 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   const openAtEnd = [];
   for (const [symbol, ladders] of open) {
     for (const lad of ladders) {
+      if (perRungTp) {
+        const px = lastClose.get(symbol);
+        const cost = lad.legs.reduce((a, l) => a + l.volume * l.openPrice, 0);
+        openAtEnd.push({ symbol, rung: lad.bought, invested: cost, unrealized: lad.legs.reduce((a, l) => a + (px - l.openPrice) * l.volume, 0) });
+        continue;
+      }
       for (const l of lad.legs) l.currentPrice = lastClose.get(symbol);
       const state = evaluate(lad, new Date(`${lastDay}T00:00:00Z`));
       openAtEnd.push({ symbol, rung: state.activeRung, invested: state.invested, unrealized: state.unrealized });

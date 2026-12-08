@@ -271,7 +271,10 @@ const run = (series, sizing, capital, exitMode, entryMode = "score") =>
 
   // R2 trigger 76.4: bought at the trigger, not the 85 close, so its TP (≈91.43) is hit by the 92 high.
   const rung = run(ohlc([[100, 100, 100, 100], [90, 92, 70, 85], [86, 92, 85, 90]]), "pct:50/50", 1000, "tp");
-  check("limit: rung buys at its trigger when the low reaches it", rung.closed[0]?.rung === 2 && close(rung.realizedNet, 50), JSON.stringify(rung.closed));
+  // The tax falls on R2's gain alone; R1's loss at that price is not netted against it.
+  const rungPx = rung.closed[0]?.price;
+  const rungNet = 500 * (rungPx / 100 - 1) + 0.9 * 500 * (rungPx / 76.4 - 1);
+  check("limit: rung buys at its trigger when the low reaches it", rung.closed[0]?.rung === 2 && close(rung.realizedNet, rungNet, 1e-6), JSON.stringify(rung.closed));
 
   const gapDown = run(ohlc([[100, 100, 100, 100], [60, 62, 58, 61]]), "pct:50/50", 1000, "tp");
   check("limit: a gap below the trigger buys at the open", gapDown.openAtEnd[0]?.rung === 2 && close(gapDown.openAtEnd[0].unrealized, 500 * 0.61 + (500 / 60) * 61 - 1000), JSON.stringify(gapDown.openAtEnd));
@@ -1661,7 +1664,7 @@ const firstConfirming = (bars) => {
     const nosale3 = runL(mk([[101, 102, 99, 100], [88, 90, 85, 88], [88, exit3 - 0.01, 87, 88]]));
     check("scaled: R3 TP not reached just under its exit price", nosale3.closedCount === 0, JSON.stringify(nosale3.closed));
     const sale3 = runL(mk([[101, 102, 99, 100], [88, 90, 85, 88], [88, exit3 + 0.01, 87, 88]]));
-    check("scaled: R3 TP sells for a 4% net on 900", sale3.closedCount === 1 && sale3.closed[0].rung === 3 && close(sale3.closed[0].price, exit3, 1e-6) && close(sale3.closed[0].net, 36, 1e-6), JSON.stringify(sale3.closed));
+    check("scaled: R3 TP sells for a 4% net on 900", sale3.closedCount === 1 && sale3.closed[0].rung === 3 && close(sale3.closed[0].price, exit3, 1e-6) && close(sale3.closed[0].net, ((p) => (300 / 108) * (p - 108) + 0.9 * (3 * (p - 100) + (300 / 88) * (p - 88)))(sale3.closed[0].price), 1e-6), JSON.stringify(sale3.closed));
   }
   {
     // A different rise gives different nets: (100, 150) is r = 0.5, R1 net 25%, exit 108 * (1 + 0.25 / 0.9).

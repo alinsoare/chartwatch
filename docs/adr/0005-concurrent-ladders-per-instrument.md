@@ -409,7 +409,7 @@ Five stocks and five ETFs (`tools/universes/top5-stocks-top5-etfs.csv`); the YTD
 Cap 10 against cap 20 for the gated variants (300 rungs, YTD rank). The two caps give identical figures, so each row stands for both:
 
 | List | Gate | Final value (unrealized) | Max DD | Open / closed | Max/inst | Signals blocked by gate |
-|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|---|
 | 91 | R2 | €44,868 (−€1,262) | 14.2% | 100 / 137 | 3 | 4,034 |
 | 91 | R3 | €44,695 (−€913) | 11.2% | 90 / 127 | 2 | 4,071 |
 | 272 | R2 | €43,895 (−€3,104) | 18.9% | 141 / 173 | 3 | 6,747 |
@@ -439,6 +439,35 @@ Gate off (no R-gate), cap 10 and cap 20, 300 rungs. Here the cap is the only lim
 - **With the gate off, cash decides on the 91 and the 272.** Cap 20 blocks no signal there and adds little over cap 10 (12.7% against 12.5%, 13.7% against 13.1%), and the YTD rank returns about half of the alphabetical order (12.5% against 30.8% on the 91 at cap 10). Drawdowns reach 20% on the 91 and 29% on the 272, against 11–19% with the R2 or R3 gate. On the ten instruments cash suffices and cap 20 beats cap 10 (25.8% against 20.8%), with 116 signals still blocked.
 - **No ranking is stable between the two lists.** Only the half-rung strategy is in both top threes.
 
+## Take-profit level, whole ladder and per rung
+
+Same growing-account test as the section above (€20k at 2025-12-08 plus €20,000/12 each month, YTD funding rank, 300 rungs, money-weighted return), with the net TP changed from 13% to 8% and 21%, and with a second exit rule. **Whole ladder** is the rule used so far: one target on the average cost of every rung held, and the whole ladder sells together. **Per rung** treats each rung as its own position: it sells alone at its own fill price plus the gross move that gives the net TP after the 10% tax (8.89% for 8%, 23.3% for 21%), and the ladder stays open while any rung is held. Per rung 8/13/21/21 gives each rung its own TP: R1 8%, R2 13%, R3 and R4 21%. Rung triggers stay anchored to the ladder's R1 and a sold rung is not bought again. The 1%-per-30-days TP escalation of the whole-ladder runs is off in the per-rung runs. The cap and the gates count a ladder as open while it holds any rung, and "closed" in the per-rung runs counts rungs.
+
+| List | Strategy | Whole 8% | Whole 13% | Whole 21% | Per rung 8% | Per rung 13% | Per rung 21% | Per rung 8/13/21/21 |
+|---|---|---|---|---|---|---|---|---|
+| 91 | Cap 1 | 14.3% | 15.3% | 17.4% | 13.8% | 15.4% | **18.3%** | 14.6% |
+| 91 | Cap 5 | 17.2% | 13.9% | 15.1% | 15.6% | 15.0% | 15.5% | 14.9% |
+| 91 | Cap 5 R2-gated | 16.0% | 16.9% | 18.8% | 14.9% | 17.3% | **19.9%** | 16.3% |
+| 91 | Cap 10 R3-gated | 14.8% | 16.3% | 18.4% | 14.1% | 16.1% | **19.4%** | 14.9% |
+| 272 | Cap 1 | 17.1% | 14.2% | 14.8% | 16.0% | 15.3% | 14.8% | 17.1% |
+| 272 | Cap 5 | 17.1% | 11.1% | 15.5% | 14.0% | 11.2% | 15.0% | 14.3% |
+| 272 | Cap 5 R2-gated | 17.5% | 13.5% | 14.9% | 16.3% | 15.8% | 14.7% | **17.2%** |
+| 272 | Cap 10 R3-gated | 17.1% | 14.1% | 14.9% | 15.7% | 15.7% | 15.5% | **17.1%** |
+| 10 | Cap 1 | 2.4% | 2.6% | 4.2% | 1.7% | 1.8% | 3.4% | 1.9% |
+| 10 | Cap 5 | 9.7% | 12.5% | 16.0% | 7.5% | 9.3% | 13.6% | 8.4% |
+| 10 | Cap 5 R2-gated | 2.7% | 3.0% | 4.9% | 2.3% | 2.7% | 4.4% | 2.5% |
+| 10 | Cap 10 R3-gated | 2.5% | 2.7% | 4.2% | 1.8% | 1.8% | 3.4% | 1.9% |
+
+- **On the 91 list a higher TP helps the gated strategies.** Cap 5 R2-gated goes 16.0%, 16.9%, 18.8% for 8%, 13%, 21% with the whole-ladder rule, and the unrealized loss at the end nearly disappears (−€265 at 21%, against −€1,441 at 8%): fewer ladders sit deep underwater because the gates admit few of them.
+- **Per rung at 21% is the best 91-list result: 19.9% for cap 5 R2-gated**, a point above the whole-ladder rule, with a smaller drawdown for cap 1 (9.3% against 11.2%) and cap 10 R3-gated (9.8% against 11.6%). Few ladders reach 21%, so banking the rungs that bounced adds return without leaving more deep rungs behind.
+- **Per rung at 8% is worse than whole ladder at 8% in every row.** Selling a shallow rung leaves the deep, expensive rungs held until each is above its own entry; the whole-ladder rule sells them together at the lowered average. Unrealized loss grows (272, cap 5: −€7,294 against −€6,239) and the drawdown is not lower on the 272 list.
+- **The 272 list prefers 8%.** Every 300-rung strategy lands at 17.1–17.5% with the whole-ladder 8% and drawdown for cap 5 falls from 29.9% to 24.5%; per-rung 21% does not improve on it.
+- **The ten instruments prefer the highest TP and the ungated cap 5** (16.0% at whole-ladder 21%): cash is never short there, so every signal gets a ladder and a larger target only adds per-trade profit. The gated strategies open few ladders and stay at 2–5%.
+- **Per rung 13% sits between 8% and 21% on the 91 list** (cap 5 R2-gated 17.3%, cap 10 R3-gated 16.1%); it beats the whole-ladder 13% on the 91 and 272 lists except for cap 10 R3-gated on the 91, and trails it on the ten instruments.
+- **The 8/13/21/21 schedule does not beat a single level on the 91 list or the ten** (cap 5 R2-gated 16.3% against 19.9% at per rung 21%; ten-instrument cap 5 8.4% against 13.6%): R1 sells at 8% while the deeper rungs wait for 13% and 21%, so it keeps the weakness of the low TP and the long wait of the high one.
+- **On the 272 list the schedule is the best per-rung setting** (17.1–17.2% for cap 1, cap 5 R2-gated and cap 10 R3-gated, drawdown about 15.5%), level with the whole-ladder 8% (17.1–17.5%).
+- **Alphabetical order, 91 list, whole ladder 21%:** 17.4%, 17.9%, 18.6%, 18.4% for the four strategies, against 18.3%, 19.8%, 20.0%, 19.4% per rung. At this TP the gated strategies come out the same under either funding order.
+
 ## Reading
 
 - **More ladders earn more, because they deploy more.** Net divided by peak capital barely moves between variants (2 years: 24.2%, 23.0% and 22.0% for cap 1, cap 5 and cap 5 R2-gated; the 200-rung set gives 24.3%, 23.1%, 22.3%). The extra euros come from holding five times the capital, not from better trades. With unlimited cash cap 5 peaks at €216,000 and a €20,938 drawdown.
@@ -453,11 +482,12 @@ Gate off (no R-gate), cap 10 and cap 20, 300 rungs. Here the cap is the only lim
 - Whether the gate's benefit at €40k holds outside these two years, which favoured ETFs, and whether it is the gate or simply the free cash that helps the 200-rung set. A cap of 2 or 3 with the gate was not run.
 - The gate counts R2+ by legs bought. A ladder stuck at R4 for months still counts as "in action" and keeps the gate open, which is what lets an R2-gated instrument reach five ladders (`max/inst` 5 in the 91-instrument run).
 - Blocked counts are signal bars, not distinct signals: a score ≥ 2 that persists for several days counts each day.
+- The TP comparison is one account window (the 2nd year) and one rung set (300). The 200 rungs were not run at 21%, and the escalation is off in the per-rung runs only, so part of the per-rung difference may be the escalation rather than the exit rule.
 - Spreads on thin Frankfurt listings, FX, and the cost of tying €216,000 of capital in the unlimited run.
 
 ## Harness
 
-`tools/ladder_multi_backtest.mjs` (`cap` limits ladders per instrument, `totalCap` across all instruments; the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers. Both tools take `topups` (deposits that land on the first bar on or after a date and size later ladders), and `fundingRank: "ytd"`; the multi-ladder tool also takes a `seed` for the funding order. The 272-instrument list is built by `tools/build_wide_universe.py` (Yahoo Finance metadata) and its bars merged into one database by `tools/build_wide_database.py`.
+`tools/ladder_multi_backtest.mjs` (`cap` limits ladders per instrument, `totalCap` across all instruments, `perRungTp` sells each rung at its own TP, and `tpPct` may then be a list with one TP per rung; the ten-instrument list is `tools/universes/top5-stocks-top5-etfs.csv`), with tests in `tests/js/run_ladder_multi_backtest.mjs`. It is a separate script, not a flag on `ladder_portfolio_backtest.mjs`: that engine keys its open ladders by instrument in about thirty places, and changing it would risk the reproducibility of the ADR 0001 and 0004 figures. It reuses that tool's bar loading, cleaning and score signals, and `computeLadders` for TPs and rung triggers. Both tools take `topups` (deposits that land on the first bar on or after a date and size later ladders), and `fundingRank: "ytd"`; the multi-ladder tool also takes a `seed` for the funding order. The 272-instrument list is built by `tools/build_wide_universe.py` (Yahoo Finance metadata) and its bars merged into one database by `tools/build_wide_database.py`.
 
 ```bash
 node tools/ladder_multi_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv \
