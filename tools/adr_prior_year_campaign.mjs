@@ -25,11 +25,11 @@ import { yearEnd } from "./year_end_rule.mjs";
 import { defaultSettings } from "../web/reports/settings.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CAPITAL = 40000;
 const optArg = (name) => {
   const k = process.argv.indexOf(name);
   return k >= 0 ? process.argv[k + 1] : null;
 };
+const CAPITAL = Number(optArg("--capital") ?? 40000);
 const LIST = optArg("--list") ? path.resolve(optArg("--list")) : path.join(ROOT, "tools", "universes", "diversified-91.csv");
 const DB = optArg("--db") ? path.resolve(optArg("--db")) : path.join(ROOT, "data", "universe-100.db");
 const YEARS = [2022, 2023, 2024, 2025, 2026];
@@ -112,6 +112,24 @@ const VARIANTS = [
 
 // ADR 0001: macd entry with psar exit (SAR 0.02/0.3), fixed rungs on the initial account, stocks sized apart from ETFs.
 VARIANTS.push(SE("0001", "Stock and ETF sizing", "macd + psar 0.02/0.3, stocks 2/3/5 and ETFs 8/13/21 of the initial account, new ladders only when SMA75 ≥ SMA200", { stock: "pct:2/3/5", etf: "pct:8/13/21", slow: 200, psar: [0.02, 0.3] }));
+
+// Entry and exit rules that were only ever tested apart. Off by default so the committed reports keep their 87 strategies.
+if (process.argv.includes("--mixed")) {
+  const M = (label, args) => P("0001", "Mixed entry and exit", label, ["--sizing", FAV, ...args]);
+  VARIANTS.push(
+    M("macd entry + psar exit", ["--entry", "macd", "--exit", "psar"]),
+    M("macd entry + atr:2.5 exit", ["--entry", "macd", "--exit", "atr:2.5"]),
+    M("macd entry + tp-candle exit", ["--entry", "macd", "--exit", "tp-candle"]),
+    M("macd entry + tp-macd exit", ["--entry", "macd", "--exit", "tp-macd"]),
+    M("candle entry + psar exit", ["--entry", "candle", "--exit", "psar"]),
+    M("confirm entry + psar exit", ["--entry", "confirm", "--exit", "psar"]),
+    M("confirm entry + tp-candle exit", ["--entry", "confirm", "--exit", "tp-candle"]),
+    M("score+candle:2 entry + atr:2.5 exit", ["--entry", "score+candle:2", "--exit", "atr:2.5"]),
+    M("macd entry + psar exit, sma200 trend gate", ["--entry", "macd", "--exit", "psar", "--trend", "sma200", "--protect", "no-rungs"]),
+    M("macd entry + psar exit, max 5 open", ["--entry", "macd", "--exit", "psar", "--max-open", "5"]),
+    P("0001", "Mixed entry and exit", "macd entry + psar exit, rungs 4/6/10", ["--sizing", "pct:4/6/10", "--entry", "macd", "--exit", "psar"]),
+  );
+}
 
 const SKIPPED = [
   ["0002", "Every test", "Nike alone and its variants: one instrument, not a list."],
