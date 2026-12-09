@@ -30,8 +30,8 @@ const arg = (n) => {
 
 const dayOf = (t) => new Date(t * (t < 1e11 ? 1000 : 1)).toISOString().slice(0, 10);
 
-export function symbolTypes() {
-  const rows = fs.readFileSync(LIST, "utf8").trim().split("\n").slice(1);
+export function symbolTypes(list = LIST) {
+  const rows = fs.readFileSync(list, "utf8").trim().split("\n").slice(1);
   return new Map(rows.map((l) => { const m = l.match(/^([^,]+),("[^"]*"|[^,]*),([^,]*)/); return [m[1], m[3]]; }));
 }
 

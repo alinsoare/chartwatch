@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Every ADR strategy that runs on the diversified 91-instrument list, one fresh €40k account per trading year,
+ * Every ADR strategy that runs on an instrument list (default the diversified 91-instrument list), one fresh €40k account per trading year,
  * repeated for each funding order (alphabetical, YTD rank, YTD rank with new R1s kept to the weakest N% by that rank,
  * prior-year rank). Writes one self-contained HTML comparison.
  *
@@ -8,6 +8,7 @@
  *   [--json runs.json]          run and write the results as JSON, no HTML
  *   [--from-json a.json,b.json] skip the runs, merge these files and render
  *   [--out docs/backtests/adr-prior-year-ytd-2026.html]
+ *   [--db data/universe-100.db] [--list tools/universes/diversified-91.csv]   another database and its instrument list
  *
  * One process per year in parallel, then a render:
  *   for y in 2022 2023 2024 2025 2026; do node tools/adr_prior_year_campaign.mjs --years $y --json /tmp/c-$y.json & done; wait
@@ -25,7 +26,12 @@ import { defaultSettings } from "../web/reports/settings.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPITAL = 40000;
-const LIST = path.join(ROOT, "tools", "universes", "diversified-91.csv");
+const optArg = (name) => {
+  const k = process.argv.indexOf(name);
+  return k >= 0 ? process.argv[k + 1] : null;
+};
+const LIST = optArg("--list") ? path.resolve(optArg("--list")) : path.join(ROOT, "tools", "universes", "diversified-91.csv");
+const DB = optArg("--db") ? path.resolve(optArg("--db")) : path.join(ROOT, "data", "universe-100.db");
 const YEARS = [2022, 2023, 2024, 2025, 2026];
 const BOTTOM_PCTS = [100, 95, 90, 66, 50, 33];
 const ORDERS = [
@@ -108,12 +114,12 @@ const VARIANTS = [
 VARIANTS.push(SE("0001", "Stock and ETF sizing", "macd + psar 0.02/0.3, stocks 2/3/5 and ETFs 8/13/21 of the initial account, new ladders only when SMA75 ≥ SMA200", { stock: "pct:2/3/5", etf: "pct:8/13/21", slow: 200, psar: [0.02, 0.3] }));
 
 const SKIPPED = [
-  ["0002", "Every test", "Nike alone and its variants: one instrument, not the 91 list."],
+  ["0002", "Every test", "Nike alone and its variants: one instrument, not a list."],
   ["0003", "Statistics and single-instrument results", "S0LR.DE and the watchlist counts are descriptive statistics, not strategies. The 173-symbol list is another universe."],
   ["0004", "Same-day ranking, shadow-score rank, one R1 a day, classifier priority", "These are funding orders. The orders compared here replace them."],
   ["0004", "Weekly €100 buy-and-hold and semi-blind", "weekly_dca_backtest.mjs funds same-day buys by random seeds and is not a ladder; it takes none of these funding orders."],
   ["0001", "Bollinger entry, bull-to-bear candle entry, envelope, volatility filter, headroom gate, breakeven-only variants, drawdown reports", "The ADR records the rule but the harness has no flag for it."],
-  ["0001", "Other universes (Frankfurt ETFs, bluechips, global large caps, 141 accumulating ETFs)", "Not the 91 list."],
+  ["0001", "Other universes (Frankfurt ETFs, bluechips, global large caps, 141 accumulating ETFs)", "Not this list."],
 ];
 
 
@@ -127,7 +133,7 @@ const first = (x) => x[0];
 function runYear(year, orders) {
   const start = `${year}-01-01`;
   const end = `${year}-12-31`;
-  const db = new DatabaseSync(path.join(ROOT, "data", "universe-100.db"), { readOnly: true });
+  const db = new DatabaseSync(DB, { readOnly: true });
   const catalog = readCatalog();
   const symbols = readSymbolList(LIST);
   const seriesCache = new Map();
@@ -177,7 +183,7 @@ function runYear(year, orders) {
       seriesCache.set(key, series);
     }
     const series = seriesCache.get(key);
-    const types = symbolTypes();
+    const types = symbolTypes(LIST);
     const etf = parseSizing(v.opts.etf);
     const stock = parseSizing(v.opts.stock);
     const r = runPortfolio({
@@ -224,7 +230,7 @@ function runYear(year, orders) {
 
 function collect(years, orders) {
   const t0 = Date.now();
-  const out = { capital: CAPITAL, list: path.basename(LIST), variants: VARIANTS.map(({ adr, group, label }) => ({ adr, group, label })), orders: orders.map(({ id, label }) => ({ id, label })), years: [], runs: [], skipped: SKIPPED };
+  const out = { capital: CAPITAL, list: path.basename(LIST), listCount: readSymbolList(LIST).length, variants: VARIANTS.map(({ adr, group, label }) => ({ adr, group, label })), orders: orders.map(({ id, label }) => ({ id, label })), years: [], runs: [], skipped: SKIPPED };
   for (const y of years) {
     const r = runYear(y, orders);
     out.years.push(r.year);
@@ -555,7 +561,7 @@ function render(D) {
     })
     .join("");
   const span = `${D.years[0].year}–${D.years[D.years.length - 1].year}`;
-  const title = `ADR strategies by trading year and funding order, ${span}, 91 instruments`;
+  const title = `ADR strategies by trading year and funding order, ${span}, ${D.listCount ?? 91} instruments`;
   const json = JSON.stringify({ variants: D.variants, orders: D.orders, years: D.years, runs: D.runs }).replace(/</g, "\\u003c");
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
@@ -589,7 +595,7 @@ body[data-view=table] .pivot-only,body[data-view=pivot] .table-only{display:none
 #count{color:var(--muted)}
 </style></head><body>
 <h1>${esc(title)}</h1>
-<p class="note">${D.variants.length} strategies × ${D.years.length} trading years × ${D.orders.length} funding orders = ${D.runs.length.toLocaleString("en-US")} runs (${ok.length.toLocaleString("en-US")} completed, ${failed.length} not run) on the 91 instruments of <code>${esc(D.list)}</code>. Each year is its own fresh €${D.capital.toLocaleString("en-US")} account that trades only inside the year; positions still open at the year's last bar are valued at that close.</p>
+<p class="note">${D.variants.length} strategies × ${D.years.length} trading years × ${D.orders.length} funding orders = ${D.runs.length.toLocaleString("en-US")} runs (${ok.length.toLocaleString("en-US")} completed, ${failed.length} not run) on the ${D.listCount ?? 91} instruments of <code>${esc(D.list)}</code>. Each year is its own fresh €${D.capital.toLocaleString("en-US")} account that trades only inside the year; positions still open at the year's last bar are valued at that close.</p>
 <h2>Benchmark and years</h2>
 <table class="summary"><thead><tr><th>Year</th><th>Bars traded</th><th>Instruments with a prior bar</th><th>Equal-weight buy-and-hold</th><th>Median run</th><th class="text">Best run</th></tr></thead><tbody>${yearRows}</tbody></table>
 <h2>Funding order at a glance</h2>
