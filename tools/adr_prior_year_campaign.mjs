@@ -131,6 +131,38 @@ if (process.argv.includes("--mixed")) {
   );
 }
 
+// --full ladder|allin: size every strategy to deploy the whole account and drop concurrent-ladder, open-ladder and cash-reserve limits.
+// "ladder" scales the rung amounts so a complete ladder is 100% of the account; "allin" buys the whole account on the first rung.
+const FULL = optArg("--full");
+if (FULL) {
+  if (!["ladder", "allin"].includes(FULL)) throw new Error("--full must be ladder or allin");
+  const scalePct = (spec) => {
+    const base = defaultSettings().rungAmountsEur;
+    const m = spec === "static" ? { p: base.map((x) => x), t: null } : (() => { const x = /^pct:([\d./]+)(?:@([\d./]+))?$/.exec(spec); return { p: x[1].split("/").map(Number), t: x[2] ? x[2].split("/").map(Number) : null }; })();
+    const sum = m.p.reduce((a, b) => a + b, 0);
+    const pcts = FULL === "allin" ? [100] : m.p.map((x) => Math.round((x / sum) * 1e5) / 1e3);
+    const tps = m.t ? m.t.slice(0, pcts.length) : null;
+    return `pct:${pcts.join("/")}${tps ? `@${tps.join("/")}` : ""}`;
+  };
+  const strip = (args, flag) => { const i = args.indexOf(flag); return i < 0 ? args : [...args.slice(0, i), ...args.slice(i + 2)]; };
+  VARIANTS.splice(0, VARIANTS.length, ...VARIANTS.map((v) => {
+    if (v.kind === "portfolio") {
+      let args = strip(strip([...v.args], "--max-open"), "--reserve");
+      const i = args.indexOf("--sizing");
+      if (i >= 0) args[i + 1] = scalePct(args[i + 1]);
+      return { ...v, args };
+    }
+    if (v.kind === "multi") {
+      const rungs = v.opts.rungs ?? [300, 500, 800, 1300];
+      const sum = rungs.reduce((a, b) => a + b, 0);
+      const scaled = FULL === "allin" ? [CAPITAL] : rungs.map((x) => (x / sum) * CAPITAL);
+      const tpPct = Array.isArray(v.opts.tpPct) ? v.opts.tpPct.slice(0, scaled.length) : v.opts.tpPct;
+      return { ...v, opts: { ...v.opts, rungs: scaled, tpPct, cap: Infinity, totalCap: Infinity } };
+    }
+    return { ...v, opts: { ...v.opts, stock: scalePct(v.opts.stock), etf: scalePct(v.opts.etf) } };
+  }));
+}
+
 const SKIPPED = [
   ["0002", "Every test", "Nike alone and its variants: one instrument, not a list."],
   ["0003", "Statistics and single-instrument results", "S0LR.DE and the watchlist counts are descriptive statistics, not strategies. The 173-symbol list is another universe."],
@@ -248,7 +280,7 @@ function runYear(year, orders) {
 
 function collect(years, orders) {
   const t0 = Date.now();
-  const out = { capital: CAPITAL, list: path.basename(LIST), listCount: readSymbolList(LIST).length, variants: VARIANTS.map(({ adr, group, label }) => ({ adr, group, label })), orders: orders.map(({ id, label }) => ({ id, label })), years: [], runs: [], skipped: SKIPPED };
+  const out = { full: FULL, capital: CAPITAL, list: path.basename(LIST), listCount: readSymbolList(LIST).length, variants: VARIANTS.map(({ adr, group, label }) => ({ adr, group, label })), orders: orders.map(({ id, label }) => ({ id, label })), years: [], runs: [], skipped: SKIPPED };
   for (const y of years) {
     const r = runYear(y, orders);
     out.years.push(r.year);
