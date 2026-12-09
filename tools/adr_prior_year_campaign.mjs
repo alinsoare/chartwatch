@@ -136,6 +136,11 @@ if (process.argv.includes("--dca")) {
   for (const pct of [1, 2, 5, 10]) {
     VARIANTS.push(M("0005", "Buy and hold at signals", `hold: ${pct}% of the account at every score signal, never sells`, { rungs: [(CAPITAL * pct) / 100], cap: Infinity, hold: true }));
   }
+  for (const [entry, name] of [[undefined, "score"], ["macd", "macd"]]) {
+    for (const pct of [1, 2, 5, 10]) {
+      VARIANTS.push(M("0005", "Buy and hold at signals, uptrend only", `hold: ${pct}% of the account at every ${name} signal while SMA75 ≥ SMA200, never sells`, { rungs: [(CAPITAL * pct) / 100], cap: Infinity, hold: true, entry, trend: "sma75-200" }));
+    }
+  }
   for (const pct of [1, 2, 5, 10]) {
     VARIANTS.push(M("0005", "Buy and hold at signals", `hold: ${pct}% of the account at every macd signal, never sells`, { rungs: [(CAPITAL * pct) / 100], cap: Infinity, hold: true, entry: "macd" }));
   }
@@ -254,8 +259,16 @@ function runYear(year, orders) {
     return { ret: r.returnPct, net: r.endEquity - CAPITAL, real: r.realizedNet, unreal: r.openUnrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, series) };
   };
   const multi = (v, order) => {
-    // The macd entry is the score signal with the MACD trough among its reasons, as in the portfolio runner.
-    const series = v.opts.entry === "macd" ? new Map([...seriesFor(false, [])].map(([k, s]) => [k, { ...s, entry: s.entry.map((e, i) => e && s.macd?.[i] === true) }])) : seriesFor(false, []);
+    // The macd entry is the score signal with the MACD trough among its reasons, as in the portfolio runner; the trend gate
+    // blocks signals while SMA75 is under SMA200 (instruments with under 200 bars never pass).
+    const shaped = v.opts.entry === "macd" || v.opts.trend;
+    const series = shaped
+      ? new Map([...seriesFor(false, [])].map(([k, s]) => {
+          const c = { ...s, entry: s.entry.map((e, i) => e && (v.opts.entry !== "macd" || s.macd?.[i] === true)) };
+          if (v.opts.trend) gateEntries(c, 200);
+          return [k, c];
+        }))
+      : seriesFor(false, []);
     const r = runMulti({ series, start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
     return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, seriesFor(false, [])) };
   };
