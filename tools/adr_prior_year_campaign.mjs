@@ -146,6 +146,19 @@ if (process.argv.includes("--dca")) {
   }
 }
 
+// --min-score N: only the strategies that enter on the plain score signal, rerun with score >= N. Strategies with another entry
+// rule are dropped, as is the one that removes score triggers (its entries come from the pre-computed flag, not the score).
+const MIN_SCORE = optArg("--min-score");
+if (MIN_SCORE) {
+  const n = Number(MIN_SCORE);
+  if (!(n >= 2)) throw new Error("--min-score must be a number of at least 2");
+  const kept = VARIANTS.filter((v) =>
+    v.kind === "portfolio" ? !v.args.includes("--entry") && !v.args.includes("--drop-trigger") : v.kind === "multi" && !v.opts.entry);
+  VARIANTS.splice(0, VARIANTS.length, ...kept.map((v) => v.kind === "portfolio"
+    ? { ...v, label: `${v.label} [score ≥ ${n}]`, args: [...v.args, "--entry", `score:${n}`] }
+    : { ...v, label: `${v.label} [score ≥ ${n}]`, opts: { ...v.opts, minScore: n } }));
+}
+
 // --full ladder|allin: size every strategy to deploy the whole account and drop concurrent-ladder, open-ladder and cash-reserve limits.
 // "ladder" scales the rung amounts so a complete ladder is 100% of the account; "allin" buys the whole account on the first rung.
 const FULL = optArg("--full");
@@ -261,10 +274,10 @@ function runYear(year, orders) {
   const multi = (v, order) => {
     // The macd entry is the score signal with the MACD trough among its reasons, as in the portfolio runner; the trend gate
     // blocks signals while SMA75 is under SMA200 (instruments with under 200 bars never pass).
-    const shaped = v.opts.entry === "macd" || v.opts.trend;
+    const shaped = v.opts.entry === "macd" || v.opts.trend || v.opts.minScore;
     const series = shaped
       ? new Map([...seriesFor(false, [])].map(([k, s]) => {
-          const c = { ...s, entry: s.entry.map((e, i) => e && (v.opts.entry !== "macd" || s.macd?.[i] === true)) };
+          const c = { ...s, entry: s.entry.map((e, i) => (v.opts.minScore ? (s.score?.[i] ?? 0) >= v.opts.minScore : e && (v.opts.entry !== "macd" || s.macd?.[i] === true))) };
           if (v.opts.trend) gateEntries(c, 200);
           return [k, c];
         }))
