@@ -218,6 +218,19 @@ const run = (s, opts) => runMulti({ series: new Map([["A", s]]), start: "2026-01
   check("taxOnGains false taxes the ladder total", old.closed[0].net > r.closed[0].net);
 }
 
+{
+  // Held buys: every signal buys a fixed amount, a price far above any TP sells nothing, cash caps the count.
+  const s = instrument([100, 100, 200, 200, 200], [0, 1, 3], { highs: { 2: 400 } });
+  const r = run(s, { rungs: [300], cap: Infinity, hold: true, capital: 1000 });
+  check("hold buys on every signal and never sells", r.closedCount === 0 && r.openAtEndCount === 3, `${r.closedCount} closed, ${r.openAtEndCount} open`);
+  check("unrealized gain counts the day-3 buy at 200", Math.abs(r.unrealized - (300 * 1 + 300 * 1)) < 1e-6, String(r.unrealized));
+  const tight = run(s, { rungs: [300], cap: Infinity, hold: true, capital: 700 });
+  check("hold stops buying when cash runs out", tight.openAtEndCount === 2 && tight.blocked.cash === 1, JSON.stringify(tight.blocked));
+  let rejected = false;
+  try { run(s, { rungs: [300, 500], hold: true }); } catch { rejected = true; }
+  check("hold with several rungs is rejected", rejected);
+}
+
 try {
   run(instrument([100], []), { cap: 0 });
   check("cap 0 is rejected", false);

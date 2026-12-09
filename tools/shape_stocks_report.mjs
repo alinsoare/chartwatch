@@ -30,7 +30,7 @@ const stocks = Object.entries(picks).map(([shape, symbol]) => {
   return { shape, symbol, name, bench: run.years[0].bench, runs, path: closes.filter((_, i) => i % step === 0 || i === closes.length - 1).map((v) => +v.toFixed(4)), run };
 });
 const variants = stocks[0].run.variants;
-const rows = MODES.flatMap(([mode]) => variants.map((v, i) => ({
+const rows = MODES.flatMap(([mode]) => variants.map((v, i) => ({ v, i })).filter(({ v }) => mode === "original" || v.group !== "Buy and hold at signals").map(({ v, i }) => ({
   mode, group: v.group, label: v.label, adr: v.adr,
   by: Object.fromEntries(stocks.map((s) => { const r = s.runs[mode].runs.find((x) => x.v === i); return [s.shape, !r || r.error ? null : [r.ret, r.dd, r.closed + r.open, r.net]]; })),
 })));

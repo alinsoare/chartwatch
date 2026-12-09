@@ -6,6 +6,9 @@
  *   [--start 2024-12-06] [--end YYYY-MM-DD] [--capital 40000|unlimited] [--rungs 300/500/800/1300]
  *   [--tp 13] [--cap 1,5] [--gate none,r2plus,r3plus] [--json]
  *
+ * hold: true with a single rung turns every entry signal into a fixed-amount buy that is never sold (use cap Infinity
+ * to buy on every signal while cash lasts).
+ *
  * runMulti also takes fundingRank ("ytd" | "prior-year") and, with it, topPct: a new R1 only for instruments at or
  * above that percentile of the day's rank values, or bottomPct: a new R1 only for the weakest share of them.
  *
@@ -72,7 +75,7 @@ function shuffled(list, seed, day) {
   return out;
 }
 
-export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, taxOnGains = true, topPct = null, bottomPct = null }) {
+export function runMulti({ series, start, end = null, capital = Infinity, rungs = [300, 500, 800, 1300], tpPct = 13, cap = 1, gate = "none", totalCap = Infinity, topups = [], seed = null, fundingRank = null, perRungTp = false, hold = false, taxOnGains = true, topPct = null, bottomPct = null }) {
   if (!(cap === Infinity || (Number.isInteger(cap) && cap >= 1))) throw new Error(`cap must be a positive integer, got ${cap}`);
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && seed !== null) throw new Error("fundingRank and seed both set the funding order");
@@ -83,6 +86,7 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
   if (!["none", "r2plus", "r3plus"].includes(gate)) throw new Error(`gate must be none, r2plus or r3plus, got ${gate}`);
   const base = defaultSettings();
   if (rungs.length > base.rungTriggersPct.length) throw new Error(`at most ${base.rungTriggersPct.length} rungs`);
+  if (hold && (rungs.length !== 1 || perRungTp)) throw new Error("hold needs exactly one rung and no perRungTp");
   const settingsOf = () => ({
     ...base,
     rungAmountsEur: [...rungs],
@@ -141,6 +145,8 @@ export function runMulti({ series, start, end = null, capital = Infinity, rungs 
       const bar = series.get(symbol).bars[i];
       lastClose.set(symbol, bar.close);
       for (const lad of open.get(symbol) ?? []) {
+        // A held buy never sells and never adds a rung, so it needs no evaluation.
+        if (hold) continue;
         if (perRungTp) {
           // Each rung is its own position: it sells alone at its own entry plus the TP, no escalation.
           lad.legs = lad.legs.filter((l) => {

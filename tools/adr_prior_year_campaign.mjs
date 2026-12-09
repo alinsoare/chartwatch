@@ -131,6 +131,16 @@ if (process.argv.includes("--mixed")) {
   );
 }
 
+// Fixed-amount buy at every score signal, never sold, until the cash is gone.
+if (process.argv.includes("--dca")) {
+  for (const pct of [1, 2, 5, 10]) {
+    VARIANTS.push(M("0005", "Buy and hold at signals", `hold: ${pct}% of the account at every score signal, never sells`, { rungs: [(CAPITAL * pct) / 100], cap: Infinity, hold: true }));
+  }
+  for (const pct of [1, 2, 5, 10]) {
+    VARIANTS.push(M("0005", "Buy and hold at signals", `hold: ${pct}% of the account at every macd signal, never sells`, { rungs: [(CAPITAL * pct) / 100], cap: Infinity, hold: true, entry: "macd" }));
+  }
+}
+
 // --full ladder|allin: size every strategy to deploy the whole account and drop concurrent-ladder, open-ladder and cash-reserve limits.
 // "ladder" scales the rung amounts so a complete ladder is 100% of the account; "allin" buys the whole account on the first rung.
 const FULL = optArg("--full");
@@ -152,6 +162,7 @@ if (FULL) {
       if (i >= 0) args[i + 1] = scalePct(args[i + 1]);
       return { ...v, args };
     }
+    if (v.kind === "multi" && v.opts.hold) return v;
     if (v.kind === "multi") {
       const rungs = v.opts.rungs ?? [300, 500, 800, 1300];
       const sum = rungs.reduce((a, b) => a + b, 0);
@@ -243,7 +254,9 @@ function runYear(year, orders) {
     return { ret: r.returnPct, net: r.endEquity - CAPITAL, real: r.realizedNet, unreal: r.openUnrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, series) };
   };
   const multi = (v, order) => {
-    const r = runMulti({ series: seriesFor(false, []), start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
+    // The macd entry is the score signal with the MACD trough among its reasons, as in the portfolio runner.
+    const series = v.opts.entry === "macd" ? new Map([...seriesFor(false, [])].map(([k, s]) => [k, { ...s, entry: s.entry.map((e, i) => e && s.macd?.[i] === true) }])) : seriesFor(false, []);
+    const r = runMulti({ series, start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
     return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, seriesFor(false, [])) };
   };
 
