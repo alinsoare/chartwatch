@@ -314,6 +314,64 @@ for (const stamp of [null, undefined, "not a time"]) {
   expectClose("withdrawal sells units at that close", res.benchmark.value, 2 * 110);
 }
 
+{
+  const res = computeBenchmark(
+    parsedWith([dep(1000, "2025-01-02"), wd(-500, "2026-01-02")], "2027-01-02", 660),
+    null,
+    null,
+    settings,
+  );
+  expectEq("withdrawal account XIRR reason", res.account.reason, null);
+  expectPct2("withdrawal account XIRR", res.account.xirr, "10.00");
+}
+
+{
+  const res = externalFlows([wd(-100, "2025-02-10"), dep(1000, "2025-02-12")]);
+  expectEq("withdrawal before first deposit reason", res.reason, "report does not start at the account's first deposit");
+}
+
+{
+  const res = computeBenchmark(parsedWith([dep(1000, "2026-01-02")], "2026-01-02", 1000), yearCandles, yearStamp, settings);
+  expectEq("benchmark zero elapsed xirr", res.benchmark.xirr, null);
+  expectEq("benchmark zero elapsed reason", res.benchmark.reason, "less than one day between the first deposit and the as-of date");
+}
+
+{
+  const res = computeBenchmark(
+    parsedWith([dep(500, "2025-01-02"), dep(500, "2025-01-02")], "2026-01-02", 1100),
+    yearCandles,
+    yearStamp,
+    settings,
+  );
+  expectPct2("same-date deposits add: account XIRR", res.account.xirr, "10.00");
+  expectPct2("same-date deposits add: benchmark XIRR", res.benchmark.xirr, "10.00");
+  expectClose("same-date deposits add: benchmark value", res.benchmark.value, 1100);
+}
+
+{
+  const parsed = { metadata: { asOf: null, equity: 1050, equityUndeterminable: null }, cashFlows: [dep(1000, "2025-01-02")] };
+  const res = computeBenchmark(parsed, yearCandles, yearStamp, settings);
+  expectEq("no as-of: account xirr", res.account.xirr, null);
+  expectEq("no as-of: account reason", res.account.reason, "report has no as-of date");
+  expectEq("no as-of: benchmark value", res.benchmark.value, null);
+  expectEq("no as-of: benchmark reason", res.benchmark.reason, "report has no as-of date");
+  expectEq("no as-of: gap", res.gapEur, null);
+  expectEq("no as-of: gap reason", res.gapReason, "report has no as-of date");
+}
+
+for (const [label, bad] of [
+  ["non-finite close gap", { benchmarkTicker: "VWCE.DE", benchmarkMaxCloseGapDays: undefined }],
+  ["NaN close gap", { benchmarkTicker: "VWCE.DE", benchmarkMaxCloseGapDays: NaN }],
+  ["empty ticker", { benchmarkTicker: "", benchmarkMaxCloseGapDays: 7 }],
+]) {
+  const res = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-01-02", 1050), yearCandles, yearStamp, bad);
+  expectEq(`${label}: benchmark xirr`, res.benchmark.xirr, null);
+  expectEq(`${label}: benchmark value`, res.benchmark.value, null);
+  expectEq(`${label}: benchmark reason`, res.benchmark.reason, "benchmark settings missing");
+  expectEq(`${label}: gap`, res.gapEur, null);
+  expectPct2(`${label}: account xirr still computed`, res.account.xirr, "5.00");
+}
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);

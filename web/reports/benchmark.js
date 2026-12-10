@@ -10,6 +10,8 @@ const REASON_NO_ELAPSED = "less than one day between the first deposit and the a
 const REASON_NO_RATE = "no rate solves the flows";
 const REASON_NO_CLOSES = "benchmark closes unavailable";
 const REASON_NO_STAMP = "benchmark snapshot time unknown";
+const REASON_NO_AS_OF = "report has no as-of date";
+const REASON_NO_SETTINGS = "benchmark settings missing";
 
 function toDate(value) {
   if (value == null) return null;
@@ -143,8 +145,11 @@ function benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings) 
   if (!closes) return undeterminable(REASON_NO_CLOSES);
   if (!stampDay) return undeterminable(REASON_NO_STAMP);
 
-  const ticker = settings.benchmarkTicker;
-  const maxGap = settings.benchmarkMaxCloseGapDays;
+  const ticker = settings?.benchmarkTicker;
+  const maxGap = settings?.benchmarkMaxCloseGapDays;
+  if (typeof ticker !== "string" || !ticker || typeof maxGap !== "number" || !Number.isFinite(maxGap)) {
+    return undeterminable(REASON_NO_SETTINGS);
+  }
   let units = 0;
   for (const f of netByDate(flows)) {
     const { close, reason } = closeOn(closes, f.date, ticker, maxGap);
@@ -172,13 +177,13 @@ export function computeBenchmark(parsed, candlesPayload, snapshotUtc, settings) 
 
   let account;
   if (flowsReason) account = { xirr: null, reason: flowsReason };
+  else if (!asOfDay) account = { xirr: null, reason: REASON_NO_AS_OF };
   else if (!equityOk) account = { xirr: null, reason: equityReason };
-  else if (!asOfDay) account = { xirr: null, reason: REASON_NO_ELAPSED };
   else account = solveWithTerminal(flows, asOfDay, meta.equity);
 
   let benchmark;
   if (flowsReason) benchmark = { xirr: null, value: null, reason: flowsReason };
-  else if (!asOfDay) benchmark = { xirr: null, value: null, reason: REASON_NO_ELAPSED };
+  else if (!asOfDay) benchmark = { xirr: null, value: null, reason: REASON_NO_AS_OF };
   else benchmark = benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings);
 
   let gapEur = null;
