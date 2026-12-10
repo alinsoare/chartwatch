@@ -143,7 +143,7 @@ function benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings) 
   const undeterminable = (reason) => ({ xirr: null, value: null, reason });
   const ticker = settings?.benchmarkTicker;
   const maxGap = settings?.benchmarkMaxCloseGapDays;
-  if (typeof ticker !== "string" || !ticker || typeof maxGap !== "number" || !Number.isFinite(maxGap)) {
+  if (typeof ticker !== "string" || !ticker || typeof maxGap !== "number" || !Number.isFinite(maxGap) || maxGap < 0) {
     return undeterminable(REASON_NO_SETTINGS);
   }
   const stampDay = utcDay(snapshotUtc);

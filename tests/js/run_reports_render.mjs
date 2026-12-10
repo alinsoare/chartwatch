@@ -267,6 +267,16 @@ if (typeof render.renderBenchmarkStats === "function") {
   );
   check("benchmark: zero rate has no sign and no style", zero.includes(">0.00%<") && !zero.includes("pos") && !zero.includes("neg"), zero);
 
+  const tiny = renderBenchmarkStats(
+    { account: { xirr: -0.004, reason: null }, benchmark: { xirr: 0.004, value: 1, reason: null }, gapEur: 0, gapReason: null },
+    {},
+  );
+  check(
+    "benchmark: rate rounding to zero has no sign and no style",
+    tiny.split(">0.00%<").length - 1 === 2 && !tiny.includes("-0.00%") && !tiny.includes("+0.00%") && !tiny.includes("pos") && !tiny.includes("neg"),
+    tiny,
+  );
+
   const filtered = renderBenchmarkStats(good, { subset: true });
   for (const label of ["XIRR (account)", "VWCE.DE XIRR (account)", "vs VWCE.DE (account)"]) {
     check(`benchmark: filtered label ${label}`, filtered.includes(`>${label}<`), filtered);
@@ -371,6 +381,12 @@ if (typeof render.renderSizingUndeterminableRow === "function") {
   };
   const s = computeScopedSummary(parsed, { ranking: [] }, [undetLadder], new Set(), []);
   check("undeterminable ladder open P/L counted +5.00", s.openPnl === 5, String(s.openPnl));
+
+  const flagged = { ...parsed, metadata: { ...parsed.metadata, equity: 5000 } };
+  for (const [label, filter, cats] of [["unfiltered", new Set(), []], ["filtered", new Set(), ["ETF"]]]) {
+    const scoped = computeScopedSummary(flagged, { ranking: [] }, [undetLadder], filter, cats);
+    check(`flagged equity reads undeterminable (${label})`, scoped.equity === null && scoped.equityUndeterminable === "x", JSON.stringify(scoped));
+  }
 }
 
 if (typeof render.renderExitCallout === "function") {
@@ -399,7 +415,7 @@ if (typeof render.renderExitCallout === "function") {
   note("sell -> exact note", sell, "Last close 109.0000 (2026-12-08) below trailing level 109.5000.");
   check("sell has no Exit unconfirmed note", !sell.includes("Exit unconfirmed"), sell);
   check("sell has no holding badge", !sell.includes("HOLDING FOR EXIT"), sell);
-  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="daily bars as ABC 2026-12-09T03:00:00Z"');
+  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="daily bars as ABC 2026-12-09T03:00:00Z" tabindex="0"');
 
   const holding = renderExitCallout(
     mkLad({ status: "holding", trailingLevel: 109.5, lastClose: 110, lastCloseDate: "2026-12-08", screenerKey: "ABC.DE", generatedUtc: "2026-12-09T03:00:00Z" }),
@@ -434,7 +450,7 @@ if (typeof render.renderExitCallout === "function") {
   const staleAlias = renderExitCallout(
     mkLad({ status: "stale", screenerKey: "ABC.XETRA", generatedUtc: "2026-12-01T03:00:00Z" }),
   );
-  check("stale exposes matched symbol on hover", staleAlias.includes('title="daily bars as ABC.XETRA 2026-12-01T03:00:00Z"'), staleAlias);
+  check("stale exposes matched symbol on hover", staleAlias.includes('title="daily bars as ABC.XETRA 2026-12-01T03:00:00Z" tabindex="0"'), staleAlias);
   note("status not-checked -> not checked", nc, "Exit unconfirmed: daily bars not checked");
   for (const [l, h] of [["stale", stale], ["no-close-at-tp", noClose], ["no-snapshot-time", noSnap], ["not checked", none]]) {
     withheld(`${l} carries no status word`, h);

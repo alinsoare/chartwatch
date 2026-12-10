@@ -117,7 +117,7 @@ const SCAN = {
   generated_utc: "2026-12-08T06:00:00Z",
   symbols: { AAA: { d1: { t: [1], h: [2], l: [1], c: [2] }, w1: { t: [1] } } },
 };
-const CANDLES = { candles: [{ t: 1, c: 100 }] };
+const CANDLES = { candles: [{ time: 1, close: 100 }] };
 
 function stubFetch(routes) {
   const calls = [];
@@ -218,9 +218,13 @@ async function testRequiredFailureLeavesCache() {
 async function testOptionalFailureKeepsPrevious() {
   stubFetch(allRoutes());
   await realEnsure()();
-  for (const mode of ["404", "bad-json"]) {
+  for (const [mode, route] of [
+    ["404", "404"],
+    ["bad-json", "bad-json"],
+    ["symbols array", { generated_utc: "2026-12-09T06:00:00Z", symbols: [] }],
+  ]) {
     const newer = { ...SCREENER, generated_utc: "2026-12-09T06:00:00Z" };
-    stubFetch({ ...allRoutes(), [P_SCREENER]: newer, [P_SCAN]: mode });
+    stubFetch({ ...allRoutes(), [P_SCREENER]: newer, [P_SCAN]: route });
     let got = null;
     const result = await realEnsure((b) => {
       got = b;
@@ -241,7 +245,10 @@ async function testCandlesFailureKeepsStamp() {
   stubFetch(allRoutes());
   await realEnsure()();
   const newerScan = { ...SCAN, generated_utc: "2026-12-09T06:00:00Z" };
-  for (const [mode, route] of [["bad-json", "bad-json"], ["404", "404"], ["malformed", { error: "not found" }]]) {
+  for (const [mode, route] of [["bad-json", "bad-json"], ["404", "404"], ["malformed", { error: "not found" }],
+    ["row without time or close", { candles: [{ error: "not found" }] }],
+    ["non-positive close", { candles: [{ time: 1, close: 0 }] }],
+  ]) {
     stubFetch({ ...allRoutes(), [P_SCAN]: newerScan, [P_CANDLES]: route });
     const result = await realEnsure()();
     if (!result.failures?.includes(P_CANDLES)) fail(`${mode}: failures must name candles`);

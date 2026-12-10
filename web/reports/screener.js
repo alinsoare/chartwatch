@@ -192,11 +192,12 @@ async function fetchJson(path) {
 
 // Only generated_utc and each symbol's d1 are read downstream; the rest is not cached.
 function trimScanBars(payload) {
-  if (!payload || typeof payload !== "object" || typeof payload.symbols !== "object" || !payload.symbols) {
+  const symbolMap = payload?.symbols;
+  if (!symbolMap || typeof symbolMap !== "object" || Array.isArray(symbolMap)) {
     throw new Error("unexpected scan-bars shape");
   }
   const symbols = {};
-  for (const [key, entry] of Object.entries(payload.symbols)) {
+  for (const [key, entry] of Object.entries(symbolMap)) {
     symbols[key] = entry?.d1 ? { d1: entry.d1 } : {};
   }
   return { generated_utc: payload.generated_utc, symbols };
@@ -205,7 +206,8 @@ function trimScanBars(payload) {
 // A malformed body must reject so the merge keeps the last good cached copy.
 function checkCandles(payload) {
   const list = payload?.candles;
-  if (!Array.isArray(list) || list.length === 0 || !list.every((c) => c && typeof c === "object")) {
+  const usable = (c) => Number.isFinite(c?.time) && Number.isFinite(c.close) && c.close > 0;
+  if (!Array.isArray(list) || list.length === 0 || !list.every(usable)) {
     throw new Error("unexpected candles shape");
   }
   return payload;

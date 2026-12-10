@@ -20,6 +20,10 @@ function tickerCategoryMap(parsed) {
   return map;
 }
 
+export function accountEquity(metadata) {
+  return metadata?.equityUndeterminable ? null : metadata?.equity ?? null;
+}
+
 /**
  * Portfolio summary for the current category filter (matches xtb-reports scoped header).
  */
@@ -39,7 +43,7 @@ export function computeScopedSummary(parsed, rankings, ladders, filterSet, categ
       taxes: m.taxesPaid ?? 0,
       closedCount: parsed.closedTrades.length,
       openLegCount: parsed.openLegs.length,
-      equity: m.equity,
+      equity: accountEquity(m),
       equityUndeterminable: m.equityUndeterminable,
     };
   }
@@ -75,7 +79,7 @@ export function computeScopedSummary(parsed, rankings, ladders, filterSet, categ
     taxes,
     closedCount,
     openLegCount,
-    equity: m.equity,
+    equity: accountEquity(m),
     equityUndeterminable: m.equityUndeterminable,
   };
 }

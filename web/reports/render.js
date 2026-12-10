@@ -1,5 +1,5 @@
 import { signalSeverity } from "./rank.js";
-import { computeScopedSummary } from "./summary.js";
+import { accountEquity, computeScopedSummary } from "./summary.js";
 
 const TABS = [
   { id: "ladders", label: "Open ladders & TP projections" },
@@ -409,7 +409,8 @@ export function renderExitCallout(lad) {
   const exit = lad?.exit;
   if (exit == null && lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
   const status = exit?.status;
-  const tip = screenerTooltipAttrs(exit, lad.ticker, "daily bars");
+  const title = screenerTooltipAttrs(exit, lad.ticker, "daily bars");
+  const tip = title ? `${title} tabindex="0"` : "";
   let inner;
   if (status === "sell") {
     inner = `<span class="badge badge-sell"${tip}>SELL SIGNAL</span> <span class="callout-note">Last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}) below trailing level ${esc(fmtExitPrice(exit.trailingLevel))}.</span>`;
@@ -443,11 +444,15 @@ export function renderBenchmarkStats(benchmark, { subset = false } = {}) {
   const missing = "benchmark not computed";
   const acct = benchmark?.account;
   const bench = benchmark?.benchmark;
-  const rate = (r) => (Number.isFinite(r?.xirr) ? fmtSignedPct(r.xirr) : null);
+  // Rounded before signing so a rate inside ±0.005 reads as an unsigned, unstyled 0.00%.
+  const rate = (r) => (Number.isFinite(r?.xirr) ? Number(r.xirr.toFixed(2)) + 0 : null);
+  const pct = (v) => (v != null ? fmtSignedPct(v) : null);
+  const acctRate = rate(acct);
+  const benchRate = rate(bench);
   const gap = Number.isFinite(benchmark?.gapEur) ? benchmark.gapEur : null;
   return [
-    benchmarkStat(`XIRR${suffix}`, rate(acct), signClass(acct?.xirr), acct?.reason ?? missing),
-    benchmarkStat(`VWCE.DE XIRR${suffix}`, rate(bench), signClass(bench?.xirr), bench?.reason ?? missing),
+    benchmarkStat(`XIRR${suffix}`, pct(acctRate), signClass(acctRate), acct?.reason ?? missing),
+    benchmarkStat(`VWCE.DE XIRR${suffix}`, pct(benchRate), signClass(benchRate), bench?.reason ?? missing),
     benchmarkStat(
       `vs VWCE.DE${suffix}`,
       gap != null ? fmtEurAmount(gap, { signed: true }) : null,
@@ -871,7 +876,7 @@ export function createRenderer(root) {
     const rankRows = rankings.ranking.filter((r) =>
       categoryAllowed(r.category, filterSet),
     );
-    const equity = parsed.metadata?.equity ?? null;
+    const equity = accountEquity(parsed.metadata);
     const ladderRows = ladders
       .filter((l) =>
         categoryAllowed(l.category || l.legs?.[0]?.category, filterSet),

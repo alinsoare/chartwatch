@@ -376,6 +376,7 @@ for (const stamp of [null, undefined, "not a time"]) {
 for (const [label, bad] of [
   ["non-finite close gap", { benchmarkTicker: "VWCE.DE", benchmarkMaxCloseGapDays: undefined }],
   ["NaN close gap", { benchmarkTicker: "VWCE.DE", benchmarkMaxCloseGapDays: NaN }],
+  ["negative close gap", { benchmarkTicker: "VWCE.DE", benchmarkMaxCloseGapDays: -1 }],
   ["empty ticker", { benchmarkTicker: "", benchmarkMaxCloseGapDays: 7 }],
 ]) {
   const res = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-01-02", 1050), yearCandles, yearStamp, bad);

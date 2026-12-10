@@ -187,12 +187,12 @@ fileInput.addEventListener("change", () => {
 async function boot() {
   ui.render({ parsed: null });
   const cached = await loadCache();
+  screenerBundle = cached?.screener ?? null;
 
   if (cached?.report) {
     parsed = deserializeReport(cached.report);
     if (parsed) {
       filterSet = new Set(cached.report.categoryFilter ?? deriveCategories(parsed));
-      screenerBundle = cached.screener ?? null;
 
       ui.setFreshness(
         parsed.metadata.asOf
