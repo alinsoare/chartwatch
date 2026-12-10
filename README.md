@@ -51,11 +51,22 @@ load from cached parsed trades stored in IndexedDB.
 - **Import** — choose or drop one `.xlsx` with Closed Positions, Open Positions,
   and Cash Operations sheets. Re-import replaces the cached report after
   confirmation; screener data is kept.
-- **Data on disk** — the page never reads broker files from the repo. Published
-  screener confirmation uses same-origin `data/screener-scores.json` and
-  `data/catalog.json` (under `dist/data/` on the static site). Those files are
-  fetched automatically on every page load and again after each import; cached
-  screener data still renders immediately while a background refresh runs.
+- **Data on disk** — the page never reads broker files from the repo. The
+  automatic check fetches four same-origin files (under `dist/data/` on the
+  static site): `data/screener-scores.json`, `data/catalog.json`,
+  `data/scan-bars.json` and `data/candles/VWCE.DE/d1.json`, on every page load
+  and again after each import. Screener and catalog are required; if scan bars
+  or the benchmark candles fail, the page names them, keeps the last cached
+  copies and offers a retry. Cached data renders immediately while the refresh
+  runs.
+- **Rung sizing** — rungs are a percentage of Account equity from the report
+  (8 % / 13 % / 21 %), not fixed EUR amounts. Without a determinable equity a
+  ladder shows no levels.
+- **ATR trailing exit** — once the active rung's take-profit is reached, the
+  exit is a trailing level from the d1 scan bars (highest close since arming
+  minus 2.5 × ATR14, never below the rung's exit price).
+- **Benchmark strip** — account XIRR against the same external deposits and
+  withdrawals invested in `VWCE.DE`, and the EUR gap between them.
 - **Strategy constants** — ladder rungs, triggers, tax rate, ranking weights,
   semaphore thresholds, and related knobs live in `web/reports/settings.js`.
   Edit that module and reload; a cached report picks up the new values without

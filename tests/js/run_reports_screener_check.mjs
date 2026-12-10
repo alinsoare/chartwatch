@@ -1,6 +1,6 @@
 import { createEnsureScreenerChecked } from "../../web/reports/screenerCheck.js";
 import { fetchReportData } from "../../web/reports/screener.js";
-import { loadCache, saveReport, saveScreenerBundle } from "../../web/reports/cache.js";
+import { loadCache, saveCache, saveReport, saveScreenerBundle } from "../../web/reports/cache.js";
 
 let failures = 0;
 
@@ -260,7 +260,7 @@ async function testScanFailureCandlesStampNull() {
 }
 
 async function testOldRecordLoads() {
-  await saveScreenerBundle({ screener: SCREENER, catalog: CATALOG, fetchedAt: "x" });
+  await saveCache({ report: null, screener: { screener: SCREENER, catalog: CATALOG, fetchedAt: "x" } });
   const rec = await loadCache();
   if (rec.screener.scanBars !== undefined || rec.screener.benchmarkCandles !== undefined) {
     fail("record without new keys must load with them undefined");
