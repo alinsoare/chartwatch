@@ -355,6 +355,100 @@ check("attachExitToLadders adds exit to each ladder", () => {
   assert.equal(out[1].exit, null);
 });
 
+check("re-armed after a newer buy trails from the post-arming peak, not the pre-buy one", () => {
+  for (const [last, status] of [
+    [96, "holding"],
+    [95, "sell"],
+  ]) {
+    const closes = [...flat(100, 10), ...ramp(100.5, 106), ...ramp(105.5, 80), ...ramp(80.5, 98), ...ramp(97.5, last)];
+    const d1 = bars(closes);
+    const buy = new Date(d1.t[closes.indexOf(80)] * 1000 + 9 * 3600 * 1000).toISOString();
+    const { p, now } = snap(d1);
+    const r = exit(ladder({ exitPrice: 95, reached: true, openAt: buy }), p, now);
+    assert.equal(r.highestClose, 98, `last ${last}`);
+    assert.ok(Math.abs(r.trailingLevel - 95.5) < 1e-9);
+    assert.equal(r.status, status, `last ${last}`);
+    assert.equal(r.armedDate, utcDate(d1.t[closes.indexOf(95, closes.indexOf(80))]));
+  }
+});
+
+check("non-default atrMultiplier moves the trailing level", () => {
+  const { p, now } = snap(bars(sellCloses(110)));
+  const r = exitStatusForLadder(ladder(), catalog, p, { ...settings, atrMultiplier: 1 }, now);
+  assert.ok(Math.abs(r.trailingLevel - 111) < 1e-9);
+  assert.equal(r.status, "sell");
+});
+
+check("non-default atrPeriod moves the insufficient-history boundary", () => {
+  const s20 = { ...settings, atrPeriod: 20 };
+  const twenty = [...flat(100, 7), ...ramp(100, 106)];
+  assert.equal(twenty.length, 20);
+  let { p, now } = snap(bars(twenty));
+  const r20 = exitStatusForLadder(ladder(), catalog, p, s20, now);
+  assert.equal(r20.status, "unconfirmed");
+  assert.equal(r20.reason, "insufficient-history");
+  ({ p, now } = snap(bars([...twenty, 105.5])));
+  const r21 = exitStatusForLadder(ladder(), catalog, p, s20, now);
+  assert.equal(r21.status, "holding");
+  assert.ok(Math.abs(r21.atr - 1) < 1e-9);
+});
+
+check("the active rung's own exit price is used (activeRung 1 and 3)", () => {
+  const { p, now } = snap(bars(sellCloses(110)));
+  const r1 = exit(
+    {
+      ...ladder(),
+      activeRung: 1,
+      levels: [
+        { rung: 1, exitPrice: 110.5, reached: true },
+        { rung: 2, exitPrice: 105, reached: null },
+      ],
+    },
+    p,
+    now,
+  );
+  assert.equal(r1.trailingLevel, 110.5);
+  assert.equal(r1.status, "sell");
+  const base = ladder();
+  const r3 = exit(
+    {
+      ...base,
+      activeRung: 3,
+      levels: [base.levels[0], { ...base.levels[1], reached: null }, { rung: 3, exitPrice: 111.5, reached: true }],
+    },
+    p,
+    now,
+  );
+  assert.equal(r3.trailingLevel, 111.5);
+  assert.equal(r3.status, "sell");
+});
+
+check("undated payload: only the newest (forming) bar at the exit price does not arm", () => {
+  const closes = [...flat(100, 10), ...ramp(100.5, 104.5), 105];
+  const r = exit(ladder({ reached: false }), payload(bars(closes), undefined), Date.parse("2026-12-01T16:00:00Z"));
+  assert.equal(r, null);
+});
+
+check("stale takes precedence over an unresolved ticker", () => {
+  const { p, gen } = snap(bars(sellCloses(109)));
+  const r = exit({ ...ladder(), ticker: "ZZZ", name: "Zeta" }, p, Date.parse(gen) + 19 * 3600 * 1000);
+  assert.equal(r.status, "stale");
+});
+
+check("exactly 18 h old is not stale", () => {
+  const { p, gen } = snap(bars(sellCloses(109)));
+  assert.equal(exit(ladder(), p, Date.parse(gen) + 18 * 3600 * 1000).status, "sell");
+});
+
+check("non-finite atrPeriod or atrMultiplier → unconfirmed invalid-settings, never sell/holding", () => {
+  const { p, now } = snap(bars(sellCloses(110)));
+  for (const bad of [{ atrPeriod: NaN }, { atrPeriod: undefined }, { atrMultiplier: NaN }, { atrMultiplier: undefined }]) {
+    const r = exitStatusForLadder(ladder(), catalog, p, { ...settings, ...bad }, now);
+    assert.equal(r.status, "unconfirmed", JSON.stringify(bad));
+    assert.equal(r.reason, "invalid-settings");
+  }
+});
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);
