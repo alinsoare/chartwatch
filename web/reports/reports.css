@@ -604,3 +604,10 @@ body.reports-page .pl-pct {
   font-size: 12px;
   opacity: 0.85;
 }
+
+body.reports-page .sizing-reason {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85em;
+  color: var(--muted, inherit);
+}
