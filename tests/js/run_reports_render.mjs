@@ -231,106 +231,218 @@ if (typeof ladderSortMeta === "function") {
   } else ok("ladderSortMeta.entryPct is null when equity omitted");
 }
 
-if (typeof render.renderExitCallout !== "function") {
-  fail("renderExitCallout is not exported as a function");
-} else {
+const check = (label, cond, detail = "") => {
+  if (!cond) fail(`${label}${detail ? `: ${detail}` : ""}`);
+  else ok(label);
+};
+
+for (const name of [
+  "renderBenchmarkStats",
+  "renderSizingUndeterminableRow",
+  "flagChips",
+  "formatTpLine",
+  "renderExitCallout",
+  "visibleTpLevels",
+]) {
+  if (typeof render[name] !== "function") fail(`${name} is not exported as a function`);
+}
+
+if (typeof render.renderBenchmarkStats === "function") {
+  const { renderBenchmarkStats } = render;
+  const good = {
+    account: { xirr: 5, reason: null },
+    benchmark: { xirr: 10, value: 11000, reason: null },
+    gapEur: -50,
+    gapReason: null,
+  };
+  const html = renderBenchmarkStats(good, { subset: false });
+  check("benchmark: XIRR +5.00% positive", /XIRR<\/span><span class="v pos">\+5\.00%/.test(html), html);
+  check("benchmark: VWCE.DE XIRR +10.00% positive", /VWCE\.DE XIRR<\/span><span class="v pos">\+10\.00%/.test(html), html);
+  check("benchmark: gap -50.00 EUR negative", /vs VWCE\.DE<\/span><span class="v neg">-50\.00 EUR/.test(html), html);
+  check("benchmark: no account-wide label when unfiltered", !html.includes("(account)"), html);
+
+  const zero = renderBenchmarkStats(
+    { account: { xirr: 0, reason: null }, benchmark: { xirr: 0, value: 1, reason: null }, gapEur: 0, gapReason: null },
+    {},
+  );
+  check("benchmark: zero rate has no sign and no style", zero.includes(">0.00%<") && !zero.includes("pos") && !zero.includes("neg"), zero);
+
+  const filtered = renderBenchmarkStats(good, { subset: true });
+  for (const label of ["XIRR (account)", "VWCE.DE XIRR (account)", "vs VWCE.DE (account)"]) {
+    check(`benchmark: filtered label ${label}`, filtered.includes(`>${label}<`), filtered);
+  }
+
+  const und = renderBenchmarkStats({
+    account: { xirr: 5, reason: null },
+    benchmark: { xirr: null, value: null, reason: "benchmark closes unavailable" },
+    gapEur: null,
+    gapReason: "benchmark closes unavailable",
+  });
+  check("benchmark: account XIRR still +5.00%", und.includes("+5.00%"), und);
+  check("benchmark: undeterminable shown twice", und.split("undeterminable<").length - 1 === 2, und);
+  check("benchmark: reason on hover", und.includes('title="benchmark closes unavailable"'), und);
+  check("benchmark: no zero when undeterminable", !und.includes("0.00%") && !und.includes("0.00 EUR"), und);
+
+  const evil = '"><b>X</b>';
+  const esc = renderBenchmarkStats({
+    account: { xirr: null, reason: evil },
+    benchmark: { xirr: null, value: null, reason: evil },
+    gapEur: null,
+    gapReason: evil,
+  });
+  check("benchmark: reason escaped", !esc.includes("<b>") && esc.includes("&quot;&gt;&lt;b&gt;X&lt;/b&gt;"), esc);
+  check("benchmark: missing benchmark reads undeterminable", renderBenchmarkStats(null).includes("undeterminable"));
+}
+
+const r2Levels = [
+  { rung: 1, basis: "staged-plan", cumulativeEur: 800, exitPrice: 10, netProfitEur: 20, planState: "filled", reached: null, configuredNetPct: 8, effectiveNetPct: 8, escalated: false },
+  { rung: 2, basis: "current-position", cumulativeEur: 2100, exitPrice: 9, netProfitEur: 30, planState: null, reached: false, configuredNetPct: 5, effectiveNetPct: 5, escalated: false },
+  { rung: 3, basis: "staged-plan", cumulativeEur: 4200, exitPrice: 8, netProfitEur: 90, planState: "awaiting trigger", reached: null, configuredNetPct: 3, effectiveNetPct: 4, escalated: true },
+];
+const r2Ladder = { ticker: "AAA.DE", activeRung: 2, invested: 2100, levels: r2Levels };
+
+if (typeof render.visibleTpLevels === "function" && typeof render.formatTpLine === "function") {
+  const { visibleTpLevels, formatTpLine } = render;
+  const vis = visibleTpLevels(r2Levels, 2);
+  check("R2 ladder shows two lines", vis.length === 2 && vis[0].rung === 2 && vis[1].rung === 3);
+  const lines = vis.map((l) => formatTpLine(l, r2Ladder));
+  check("R2 line is current position", lines[0].includes("current position (2100.00 EUR)"), lines[0]);
+  check("R3 line is staged plan on 4200", lines[1].includes("staged plan (4200.00 EUR)"), lines[1]);
+  check("R3 carries escalated from 3 %", lines[1].includes("escalated from 3 %"), lines[1]);
+  check("R2 carries no escalation marker", !lines[0].includes("escalated"), lines[0]);
+  const r3 = { ...r2Ladder, activeRung: 3 };
+  check("R3 terminal shows one line", visibleTpLevels(r2Levels, 3).length === 1);
+  check("R1 shows R1 and R2", visibleTpLevels(r2Levels, 1).map((l) => l.rung).join() === "1,2");
+  const eq = formatTpLine({ ...r2Levels[1], effectiveNetPct: 5 }, r3);
+  check("equal targets carry no marker", !eq.includes("escalated from"), eq);
+}
+
+const undetLadder = {
+  ticker: "UND.DE",
+  name: "Undeterminable AG",
+  direction: "long",
+  unsupported: true,
+  sizingReason: "Open Positions sheet has no open-position-value header",
+  activeRung: null,
+  recommendation: null,
+  levels: [],
+  legs: [{ volume: 10, openPrice: 18 }, { volume: 5, openPrice: 20 }],
+  legCount: 2,
+  invested: 280,
+  blendedAverage: 18.6667,
+  currentPrice: 19,
+  unrealized: 5,
+  flags: ["rung-sizing-undeterminable", "assumed-direction", "equity-cap-unenforceable"],
+};
+
+if (typeof render.flagChips === "function") {
+  const chips = render.flagChips(undetLadder);
+  check(
+    "rung-sizing-undeterminable is a chip-warn",
+    chips.includes('<span class="chip chip-warn">rung-sizing-undeterminable</span>'),
+    chips,
+  );
+  check("assumed-direction chip", chips.includes(">assumed-direction<"), chips);
+  check("equity-cap-unenforceable chip", chips.includes(">equity-cap-unenforceable<"), chips);
+}
+
+if (typeof render.renderSizingUndeterminableRow === "function") {
+  const row = render.renderSizingUndeterminableRow(undetLadder);
+  check("undeterminable row shows reason", row.includes("Open Positions sheet has no open-position-value header"), row);
+  check("undeterminable row shows invested and price", row.includes("280.00 EUR") && row.includes("19.0000"), row);
+  check("undeterminable row has its flag chips", row.includes("rung-sizing-undeterminable") && row.includes("assumed-direction") && row.includes("equity-cap-unenforceable"), row);
+  check("undeterminable row has no rung line", !/\bR[1-3]\b/.test(row), row);
+  check("undeterminable row has no exit badge", !/SELL SIGNAL|HOLDING FOR EXIT|badge-sell|badge-holding|RECOMMENDED/.test(row), row);
+  check("undeterminable row has no tp card", !row.includes("tp-card") && !row.includes("exit "), row);
+  const evil = renderSizingUndeterminableRow2();
+  function renderSizingUndeterminableRow2() {
+    return render.renderSizingUndeterminableRow({ ...undetLadder, sizingReason: '"><b>X</b>' });
+  }
+  check("undeterminable reason escaped", !evil.includes("<b>"), evil);
+}
+
+{
+  const { computeScopedSummary } = await import("../../web/reports/summary.js");
+  const parsed = {
+    metadata: { equity: null, equityUndeterminable: "x", statedRealizedTotal: 0, taxesPaid: 0 },
+    closedTrades: [],
+    openLegs: [{ ticker: "UND.DE", volume: 15, openPrice: 18 }],
+    taxEntries: [],
+  };
+  const s = computeScopedSummary(parsed, { ranking: [] }, [undetLadder], new Set(), []);
+  check("undeterminable ladder open P/L counted +5.00", s.openPnl === 5, String(s.openPnl));
+}
+
+if (typeof render.renderExitCallout === "function") {
   const { renderExitCallout } = render;
-  const lvl = (reached) => ({ rung: 1, reached });
   const mkLad = (exit, reached = true) => {
-    const lad = { ticker: "ABC.DE", activeRung: 1, levels: [lvl(reached)] };
+    const lad = { ticker: "ABC.DE", activeRung: 1, levels: [{ rung: 1, reached }] };
     if (exit !== undefined) lad.exit = exit;
     return lad;
   };
-  const note = (label, html, want) => {
-    if (!html.includes(want)) fail(`${label}: missing ${JSON.stringify(want)} in ${html}`);
-    else ok(label);
-  };
-  const withheld = (label, html) => {
-    if (html.includes("SELL SIGNAL") || html.includes("HOLDING FOR EXIT")) {
-      fail(`${label}: withheld note carries a status word: ${html}`);
-    } else ok(label);
-  };
+  const note = (label, html, want) => check(label, html.includes(want), `missing ${JSON.stringify(want)} in ${html}`);
+  const withheld = (label, html) =>
+    check(label, !/SELL SIGNAL|HOLDING FOR EXIT|MACD|badge-sell|badge-holding/.test(html), html);
 
   const sell = renderExitCallout(
     mkLad({
       status: "sell",
+      trailingLevel: 109.5,
+      lastClose: 109,
+      lastCloseDate: "2026-12-08",
       screenerKey: "ABC",
-      matchedName: "ABC AG",
-      generatedUtc: "2026-12-01T03:00:00Z",
+      generatedUtc: "2026-12-09T03:00:00Z",
     }),
   );
   note("sell -> SELL SIGNAL badge", sell, "SELL SIGNAL");
   note("sell -> badge-sell class", sell, "badge-sell");
-  if (sell.includes("Exit unconfirmed")) fail(`sell has unconfirmed note: ${sell}`);
-  else ok("sell has no Exit unconfirmed note");
-  if (sell.includes("HOLDING FOR EXIT")) fail(`sell has holding badge: ${sell}`);
-  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="screener as ABC 2026-12-01T03:00:00Z"');
+  note("sell -> exact note", sell, "Last close 109.0000 (2026-12-08) below trailing level 109.5000.");
+  check("sell has no Exit unconfirmed note", !sell.includes("Exit unconfirmed"), sell);
+  check("sell has no holding badge", !sell.includes("HOLDING FOR EXIT"), sell);
+  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="screener as ABC 2026-12-09T03:00:00Z"');
 
   const holding = renderExitCallout(
-    mkLad({ status: "holding", screenerKey: "ABC.DE", generatedUtc: "2026-12-01T03:00:00Z" }),
+    mkLad({ status: "holding", trailingLevel: 109.5, lastClose: 110, lastCloseDate: "2026-12-08", screenerKey: "ABC.DE", generatedUtc: "2026-12-09T03:00:00Z" }),
   );
   note("holding -> HOLDING FOR EXIT badge", holding, "HOLDING FOR EXIT");
   note("holding -> badge-holding class", holding, "badge-holding");
-  note("holding -> exact note", holding, "No MACD exit event yet.");
-  if (holding.includes("SELL SIGNAL")) fail(`holding has sell badge: ${holding}`);
-  else ok("holding has no SELL SIGNAL");
+  note("holding -> exact note", holding, "Trailing level 109.5000; last close 110.0000 (2026-12-08).");
+  check("holding has no SELL SIGNAL", !holding.includes("SELL SIGNAL"), holding);
+  check("holding has no MACD", !holding.includes("MACD"), holding);
 
-  const notReached = renderExitCallout(
-    mkLad({ status: "sell", screenerKey: "ABC", generatedUtc: "2026-12-01T03:00:00Z", macdExit: true }, false),
+  const armedBelow = renderExitCallout(
+    mkLad({ status: "sell", trailingLevel: 105, lastClose: 104, lastCloseDate: "2026-12-08" }, false),
   );
-  if (notReached !== "") fail(`not reached must be empty: ${JSON.stringify(notReached)}`);
-  else ok("not TP reached -> empty string");
-  if (renderExitCallout(mkLad(undefined, false)) !== "") fail("not reached, no exit must be empty");
-  if (renderExitCallout({ ticker: "X", activeRung: 1, levels: [] }) !== "") fail("no levels must be empty");
-  if (renderExitCallout({ ticker: "X", activeRung: 2, levels: [lvl(true)] }) !== "") {
-    fail("active rung beyond levels must be empty");
-  }
+  note("armed below exit price -> SELL SIGNAL", armedBelow, "SELL SIGNAL");
+  note("armed below exit price -> exact note", armedBelow, "Last close 104.0000 (2026-12-08) below trailing level 105.0000.");
+
+  check("not reached with exit null -> empty", renderExitCallout(mkLad(null, false)) === "");
+  check("not reached, no exit -> empty", renderExitCallout(mkLad(undefined, false)) === "");
+  check("no levels -> empty", renderExitCallout({ ticker: "X", activeRung: 1, levels: [] }) === "");
+  check("undeterminable ladder -> empty", renderExitCallout(undetLadder) === "");
 
   const stale = renderExitCallout(mkLad({ status: "stale", generatedUtc: "2026-12-01T03:00:00Z" }));
-  const unconf = renderExitCallout(mkLad({ status: "unconfirmed", reason: "absent" }));
+  const noClose = renderExitCallout(mkLad({ status: "unconfirmed", reason: "no-close-at-tp" }));
+  const noSnap = renderExitCallout(mkLad({ status: "unconfirmed", reason: "no-snapshot-time" }));
   const none = renderExitCallout(mkLad(undefined));
-  note(
-    "stale -> exact note",
-    stale,
-    "Exit unconfirmed: screener snapshot stale (2026-12-01T03:00:00Z)",
-  );
-  note("unconfirmed absent -> exact note", unconf, "Exit unconfirmed: absent");
-  note("exit undefined -> screener not checked", none, "Exit unconfirmed: screener not checked");
-  withheld("stale carries no status word", stale);
-  withheld("unconfirmed carries no status word", unconf);
-  withheld("not checked carries no status word", none);
-  if (stale === unconf || stale === none || unconf === none) {
-    fail("withheld outputs must differ from each other");
-  } else ok("withheld outputs differ");
-  for (const [label, html] of [
-    ["stale", stale],
-    ["unconfirmed", unconf],
-    ["not checked", none],
-  ]) {
-    if (/badge-sell|badge-holding/.test(html)) fail(`${label} carries a badge class: ${html}`);
+  const nc = renderExitCallout(mkLad({ status: "not-checked" }));
+  note("stale -> exact note", stale, "Exit unconfirmed: daily bars stale (2026-12-01T03:00:00Z)");
+  note("no-close-at-tp -> exact note", noClose, "Exit unconfirmed: no-close-at-tp");
+  note("no-snapshot-time -> exact note", noSnap, "Exit unconfirmed: no-snapshot-time");
+  note("exit undefined -> not checked", none, "Exit unconfirmed: daily bars not checked");
+  note("status not-checked -> not checked", nc, "Exit unconfirmed: daily bars not checked");
+  for (const [l, h] of [["stale", stale], ["no-close-at-tp", noClose], ["no-snapshot-time", noSnap], ["not checked", none]]) {
+    withheld(`${l} carries no status word`, h);
   }
+  check("withheld outputs differ", new Set([stale, noClose, none]).size === 3);
 
   const evil = '"><b>X</b>';
   const escaped = renderExitCallout(mkLad({ status: "stale", generatedUtc: evil }));
-  if (escaped.includes("<b>") || escaped.includes("</b>")) {
-    fail(`unescaped <b> in stale callout: ${escaped}`);
-  } else ok("stale generated_utc -> no unescaped <b>");
-  note(
-    "stale generated_utc -> escaped timestamp text",
-    escaped,
-    "(&quot;&gt;&lt;b&gt;X&lt;/b&gt;)",
-  );
-
-  const evilReason = renderExitCallout(mkLad({ status: "unconfirmed", reason: evil }));
-  if (evilReason.includes("<b>")) fail(`unescaped <b> in reason: ${evilReason}`);
-  else ok("unconfirmed reason is escaped");
-
-  const evilSell = renderExitCallout(
-    mkLad({ status: "sell", screenerKey: evil, generatedUtc: evil }),
-  );
-  if (evilSell.includes("<b>") || /title="[^"]*"[^>]*"><b>/.test(evilSell)) {
-    fail(`sell tooltip breakout: ${evilSell}`);
-  } else ok("sell tooltip is escaped");
+  check("stale generated_utc -> no unescaped <b>", !escaped.includes("<b>") && !escaped.includes("</b>"), escaped);
+  note("stale generated_utc -> escaped text", escaped, "(&quot;&gt;&lt;b&gt;X&lt;/b&gt;)");
+  check("unconfirmed reason escaped", !renderExitCallout(mkLad({ status: "unconfirmed", reason: evil })).includes("<b>"));
+  const evilSell = renderExitCallout(mkLad({ status: "sell", trailingLevel: 1, lastClose: 0, lastCloseDate: evil, screenerKey: evil, generatedUtc: evil }));
+  check("sell fields escaped", !evilSell.includes("<b>"), evilSell);
 }
 
 if (typeof render.renderRecommendationCallout !== "function") {
