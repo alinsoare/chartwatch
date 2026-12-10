@@ -27,7 +27,7 @@
 
 ## 6. Spec zone (orchestrator, not a unit)
 
-- [ ] 6.1 In `openspec/config.yaml` `context`, change the named reports-page exception to list `data/screener-scores.json`, `data/catalog.json`, `data/scan-bars.json` and `data/candles/VWCE.DE/d1.json`, fetched on every page load and after every import as the automatic screener check.
+- [x] 6.1 In `openspec/config.yaml` `context`, change the named reports-page exception to list `data/screener-scores.json`, `data/catalog.json`, `data/scan-bars.json` and `data/candles/VWCE.DE/d1.json`, fetched on every page load and after every import as the automatic screener check.
 
 ## 7. Verify
 
