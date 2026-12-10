@@ -197,7 +197,7 @@ function trimScanBars(payload) {
   }
   const symbols = {};
   for (const [key, entry] of Object.entries(payload.symbols)) {
-    if (entry?.d1) symbols[key] = { d1: entry.d1 };
+    symbols[key] = entry?.d1 ? { d1: entry.d1 } : {};
   }
   return { generated_utc: payload.generated_utc, symbols };
 }
