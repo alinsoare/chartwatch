@@ -1,4 +1,6 @@
 import { createEnsureScreenerChecked } from "../../web/reports/screenerCheck.js";
+import { fetchReportData } from "../../web/reports/screener.js";
+import { loadCache, saveReport, saveScreenerBundle } from "../../web/reports/cache.js";
 
 let failures = 0;
 
@@ -19,7 +21,7 @@ async function testDedupeSingleFetch() {
         fetchedAt: "2026-01-01T12:00:00.000Z",
       };
     },
-    saveScreenerBundle: async () => {},
+    saveScreenerBundle: async (b) => ({ bundle: b, persisted: true }),
     onSuccess: () => {},
     onFailure: () => {},
   });
@@ -50,6 +52,7 @@ async function testFailureKeepsPriorBundle() {
     saveScreenerBundle: async (bundle) => {
       saved = bundle;
       sessionBundle = bundle;
+      return { bundle, persisted: true };
     },
     onSuccess: (bundle) => {
       sessionBundle = bundle;
@@ -88,7 +91,7 @@ async function testRetryJoinsInFlight() {
         fetchedAt: "2026-02-01T00:00:00.000Z",
       };
     },
-    saveScreenerBundle: async () => {},
+    saveScreenerBundle: async (b) => ({ bundle: b, persisted: true }),
     onSuccess: () => {},
     onFailure: () => {},
   });
@@ -100,6 +103,192 @@ async function testRetryJoinsInFlight() {
     fail(`retry while in flight expected 1 fetch, got ${fetchCount}`);
   }
 }
+
+const P_SCREENER = "../data/screener-scores.json";
+const P_CATALOG = "../data/catalog.json";
+const P_SCAN = "../data/scan-bars.json";
+const P_CANDLES = "../data/candles/VWCE.DE/d1.json";
+
+const SCREENER = { generated_utc: "2026-12-08T06:00:00Z", symbols: { AAA: { score: 1 } } };
+const CATALOG = { symbols: [{ ticker: "AAA", name: "Aaa" }] };
+const SCAN = {
+  generated_utc: "2026-12-08T06:00:00Z",
+  symbols: { AAA: { d1: { t: [1], h: [2], l: [1], c: [2] }, w1: { t: [1] } } },
+};
+const CANDLES = { candles: [{ t: 1, c: 100 }] };
+
+function stubFetch(routes) {
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    const r = routes[url];
+    if (r === undefined || r === "404") return { ok: false, status: 404, json: async () => ({}) };
+    if (r === "throw") throw new Error("network");
+    if (r === "bad-json") {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError("Unexpected token");
+        },
+      };
+    }
+    return { ok: true, status: 200, json: async () => r };
+  };
+  return calls;
+}
+
+const allRoutes = () => ({
+  [P_SCREENER]: SCREENER,
+  [P_CATALOG]: CATALOG,
+  [P_SCAN]: SCAN,
+  [P_CANDLES]: CANDLES,
+});
+
+function realEnsure(onSuccess = () => {}) {
+  return createEnsureScreenerChecked({
+    fetchScreenerData: fetchReportData,
+    saveScreenerBundle,
+    onSuccess,
+    onFailure: () => {},
+  });
+}
+
+const PARSED = {
+  metadata: { periodStart: null, periodEnd: null, asOf: null },
+  closedTrades: [],
+  openLegs: [],
+  cashFlows: [],
+  taxEntries: [],
+};
+
+async function testFetchesFourPathsOnce() {
+  const calls = stubFetch(allRoutes());
+  const b = await fetchReportData();
+  const sorted = [...calls].sort();
+  const want = [P_SCREENER, P_CATALOG, P_SCAN, P_CANDLES].sort();
+  if (JSON.stringify(sorted) !== JSON.stringify(want)) {
+    fail(`fetchReportData paths: ${JSON.stringify(calls)}`);
+  }
+  if (b.scanBars?.generated_utc !== SCAN.generated_utc || !b.scanBars?.symbols?.AAA?.d1) {
+    fail("scanBars must carry generated_utc and d1");
+  }
+  if (b.scanBars?.symbols?.AAA?.w1 !== undefined) fail("scanBars should keep only d1 per symbol");
+  if (b.benchmarkCandles?.candles?.length !== 1) fail("benchmarkCandles missing");
+  if (b.benchmarkCandlesStamp !== SCAN.generated_utc) fail("candles stamp must equal scan-bars generated_utc");
+  if (b.failures?.length) fail(`unexpected failures ${JSON.stringify(b.failures)}`);
+}
+
+async function testLoadImportFetchOnce() {
+  const calls = stubFetch(allRoutes());
+  const ensure = realEnsure();
+  await ensure();
+  if (calls.length !== 4) fail(`load expected 4 fetches, got ${calls.length}`);
+  calls.length = 0;
+  await ensure({ force: true });
+  if (calls.length !== 4) fail(`import expected 4 fetches, got ${calls.length}`);
+}
+
+async function testOverlapSharesOne() {
+  const calls = stubFetch(allRoutes());
+  const ensure = realEnsure();
+  await Promise.all([ensure(), ensure(), ensure({ force: true })]);
+  if (calls.length !== 4) fail(`overlap expected 4 fetches total, got ${calls.length}`);
+}
+
+async function testRequiredFailureLeavesCache() {
+  stubFetch(allRoutes());
+  await realEnsure()();
+  const before = JSON.stringify(await loadCache());
+  for (const bad of [P_SCREENER, P_CATALOG]) {
+    stubFetch({ ...allRoutes(), [bad]: "404" });
+    let rejected = false;
+    try {
+      await realEnsure()();
+    } catch {
+      rejected = true;
+    }
+    if (!rejected) fail(`${bad} failure must reject`);
+    if (JSON.stringify(await loadCache()) !== before) fail(`${bad} failure changed the cache`);
+  }
+}
+
+async function testOptionalFailureKeepsPrevious() {
+  stubFetch(allRoutes());
+  await realEnsure()();
+  for (const mode of ["404", "bad-json"]) {
+    const newer = { ...SCREENER, generated_utc: "2026-12-09T06:00:00Z" };
+    stubFetch({ ...allRoutes(), [P_SCREENER]: newer, [P_SCAN]: mode });
+    let got = null;
+    const result = await realEnsure((b) => {
+      got = b;
+    })();
+    if (!result.failures?.includes(P_SCAN)) fail(`${mode}: failures must name scan-bars: ${JSON.stringify(result.failures)}`);
+    if (got !== result) fail(`${mode}: onSuccess and resolution must share the bundle`);
+    if (result.scanBars?.generated_utc !== SCAN.generated_utc) fail(`${mode}: merged bundle lacks previous scan bars`);
+    if (result.benchmarkCandlesStamp !== null) fail(`${mode}: stamp must be null when scan bars failed`);
+    const cached = await loadCache();
+    if (cached.screener.screener.generated_utc !== newer.generated_utc) fail(`${mode}: fresh screener not cached`);
+    if (cached.screener.scanBars?.generated_utc !== SCAN.generated_utc) fail(`${mode}: previous scan bars not kept`);
+    stubFetch(allRoutes());
+    await realEnsure()();
+  }
+}
+
+async function testCandlesFailureKeepsStamp() {
+  stubFetch(allRoutes());
+  await realEnsure()();
+  const newerScan = { ...SCAN, generated_utc: "2026-12-09T06:00:00Z" };
+  for (const mode of ["bad-json", "404"]) {
+    stubFetch({ ...allRoutes(), [P_SCAN]: newerScan, [P_CANDLES]: mode });
+    const result = await realEnsure()();
+    if (!result.failures?.includes(P_CANDLES)) fail(`${mode}: failures must name candles`);
+    if (result.scanBars?.generated_utc !== newerScan.generated_utc) fail(`${mode}: scan bars should refresh`);
+    if (result.benchmarkCandles?.candles?.length !== 1) fail(`${mode}: previous candles kept`);
+    if (result.benchmarkCandlesStamp !== SCAN.generated_utc) {
+      fail(`${mode}: kept candles keep own stamp, got ${result.benchmarkCandlesStamp}`);
+    }
+  }
+}
+
+async function testScanFailureCandlesStampNull() {
+  stubFetch({ ...allRoutes(), [P_SCAN]: "throw" });
+  const b = await fetchReportData();
+  if (b.scanBars !== undefined) fail("failed scan bars must be undefined");
+  if (b.benchmarkCandlesStamp !== null) fail("stamp must be null when scan bars failed");
+  if (!b.failures.includes(P_SCAN)) fail("failures must name scan-bars on network error");
+}
+
+async function testOldRecordLoads() {
+  await saveScreenerBundle({ screener: SCREENER, catalog: CATALOG, fetchedAt: "x" });
+  const rec = await loadCache();
+  if (rec.screener.scanBars !== undefined || rec.screener.benchmarkCandles !== undefined) {
+    fail("record without new keys must load with them undefined");
+  }
+}
+
+async function testSaveReportKeepsScanBars() {
+  stubFetch(allRoutes());
+  const bundle = await realEnsure()();
+  stubFetch({ ...allRoutes(), [P_SCAN]: "404", [P_CANDLES]: "404" });
+  const merged = await realEnsure()();
+  await saveReport(PARSED, [], merged);
+  const cached = await loadCache();
+  if (cached.screener.scanBars?.generated_utc !== bundle.scanBars.generated_utc) {
+    fail("saveReport with merged bundle erased scan bars");
+  }
+  if (cached.screener.benchmarkCandles?.candles?.length !== 1) fail("saveReport erased candles");
+}
+
+await testFetchesFourPathsOnce();
+await testLoadImportFetchOnce();
+await testOverlapSharesOne();
+await testRequiredFailureLeavesCache();
+await testOptionalFailureKeepsPrevious();
+await testCandlesFailureKeepsStamp();
+await testScanFailureCandlesStampNull();
+await testOldRecordLoads();
+await testSaveReportKeepsScanBars();
 
 await testDedupeSingleFetch();
 await testFailureKeepsPriorBundle();
