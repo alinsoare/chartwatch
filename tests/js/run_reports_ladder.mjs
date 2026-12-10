@@ -1,4 +1,4 @@
-import { grossMoveFromNetRate } from "../../web/reports/settings.js";
+import { grossMoveFromNetRate, netProfitFromGross } from "../../web/reports/settings.js";
 import { computeLadders } from "../../web/reports/ladder.js";
 import { computeRankings } from "../../web/reports/rank.js";
 import { visibleTpLevels } from "../../web/reports/render.js";
@@ -285,6 +285,50 @@ if (!deep.flags.includes("trigger-hit-R3") || !deep.flags.includes("recommend-R2
 const terminal = ladderFor([baseLeg, r2Leg, [420, 5, R3_DATE]], 3);
 if (terminal.activeRung !== 3 || terminal.recommendation != null) {
   fail(`R3 terminal: ${terminal.activeRung} ${show(terminal.recommendation)}`);
+}
+
+// R2 funded near the base keeps ideal triggers (re-anchoring never accelerates).
+const nearBase = ladderFor([[210, 10, BASE_DATE]], 8.0);
+if (nearBase.activeRung !== 2 || !near(nearBase.anchorDrawdown, 0)) {
+  fail(`210 @ 10 is R2 anchored at 0: ${nearBase.activeRung} ${nearBase.anchorDrawdown}`);
+}
+if (!sameTriggers(nearBase.effectiveTriggers, [null, -23.6, -38.2])) {
+  fail(`210 @ 10 keeps ideal triggers: ${show(nearBase.effectiveTriggers)}`);
+}
+if (nearBase.recommendation != null || nearBase.levels?.[2]?.planState === "due") {
+  fail(`210 @ 10 at 8.0 recommends nothing: ${show(nearBase.recommendation)} ${nearBase.levels?.[2]?.planState}`);
+}
+
+// Escalation disabled by a zero step.
+{
+  const legs = [{ ticker: "FTGA.DE", name: "Ftga", category: "ETF", direction: "long", positionId: "1", volume: 80, openPrice: 10, currentPrice: 10, openAt: new Date(oldBase[2]) }];
+  const p = { metadata: metaFor(10000), closedTrades: [], openLegs: legs };
+  const noEsc = computeLadders(p, computeRankings(p), { escalationStepPct: 0 })[0];
+  const eff = (noEsc.levels ?? []).map((l) => l.effectiveNetPct);
+  if (show(eff) !== show([8, 5, 3]) || noEsc.levels.some((l) => l.escalated)) {
+    fail(`zero step disables escalation: ${show(eff)}`);
+  }
+}
+
+// Any part of a period counts.
+const day31 = ladderFor([[80, 10, new Date(asOf.getTime() - 31 * 86400000).toISOString()]], 10);
+if (day31.periodsHeld !== 2) fail(`31 days is 2 periods: ${day31.periodsHeld}`);
+
+// Loss is not taxed.
+if (netProfitFromGross(-10) !== -10) fail(`loss not taxed: ${netProfitFromGross(-10)}`);
+const losing = ladderFor([baseLeg], 9);
+if (!(losing.sellNow?.gross < 0) || losing.sellNow.net !== losing.sellNow.gross) {
+  fail(`sell-now loss not taxed: ${show(losing.sellNow)}`);
+}
+
+// No averaging into red.
+{
+  const legs = [{ ticker: "FTGA.DE", name: "Ftga", category: "ETF", direction: "long", positionId: "1", volume: 80, openPrice: 10, currentPrice: 5, openAt: new Date(BASE_DATE) }];
+  const p = { metadata: metaFor(10000), closedTrades: [], openLegs: legs };
+  const red = computeLadders(p, { ranking: [{ ticker: "FTGA.DE", signal: "red" }] })[0];
+  if (red.recommendation != null || !red.flags.includes("no-averaging-into-red") || red.flags.some((f) => f.startsWith("recommend-R"))) {
+    fail(`red semaphore recommends nothing: ${show(red.recommendation)} ${show(red.flags)}`);
+  }
 }
 
 // Explicit amounts (backtest harness) need no equity.
