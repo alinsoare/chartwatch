@@ -27,8 +27,20 @@ The current price is at or above the active rung's exit price for its effective 
 _Avoid_: profit above TP
 
 **Sell signal**:
-A ladder whose active rung is TP reached and whose instrument shows a MACD exit event. The only state in which the strategy closes a ladder.
+An armed ladder whose last completed daily close is below its trailing level. The only state in which the strategy closes a ladder.
 _Avoid_: exit signal, TP hit
 
+**Trailing level**:
+max(exit price, highest completed daily close since armed − 2.5 × ATR14). A ladder is **armed** from its first completed daily close at or above the active exit price after its newest buy, and stays armed, even below the exit price, until the next buy.
+
 **Holding for exit**:
-A ladder that is TP reached but has no MACD exit event yet; it stays open to let profit run.
+An armed ladder whose last completed daily close is at or above its trailing level; it stays open to let profit run.
+
+### Account
+
+**Account equity**:
+Free cash plus open position value, both as stated by the report at its as-of date. The basis rung amounts are sized against.
+
+**Benchmark XIRR**:
+The annual money-weighted return of the report's deposits and withdrawals had each been invested in, or taken from, VWCE.DE at that day's close, valued at the as-of date.
+

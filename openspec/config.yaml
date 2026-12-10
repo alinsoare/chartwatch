@@ -45,7 +45,7 @@ context: |
   not a hard requirement, unless the proposal says otherwise.
 
 orchestration:
-  tool: cursor
+  tool: claude-code
   gate_quick: "for f in tests/js/run_*.mjs; do node $f >/dev/null || { echo FAIL $f; exit 1; }; done"
   gate_full: "uv run python -m pytest && for f in tests/js/run_*.mjs; do node $f || exit 1; done && uvx vulture src --min-confidence 80"
 
