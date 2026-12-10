@@ -1,6 +1,5 @@
 import {
-  RUNG_AMOUNTS_EUR,
-  RUNG_CUMULATIVE_EUR,
+  RUNG_EQUITY_PCT,
   RUNG_NET_TP_PCT,
   RUNG_TRIGGERS_PCT,
   grossMoveFromNetRate,
@@ -34,6 +33,23 @@ function inferActiveRung(invested, currentPx, settings) {
     if (rungReached(invested, cum[i], currentPx, 1e-9)) active = i;
   }
   return active;
+}
+
+function resolveRungAmounts(settings, metadata) {
+  if (Array.isArray(settings.rungAmountsEur)) {
+    return { amounts: settings.rungAmountsEur, reason: null };
+  }
+  const equity = metadata?.equity;
+  if (typeof equity === "number" && Number.isFinite(equity) && !metadata?.equityUndeterminable) {
+    if (equity <= 0) return { amounts: null, reason: "account equity is not positive" };
+    // pct × equity / 100 keeps integer percentages of whole-euro equity exact (8 / 100 × equity drifts).
+    return { amounts: settings.rungEquityPct.map((pct) => (pct * equity) / 100), reason: null };
+  }
+  const parserReason = metadata?.equityUndeterminable;
+  return {
+    amounts: null,
+    reason: typeof parserReason === "string" && parserReason ? parserReason : "account equity is undeterminable",
+  };
 }
 
 function blendedFromLegs(legs) {
@@ -161,10 +177,12 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
   settings = {
     ...defaultSettings(),
     ...settings,
-    rungAmountsEur: settings.rungAmountsEur ?? RUNG_AMOUNTS_EUR,
+    rungEquityPct: settings.rungEquityPct ?? RUNG_EQUITY_PCT,
     rungTriggersPct: settings.rungTriggersPct ?? RUNG_TRIGGERS_PCT,
     rungNetTpPct: settings.rungNetTpPct ?? RUNG_NET_TP_PCT,
   };
+  const sizing = resolveRungAmounts(settings, parsed.metadata);
+  settings.rungAmountsEur = sizing.amounts;
 
   const signalByTicker = new Map(rankings.ranking.map((r) => [r.ticker, r.signal]));
 
@@ -206,6 +224,34 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
         held,
         currentPrice: price,
         flags: ["short-unsupported"],
+      });
+      continue;
+    }
+
+    if (!sizing.amounts) {
+      const flags = ["rung-sizing-undeterminable"];
+      if (assumedDirection) flags.push("assumed-direction");
+      if (parsed.metadata.equityUndeterminable) flags.push("equity-cap-unenforceable");
+      const unrealized =
+        price != null && held.shares > 0 ? (price - held.avg) * held.shares : null;
+      ladders.push({
+        ticker: group.ticker,
+        name: legs[0]?.name ?? "",
+        category: legs[0]?.category ?? "",
+        direction: "long",
+        assumedDirection,
+        unsupported: true,
+        sizingReason: sizing.reason,
+        activeRung: null,
+        invested: held.invested,
+        blendedAverage: held.avg,
+        currentPrice: price,
+        unrealized,
+        marketValue,
+        held,
+        recommendation: null,
+        flags,
+        legs,
       });
       continue;
     }
@@ -297,7 +343,8 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
       activeLevel.netProfitEur != null &&
       activeLevel.netProfitEur < settings.minNetProfitEur;
 
-    const overBudget = held.invested > settings.maxLadderBudgetEur;
+    const maxLadderBudgetEur = cum[cum.length - 1];
+    const overBudget = held.invested > maxLadderBudgetEur;
 
     let deepestCrossed = null;
     for (let k = activeRung + 1; k < effectiveTriggers.length; k++) {
@@ -379,6 +426,7 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
       sellNow: { gross: sellNowGross, net: sellNowNet },
       recommendation,
       equityCapNote,
+      maxLadderBudgetEur,
       marketValue,
       flags,
       legs,
@@ -388,5 +436,3 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
   ladders.sort((a, b) => a.ticker.localeCompare(b.ticker));
   return ladders;
 }
-
-export { RUNG_CUMULATIVE_EUR };
