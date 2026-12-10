@@ -252,6 +252,7 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
         blendedAverage: held.avg,
         currentPrice: price,
         unrealized,
+        ageDays: daysBetween(baseLeg?.openAt, asOf),
         marketValue,
         held,
         recommendation: null,
@@ -393,7 +394,7 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
     if (recommendation) flags.push(`recommend-R${recommendation.tier}`);
 
     let equityCapNote = null;
-    if (parsed.metadata.equity != null && parsed.metadata.equity > 0) {
+    if (equityDeterminable(parsed.metadata) && parsed.metadata.equity > 0) {
       const cap = (settings.equityCapPct / 100) * parsed.metadata.equity;
       if (marketValue >= cap) {
         flags.push("equity-cap-breach");

@@ -153,7 +153,7 @@ function recommendedBadgeLabel(badge) {
   return RECOMMENDED_BADGE[n] ?? RECOMMENDED_BADGE[1];
 }
 
-function screenerTooltipAttrs(screener, ticker) {
+function screenerTooltipAttrs(screener, ticker, source = "screener") {
   if (!screener) return "";
   const bits = [];
   if (screener.screenerKey && screener.screenerKey !== ticker) {
@@ -161,7 +161,7 @@ function screenerTooltipAttrs(screener, ticker) {
   }
   if (screener.generatedUtc) bits.push(screener.generatedUtc);
   if (!bits.length) return "";
-  return ` title="${esc(`screener ${bits.join(" ")}`)}"`;
+  return ` title="${esc(`${source} ${bits.join(" ")}`)}"`;
 }
 
 function stripFreshPrefix(label, prefix) {
@@ -409,7 +409,7 @@ export function renderExitCallout(lad) {
   const exit = lad?.exit;
   if (exit == null && lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
   const status = exit?.status;
-  const tip = screenerTooltipAttrs(exit, lad.ticker);
+  const tip = screenerTooltipAttrs(exit, lad.ticker, "daily bars");
   let inner;
   if (status === "sell") {
     inner = `<span class="badge badge-sell"${tip}>SELL SIGNAL</span> <span class="callout-note">Last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}) below trailing level ${esc(fmtExitPrice(exit.trailingLevel))}.</span>`;

@@ -45,14 +45,13 @@ function rebuild() {
       settings,
     );
   }
-  if (screenerBundle?.catalog) {
-    ladders = attachExitToLadders(
-      ladders,
-      screenerBundle.catalog,
-      screenerBundle.scanBars ?? null,
-      settings,
-    );
-  }
+  const catalog = screenerBundle?.catalog;
+  ladders = attachExitToLadders(
+    ladders,
+    catalog,
+    catalog ? screenerBundle.scanBars ?? null : null,
+    settings,
+  );
   const benchmark = computeBenchmark(
     parsed,
     screenerBundle?.benchmarkCandles,
@@ -105,7 +104,7 @@ function retryCheck() {
 }
 
 const ensureScreenerChecked = createEnsureScreenerChecked({
-  fetchScreenerData: fetchReportData,
+  fetchReportData,
   saveScreenerBundle,
   onSuccess(bundle) {
     screenerBundle = bundle;

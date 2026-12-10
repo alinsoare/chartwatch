@@ -109,6 +109,7 @@ function completedCloses(candlesPayload, stampDay) {
     const close = c?.close;
     if (!Number.isFinite(c?.time) || typeof close !== "number" || !Number.isFinite(close) || close <= 0) return null;
     const day = utcDay(new Date(c.time * 1000));
+    if (!day) return null;
     if (day < stampDay) closes.push({ day, close });
   }
   closes.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
@@ -183,7 +184,7 @@ export function computeBenchmark(parsed, candlesPayload, snapshotUtc, settings) 
   if (!flowsReason && positionsPrecede(parsed, flows[0].date)) flowsReason = REASON_LATE_START;
   const meta = parsed?.metadata ?? {};
   const asOfDay = utcDay(meta.asOf);
-  const equityOk = typeof meta.equity === "number" && Number.isFinite(meta.equity);
+  const equityOk = typeof meta.equity === "number" && Number.isFinite(meta.equity) && !meta.equityUndeterminable;
   const equityReason = equityOk ? null : meta.equityUndeterminable || "account equity is undeterminable";
 
   let account;

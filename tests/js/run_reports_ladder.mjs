@@ -143,6 +143,7 @@ assertUndeterminable(undet, "open position value missing", "undeterminable equit
 if (!near(undet?.invested, 2100)) fail(`undeterminable keeps invested: ${undet?.invested}`);
 if (!near(undet?.currentPrice, 5)) fail(`undeterminable keeps current price: ${undet?.currentPrice}`);
 if (!undet?.flags.includes("equity-cap-unenforceable")) fail(`undeterminable keeps equity-cap-unenforceable: ${show(undet?.flags)}`);
+if (!near(undet?.ageDays, 13)) fail(`undeterminable keeps age: ${undet?.ageDays}`);
 
 const nullEquity = project([baseLeg], 10, { asOf, equity: null, equityUndeterminable: null }).find(
   (l) => l.ticker === "FTGA.DE",
@@ -349,6 +350,22 @@ if (explicit.flags.includes("rung-sizing-undeterminable") || explicit.levels?.le
   fail(`explicit amounts project without equity: ${show(explicit.flags)} ${explicit.levels?.length}`);
 }
 if (!near(explicit.maxLadderBudgetEur, 2900)) fail(`explicit budget 2900: ${explicit.maxLadderBudgetEur}`);
+
+// A number left beside an undeterminable flag is not a cap basis.
+const flagged = computeLadders(
+  {
+    metadata: { asOf, equity: 100, equityUndeterminable: "open position value missing" },
+    closedTrades: [],
+    openLegs: [
+      { ticker: "X", name: "X", category: "ETF", direction: "long", positionId: "1", volume: 30, openPrice: 10, currentPrice: 10, openAt: new Date(BASE_DATE) },
+    ],
+  },
+  { ranking: [] },
+  { rungAmountsEur: [300, 500, 800, 1300], rungTriggersPct: [null, -23.6, -38.2, -61.8], rungNetTpPct: [8, 5, 3, 2] },
+)[0];
+if (flagged.flags.includes("equity-cap-breach") || !flagged.flags.includes("equity-cap-unenforceable")) {
+  fail(`flagged equity enforces no cap: ${show(flagged.flags)}`);
+}
 
 if (failures) {
   console.error(`${failures} failure(s)`);

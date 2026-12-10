@@ -14,7 +14,7 @@ function fail(msg) {
 async function testDedupeSingleFetch() {
   let fetchCount = 0;
   const ensure = createEnsureScreenerChecked({
-    fetchScreenerData: async () => {
+    fetchReportData: async () => {
       fetchCount += 1;
       await new Promise((r) => setTimeout(r, 15));
       return {
@@ -48,7 +48,7 @@ async function testFailureKeepsPriorBundle() {
   let sessionBundle = { ...prior };
 
   const ensure = createEnsureScreenerChecked({
-    fetchScreenerData: async () => {
+    fetchReportData: async () => {
       throw new Error("network down");
     },
     saveScreenerBundle: async (bundle) => {
@@ -84,7 +84,7 @@ async function testFailureKeepsPriorBundle() {
 async function testRetryJoinsInFlight() {
   let fetchCount = 0;
   const ensure = createEnsureScreenerChecked({
-    fetchScreenerData: async () => {
+    fetchReportData: async () => {
       fetchCount += 1;
       await new Promise((r) => setTimeout(r, 20));
       return {
@@ -149,7 +149,7 @@ const allRoutes = () => ({
 
 function realEnsure(onSuccess = () => {}) {
   return createEnsureScreenerChecked({
-    fetchScreenerData: fetchReportData,
+    fetchReportData,
     saveScreenerBundle,
     onSuccess,
     onFailure: () => {},

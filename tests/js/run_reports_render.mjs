@@ -399,7 +399,7 @@ if (typeof render.renderExitCallout === "function") {
   note("sell -> exact note", sell, "Last close 109.0000 (2026-12-08) below trailing level 109.5000.");
   check("sell has no Exit unconfirmed note", !sell.includes("Exit unconfirmed"), sell);
   check("sell has no holding badge", !sell.includes("HOLDING FOR EXIT"), sell);
-  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="screener as ABC 2026-12-09T03:00:00Z"');
+  note("sell -> tooltip names matched symbol and snapshot time", sell, 'title="daily bars as ABC 2026-12-09T03:00:00Z"');
 
   const holding = renderExitCallout(
     mkLad({ status: "holding", trailingLevel: 109.5, lastClose: 110, lastCloseDate: "2026-12-08", screenerKey: "ABC.DE", generatedUtc: "2026-12-09T03:00:00Z" }),
@@ -434,7 +434,7 @@ if (typeof render.renderExitCallout === "function") {
   const staleAlias = renderExitCallout(
     mkLad({ status: "stale", screenerKey: "ABC.XETRA", generatedUtc: "2026-12-01T03:00:00Z" }),
   );
-  check("stale exposes matched symbol on hover", staleAlias.includes('title="screener as ABC.XETRA 2026-12-01T03:00:00Z"'), staleAlias);
+  check("stale exposes matched symbol on hover", staleAlias.includes('title="daily bars as ABC.XETRA 2026-12-01T03:00:00Z"'), staleAlias);
   note("status not-checked -> not checked", nc, "Exit unconfirmed: daily bars not checked");
   for (const [l, h] of [["stale", stale], ["no-close-at-tp", noClose], ["no-snapshot-time", noSnap], ["not checked", none]]) {
     withheld(`${l} carries no status word`, h);

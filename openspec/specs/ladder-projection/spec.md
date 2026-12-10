@@ -1,7 +1,7 @@
 # ladder-projection Specification
 
 ## Purpose
-Projects an averaging-down ladder (six capital-weighted rungs) for every open long position from an imported report, with net-of-tax take-profit targets on every rung, a time-escalating floor, plan-state and reached/pending classification, a position-sizing cap, a ladder budget, and an automatic on-load/on-import screener confirmation for the next-rung recommendation — all computed client-side from the imported report plus the page's settings module.
+Projects an averaging-down ladder (three rungs sized as percentages of Account equity) for every open long position from an imported report, with net-of-tax take-profit targets on every rung, a time-escalating floor, plan-state and reached/pending classification, a position-sizing cap, a ladder budget, and an automatic on-load/on-import screener confirmation for the next-rung recommendation — all computed client-side from the imported report plus the page's settings module.
 
 ## Requirements
 
@@ -476,7 +476,7 @@ Arming SHALL be judged whenever the ticker resolves to a well-formed `d1` series
 - **not-checked** — no scan-bars payload has been fetched or cached (TP reached only, since arming cannot be judged).
 - **unconfirmed** with reason `no-snapshot-time` — `generated_utc` is missing or unparsable.
 - **stale** — `generated_utc` is older than the staleness threshold (18 hours shipped), so an armed ladder below its exit price over a weekend still reports `stale`, never `null`.
-- **unconfirmed** with reason `absent` (or the rejected suffix candidate's reason) when the ticker does not resolve, `no-data` when the key has no well-formed `d1` series, `invalid-settings` when the settings' ATR period is not a positive integer or its multiplier is not finite, `insufficient-history` when there are fewer than 15 completed bars or no leg has an open time (TP reached only, since arming cannot be judged), and `no-close-at-tp` when TP reached but not armed.
+- **unconfirmed** with reason `absent` (or the rejected suffix candidate's reason) when the ticker does not resolve, `no-data` when the key has no well-formed `d1` series, `invalid-settings` when the settings' ATR period is not a positive integer or its multiplier is not a positive finite number, `insufficient-history` when there are fewer than 15 completed bars or no leg has an open time (TP reached only, since arming cannot be judged), and `no-close-at-tp` when TP reached but not armed.
 - **sell** — armed, and the last completed close is below the trailing level: the **Sell signal**. This holds whether or not the report's current price is at or above the exit price.
 - **holding** — armed, and the last completed close is at or above the trailing level: **Holding for exit**.
 

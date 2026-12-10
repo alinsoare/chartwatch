@@ -441,9 +441,9 @@ check("exactly 18 h old is not stale", () => {
   assert.equal(exit(ladder(), p, Date.parse(gen) + 18 * 3600 * 1000).status, "sell");
 });
 
-check("non-finite atrPeriod or atrMultiplier → unconfirmed invalid-settings, never sell/holding", () => {
+check("non-finite atrPeriod or non-positive atrMultiplier → unconfirmed invalid-settings, never sell/holding", () => {
   const { p, now } = snap(bars(sellCloses(110)));
-  for (const bad of [{ atrPeriod: NaN }, { atrPeriod: undefined }, { atrMultiplier: NaN }, { atrMultiplier: undefined }]) {
+  for (const bad of [{ atrPeriod: NaN }, { atrPeriod: undefined }, { atrMultiplier: NaN }, { atrMultiplier: undefined }, { atrMultiplier: -1 }, { atrMultiplier: 0 }]) {
     const r = exitStatusForLadder(ladder(), catalog, p, { ...settings, ...bad }, now);
     assert.equal(r.status, "unconfirmed", JSON.stringify(bad));
     assert.equal(r.reason, "invalid-settings");

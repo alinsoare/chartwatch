@@ -211,11 +211,25 @@ const yearStamp = "2026-01-03T15:00:00Z";
   expectEq("equity undeterminable gap reason", res.gapReason, "Open Positions value header not found");
 }
 
+{
+  const res = computeBenchmark(
+    parsedWith([dep(1000, "2025-01-02")], "2026-01-02", 1050, "Open Positions value header not found"),
+    yearCandles,
+    yearStamp,
+    settings,
+  );
+  expectEq("flagged equity with a number: account xirr", res.account.xirr, null);
+  expectEq("flagged equity with a number: account reason", res.account.reason, "Open Positions value header not found");
+  expectEq("flagged equity with a number: gap", res.gapEur, null);
+  expectEq("flagged equity with a number: gap reason", res.gapReason, "Open Positions value header not found");
+}
+
 for (const [label, candles] of [
   ["no candles", undefined],
   ["null candles", null],
   ["no candles array", { symbol: "VWCE.DE", timeframe: "d1" }],
   ["non-positive close", payload(["2025-01-02", 100], ["2026-01-02", 0])],
+  ["candle time beyond the Date range", { candles: [...yearCandles.candles, { time: 1e20, close: 120 }] }],
 ]) {
   const res = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-01-02", 1050), candles, yearStamp, settings);
   expectEq(`${label}: benchmark xirr`, res.benchmark.xirr, null);

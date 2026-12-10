@@ -119,7 +119,7 @@ export function exitStatusForLadder(lad, catalog, scanBars, settings = defaultSe
   const matched = { screenerKey: resolution.screenerKey, matchedName: resolution.matchedName, generatedUtc };
   if (!series) return { status: "unconfirmed", reason: "no-data", ...matched };
   const period = settings.atrPeriod;
-  if (!Number.isInteger(period) || period < 1 || !Number.isFinite(settings.atrMultiplier)) {
+  if (!Number.isInteger(period) || period < 1 || !Number.isFinite(settings.atrMultiplier) || settings.atrMultiplier <= 0) {
     return { status: "unconfirmed", reason: "invalid-settings", ...matched };
   }
   if (completed < period + 1 || buyDay == null) {
