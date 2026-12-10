@@ -6,8 +6,8 @@
 
 ## 2. Benchmark (seam: benchmark)
 
-- [ ] 2.1 Add `tests/js/run_reports_benchmark.mjs` covering every scenario of the `account-benchmark` delta: flow classification and case-insensitive match; no deposits, dateless deposit, report starting after the first deposit; XIRR 10.00 % (one and two deposits), 0.00 %, equity undeterminable, zero elapsed days, equity −50 → no solving rate; benchmark 5.00 % / 10.00 % / 1100.00 / −50.00; weekend deposit priced at the previous close; equity undeterminable keeps the benchmark; no candles / no `candles` array; forming as-of candle (stamp 2026-12-08T15:00:00Z) ignored; candles without a stamp → "benchmark snapshot time unknown"; kept candles judged against their own stamp, not a newer scan-bars one; deposit before the first candle; 11-day close gap; withdrawal larger than the holding. Confirm it fails (module missing).
-- [ ] 2.2 Implement `web/reports/benchmark.js` (design decision 4): `externalFlows`, `xirr`, `computeBenchmark`; pure, no DOM, no fetch.
+- [x] 2.1 Add `tests/js/run_reports_benchmark.mjs` covering every scenario of the `account-benchmark` delta: flow classification and case-insensitive match; no deposits, dateless deposit, report starting after the first deposit; XIRR 10.00 % (one and two deposits), 0.00 %, equity undeterminable, zero elapsed days, equity −50 → no solving rate; benchmark 5.00 % / 10.00 % / 1100.00 / −50.00; weekend deposit priced at the previous close; equity undeterminable keeps the benchmark; no candles / no `candles` array; forming as-of candle (stamp 2026-12-08T15:00:00Z) ignored; candles without a stamp → "benchmark snapshot time unknown"; kept candles judged against their own stamp, not a newer scan-bars one; deposit before the first candle; 11-day close gap; withdrawal larger than the holding. Confirm it fails (module missing).
+- [x] 2.2 Implement `web/reports/benchmark.js` (design decision 4): `externalFlows`, `xirr`, `computeBenchmark`; pure, no DOM, no fetch.
 
 ## 3. ATR trailing exit (seam: atr-exit)
 
