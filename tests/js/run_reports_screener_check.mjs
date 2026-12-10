@@ -1,4 +1,6 @@
 import { createEnsureScreenerChecked } from "../../web/reports/screenerCheck.js";
+import { attachExitToLadders } from "../../web/reports/exit.js";
+import { defaultSettings } from "../../web/reports/settings.js";
 import { fetchReportData } from "../../web/reports/screener.js";
 import { loadCache, saveCache, saveReport, saveScreenerBundle } from "../../web/reports/cache.js";
 
@@ -259,11 +261,49 @@ async function testScanFailureCandlesStampNull() {
   if (!b.failures.includes(P_SCAN)) fail("failures must name scan-bars on network error");
 }
 
+const LADDER = {
+  ticker: "AAA",
+  name: "Aaa",
+  direction: "long",
+  activeRung: 1,
+  legs: [],
+  levels: [{ rung: 1, exitPrice: 10, reached: true }],
+};
+
 async function testOldRecordLoads() {
   await saveCache({ report: null, screener: { screener: SCREENER, catalog: CATALOG, fetchedAt: "x" } });
   const rec = await loadCache();
-  if (rec.screener.scanBars !== undefined || rec.screener.benchmarkCandles !== undefined) {
-    fail("record without new keys must load with them undefined");
+  const [lad] = attachExitToLadders([LADDER], rec.screener.catalog, rec.screener.scanBars ?? null, defaultSettings());
+  if (lad.exit?.status !== "not-checked") fail(`old record must read as not checked, got ${JSON.stringify(lad.exit)}`);
+  stubFetch({ ...allRoutes(), [P_SCAN]: "404", [P_CANDLES]: "404" });
+  const merged = await realEnsure()();
+  if (merged.scanBars !== undefined || merged.benchmarkCandles !== undefined) {
+    fail("partial failure over an old record must leave optional keys undefined");
+  }
+  const cached = await loadCache();
+  if (cached.screener.scanBars !== undefined || cached.screener.benchmarkCandles !== undefined) {
+    fail("cache must not invent optional payloads");
+  }
+}
+
+async function testD1LessEntrySurvives() {
+  const scan = {
+    generated_utc: "2026-12-08T06:00:00Z",
+    symbols: { AAA: { d1: { t: [1], h: [2], l: [1], c: [2] } }, BBB: { w1: { t: [1] } } },
+  };
+  stubFetch({ ...allRoutes(), [P_SCAN]: scan });
+  const b = await fetchReportData();
+  if (!("BBB" in (b.scanBars?.symbols ?? {}))) fail("d1-less symbol key must survive fetchReportData");
+  const lad = { ...LADDER, ticker: "BBB", name: "Bbb" };
+  const [out] = attachExitToLadders(
+    [lad],
+    { symbols: [{ ticker: "BBB", name: "Bbb" }] },
+    b.scanBars,
+    defaultSettings(),
+    Date.parse(scan.generated_utc),
+  );
+  if (out.exit?.status !== "unconfirmed" || out.exit?.reason !== "no-data") {
+    fail(`d1-less entry must read no-data, got ${JSON.stringify(out.exit)}`);
   }
 }
 
@@ -288,6 +328,7 @@ await testOptionalFailureKeepsPrevious();
 await testCandlesFailureKeepsStamp();
 await testScanFailureCandlesStampNull();
 await testOldRecordLoads();
+await testD1LessEntrySurvives();
 await testSaveReportKeepsScanBars();
 
 await testDedupeSingleFetch();
