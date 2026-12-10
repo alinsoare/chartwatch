@@ -168,12 +168,24 @@ function benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings) 
   return { xirr: solved.xirr, value, reason: null };
 }
 
+// externalFlows already rejects cash rows before the first deposit, so flows[0] is it.
+function positionsPrecede(parsed, firstDay) {
+  const positions = [...(parsed?.openLegs ?? []), ...(parsed?.closedTrades ?? [])];
+  return positions.some((p) => {
+    const day = utcDay(p?.openAt);
+    return day != null && day < firstDay;
+  });
+}
+
 export function computeBenchmark(parsed, candlesPayload, snapshotUtc, settings) {
-  const { flows, reason: flowsReason } = externalFlows(parsed?.cashFlows);
+  const external = externalFlows(parsed?.cashFlows);
+  const { flows } = external;
+  let flowsReason = external.reason;
+  if (!flowsReason && positionsPrecede(parsed, flows[0].date)) flowsReason = REASON_LATE_START;
   const meta = parsed?.metadata ?? {};
   const asOfDay = utcDay(meta.asOf);
   const equityOk = typeof meta.equity === "number" && Number.isFinite(meta.equity);
-  const equityReason = equityOk ? null : meta.equityUndeterminable || "Account equity undeterminable";
+  const equityReason = equityOk ? null : meta.equityUndeterminable || "account equity is undeterminable";
 
   let account;
   if (flowsReason) account = { xirr: null, reason: flowsReason };

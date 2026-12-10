@@ -51,14 +51,12 @@ For every projecting long ladder, the system SHALL determine from the ladder ins
 - **ATR14** — Wilder's average true range over the completed bars, period 14: true range from the second bar on, seeded by the mean of the first 14 true ranges, then `(previous × 13 + true range) / 14`; the value at the last completed bar is used.
 - **Trailing level** — `max(exit price, highest completed close from the arming bar through the last completed bar − 2.5 × ATR14)`, the period and multiplier coming from the settings module.
 
-The exit status SHALL be, in this order of precedence:
-
 Arming SHALL be judged whenever the ticker resolves to a well-formed `d1` series and a leg has an open time, whatever the payload's age. The exit status of a ladder that is TP reached (`reached === true`) or armed SHALL then be, in this order of precedence:
 
 - **not-checked** — no scan-bars payload has been fetched or cached (TP reached only, since arming cannot be judged).
 - **unconfirmed** with reason `no-snapshot-time` — `generated_utc` is missing or unparsable.
 - **stale** — `generated_utc` is older than the staleness threshold (18 hours shipped), so an armed ladder below its exit price over a weekend still reports `stale`, never `null`.
-- **unconfirmed** with reason `absent` (or the rejected suffix candidate's reason) when the ticker does not resolve, `no-data` when the key has no well-formed `d1` series, `insufficient-history` when there are fewer than 15 completed bars or no leg has an open time (TP reached only, since arming cannot be judged), and `no-close-at-tp` when TP reached but not armed.
+- **unconfirmed** with reason `absent` (or the rejected suffix candidate's reason) when the ticker does not resolve, `no-data` when the key has no well-formed `d1` series, `invalid-settings` when the settings' ATR period is not a positive integer or its multiplier is not finite, `insufficient-history` when there are fewer than 15 completed bars or no leg has an open time (TP reached only, since arming cannot be judged), and `no-close-at-tp` when TP reached but not armed.
 - **sell** — armed, and the last completed close is below the trailing level: the **Sell signal**. This holds whether or not the report's current price is at or above the exit price.
 - **holding** — armed, and the last completed close is at or above the trailing level: **Holding for exit**.
 
