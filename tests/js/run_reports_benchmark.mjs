@@ -372,6 +372,40 @@ for (const [label, bad] of [
   expectPct2(`${label}: account xirr still computed`, res.account.xirr, "5.00");
 }
 
+for (const [label, extra] of [
+  ["open leg before first deposit", { openLegs: [{ ticker: "OLD.DE", openAt: new Date("2024-03-01T09:00:00Z") }] }],
+  ["closed trade before first deposit", { closedTrades: [{ ticker: "OLD.DE", openAt: new Date("2024-03-01T09:00:00Z") }] }],
+]) {
+  const parsed = {
+    ...parsedWith([dep(10000, "2025-06-02"), row("Stock purchase", -500, "2025-06-03T09:00:00Z")], "2025-12-01", 16000),
+    ...extra,
+  };
+  const res = computeBenchmark(
+    parsed,
+    payload(["2025-06-02", 100], ["2025-11-28", 105]),
+    "2025-12-01T15:00:00Z",
+    settings,
+  );
+  const reason = "report does not start at the account's first deposit";
+  expectEq(`${label}: account xirr`, res.account.xirr, null);
+  expectEq(`${label}: account reason`, res.account.reason, reason);
+  expectEq(`${label}: benchmark xirr`, res.benchmark.xirr, null);
+  expectEq(`${label}: benchmark value`, res.benchmark.value, null);
+  expectEq(`${label}: benchmark reason`, res.benchmark.reason, reason);
+  expectEq(`${label}: gap`, res.gapEur, null);
+  expectEq(`${label}: gap reason`, res.gapReason, reason);
+}
+
+{
+  const parsed = {
+    ...parsedWith([dep(10000, "2025-06-02")], "2025-12-01", 16000),
+    openLegs: [{ ticker: "NEW.DE", openAt: new Date("2025-06-02T12:00:00Z") }],
+    closedTrades: [{ ticker: "NEW.DE", openAt: null }],
+  };
+  const res = computeBenchmark(parsed, null, null, settings);
+  expectEq("leg opened on the first deposit date is accepted", res.account.reason, null);
+}
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);
