@@ -31,4 +31,4 @@
 
 ## 7. Verify
 
-- [ ] 7.1 Run `gate_full` (`uv run python -m pytest`, every `tests/js/run_*.mjs`, `uvx vulture src --min-confidence 80`) and confirm all pass with no change under `src/` and `tests/fixtures/ladder_backtest/default.json` unchanged.
+- [x] 7.1 Run `gate_full` (`uv run python -m pytest`, every `tests/js/run_*.mjs`, `uvx vulture src --min-confidence 80`) and confirm all pass with no change under `src/` and `tests/fixtures/ladder_backtest/default.json` unchanged.
