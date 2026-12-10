@@ -247,6 +247,7 @@ check("19 h stale payload → stale, not sell", () => {
   const r = exit(ladder(), p, Date.parse(gen) + 19 * 3600 * 1000);
   assert.equal(r.status, "stale");
   assert.equal(r.generatedUtc, gen);
+  assert.ok(r.screenerKey, "stale keeps the matched key");
 });
 
 check("armed below the exit price under a 60 h stale payload → stale", () => {

@@ -140,16 +140,15 @@ function netByDate(flows) {
 
 function benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings) {
   const undeterminable = (reason) => ({ xirr: null, value: null, reason });
-  const stampDay = utcDay(snapshotUtc);
-  const closes = completedCloses(candlesPayload, stampDay ?? "9999-12-31");
-  if (!closes) return undeterminable(REASON_NO_CLOSES);
-  if (!stampDay) return undeterminable(REASON_NO_STAMP);
-
   const ticker = settings?.benchmarkTicker;
   const maxGap = settings?.benchmarkMaxCloseGapDays;
   if (typeof ticker !== "string" || !ticker || typeof maxGap !== "number" || !Number.isFinite(maxGap)) {
     return undeterminable(REASON_NO_SETTINGS);
   }
+  const stampDay = utcDay(snapshotUtc);
+  const closes = completedCloses(candlesPayload, stampDay ?? "9999-12-31");
+  if (!closes) return undeterminable(REASON_NO_CLOSES);
+  if (!stampDay) return undeterminable(REASON_NO_STAMP);
   let units = 0;
   for (const f of netByDate(flows)) {
     const { close, reason } = closeOn(closes, f.date, ticker, maxGap);

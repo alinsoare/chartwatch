@@ -430,6 +430,11 @@ if (typeof render.renderExitCallout === "function") {
   note("no-close-at-tp -> exact note", noClose, "Exit unconfirmed: no-close-at-tp");
   note("no-snapshot-time -> exact note", noSnap, "Exit unconfirmed: no-snapshot-time");
   note("exit undefined -> not checked", none, "Exit unconfirmed: daily bars not checked");
+  note("reached with exit null -> not checked", renderExitCallout(mkLad(null)), "Exit unconfirmed: daily bars not checked");
+  const staleAlias = renderExitCallout(
+    mkLad({ status: "stale", screenerKey: "ABC.XETRA", generatedUtc: "2026-12-01T03:00:00Z" }),
+  );
+  check("stale exposes matched symbol on hover", staleAlias.includes('title="screener as ABC.XETRA 2026-12-01T03:00:00Z"'), staleAlias);
   note("status not-checked -> not checked", nc, "Exit unconfirmed: daily bars not checked");
   for (const [l, h] of [["stale", stale], ["no-close-at-tp", noClose], ["no-snapshot-time", noSnap], ["not checked", none]]) {
     withheld(`${l} carries no status word`, h);

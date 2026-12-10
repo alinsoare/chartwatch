@@ -407,10 +407,7 @@ function fmtExitPrice(n) {
 
 export function renderExitCallout(lad) {
   const exit = lad?.exit;
-  if (exit === null) return "";
-  if (exit === undefined && lad?.levels?.[lad.activeRung - 1]?.reached !== true) {
-    return "";
-  }
+  if (exit == null && lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
   const status = exit?.status;
   const tip = screenerTooltipAttrs(exit, lad.ticker);
   let inner;
@@ -420,7 +417,7 @@ export function renderExitCallout(lad) {
     inner = `<span class="badge badge-holding"${tip}>HOLDING FOR EXIT</span> <span class="callout-note">Trailing level ${esc(fmtExitPrice(exit.trailingLevel))}; last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}).</span>`;
   } else if (status === "stale") {
     const stamp = exit.generatedUtc ?? "unknown time";
-    inner = `<span class="callout-note">Exit unconfirmed: daily bars stale (${esc(stamp)})</span>`;
+    inner = `<span class="callout-note"${tip}>Exit unconfirmed: daily bars stale (${esc(stamp)})</span>`;
   } else if (status === "unconfirmed") {
     const reason = exit.reason ?? "unknown";
     inner = `<span class="callout-note"${tip}>Exit unconfirmed: ${esc(reason)}</span>`;

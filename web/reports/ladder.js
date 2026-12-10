@@ -35,12 +35,17 @@ function inferActiveRung(invested, currentPx, settings) {
   return active;
 }
 
+function equityDeterminable(metadata) {
+  const equity = metadata?.equity;
+  return typeof equity === "number" && Number.isFinite(equity) && !metadata?.equityUndeterminable;
+}
+
 function resolveRungAmounts(settings, metadata) {
   if (Array.isArray(settings.rungAmountsEur)) {
     return { amounts: settings.rungAmountsEur, reason: null };
   }
   const equity = metadata?.equity;
-  if (typeof equity === "number" && Number.isFinite(equity) && !metadata?.equityUndeterminable) {
+  if (equityDeterminable(metadata)) {
     if (equity <= 0) return { amounts: null, reason: "account equity is not positive" };
     // pct × equity / 100 keeps integer percentages of whole-euro equity exact (8 / 100 × equity drifts).
     return { amounts: settings.rungEquityPct.map((pct) => (pct * equity) / 100), reason: null };
@@ -231,7 +236,7 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
     if (!sizing.amounts) {
       const flags = ["rung-sizing-undeterminable"];
       if (assumedDirection) flags.push("assumed-direction");
-      if (parsed.metadata.equityUndeterminable) flags.push("equity-cap-unenforceable");
+      if (!equityDeterminable(parsed.metadata)) flags.push("equity-cap-unenforceable");
       const unrealized =
         price != null && held.shares > 0 ? (price - held.avg) * held.shares : null;
       ladders.push({
@@ -401,7 +406,7 @@ export function computeLadders(parsed, rankings, settings = defaultSettings()) {
           };
         }
       }
-    } else if (parsed.metadata.equityUndeterminable) {
+    } else if (!equityDeterminable(parsed.metadata)) {
       flags.push("equity-cap-unenforceable");
     }
 

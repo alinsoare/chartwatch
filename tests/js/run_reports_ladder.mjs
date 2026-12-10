@@ -151,9 +151,11 @@ if (!nullEquity?.flags.includes("rung-sizing-undeterminable") || !nullEquity?.si
   fail(`absent equity is undeterminable with a reason: ${show(nullEquity?.flags)} ${show(nullEquity?.sizingReason)}`);
 }
 if (nullEquity?.levels?.length) fail("absent equity projects no levels");
+if (!nullEquity?.flags.includes("equity-cap-unenforceable")) fail(`absent equity flags equity-cap-unenforceable: ${show(nullEquity?.flags)}`);
 
 const zero = ladderFor([baseLeg], 10, 0);
 assertUndeterminable(zero, "account equity is not positive", "zero equity");
+if (zero?.flags.includes("equity-cap-unenforceable")) fail("non-positive equity is determinable, no equity-cap-unenforceable");
 const negative = ladderFor([baseLeg], 10, -50);
 assertUndeterminable(negative, "account equity is not positive", "negative equity");
 

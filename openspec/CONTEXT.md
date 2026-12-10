@@ -11,7 +11,7 @@ A D1 MACD histogram trough below zero: three consecutive bars all negative with 
 _Avoid_: MACD buy signal, red morning star
 
 **MACD exit event**:
-The mirror of the MACD entry event: three consecutive D1 histogram bars all positive with the middle one highest. Never contributes to the entry score.
+The mirror of the MACD entry event: three consecutive D1 histogram bars all positive with the middle one highest. Never contributes to the entry score and never drives a ladder exit; the exit comes from the **Trailing level**.
 _Avoid_: MACD sell signal, inverse trough
 
 ### Ladder

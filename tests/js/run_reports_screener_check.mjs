@@ -241,8 +241,8 @@ async function testCandlesFailureKeepsStamp() {
   stubFetch(allRoutes());
   await realEnsure()();
   const newerScan = { ...SCAN, generated_utc: "2026-12-09T06:00:00Z" };
-  for (const mode of ["bad-json", "404"]) {
-    stubFetch({ ...allRoutes(), [P_SCAN]: newerScan, [P_CANDLES]: mode });
+  for (const [mode, route] of [["bad-json", "bad-json"], ["404", "404"], ["malformed", { error: "not found" }]]) {
+    stubFetch({ ...allRoutes(), [P_SCAN]: newerScan, [P_CANDLES]: route });
     const result = await realEnsure()();
     if (!result.failures?.includes(P_CANDLES)) fail(`${mode}: failures must name candles`);
     if (result.scanBars?.generated_utc !== newerScan.generated_utc) fail(`${mode}: scan bars should refresh`);

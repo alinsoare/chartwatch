@@ -37,8 +37,11 @@ node tests/js/run_auto_scale.mjs # AUTO vertical-scale range math (dev-time only
 node tests/js/run_screener.mjs    # accumulation screener rules (dev-time only)
 node tests/js/run_reports_settings.mjs  # XTB reports strategy constants (dev-time only)
 node tests/js/run_reports_xlsx.mjs      # XTB report unzip/parse (dev-time only)
-node tests/js/run_reports_ladder.mjs    # ladder projection rules (dev-time only)
-node tests/js/run_reports_screener_check.mjs  # auto screener fetch dedupe (dev-time only)
+node tests/js/run_reports_ladder.mjs    # ladder projection and equity-relative rung sizing (dev-time only)
+node tests/js/run_reports_screener_check.mjs  # four-file fetch, partial failures, cache merge (dev-time only)
+node tests/js/run_reports_atr_exit.mjs  # ATR trailing exit status (dev-time only)
+node tests/js/run_reports_benchmark.mjs # account and VWCE.DE benchmark XIRR (dev-time only)
+node tests/js/run_reports_render.mjs    # dashboard rendering (dev-time only)
 ```
 
 ## XTB report analysis (`web/reports/`)

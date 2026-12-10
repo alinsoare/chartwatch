@@ -104,7 +104,9 @@ export function exitStatusForLadder(lad, catalog, scanBars, settings = defaultSe
 
   if (!hasSnapshotTime) return { status: "unconfirmed", reason: "no-snapshot-time", generatedUtc };
   if (now - generatedMs > settings.screenerStaleHours * 3600 * 1000) {
-    return { status: "stale", generatedUtc };
+    return resolved
+      ? { status: "stale", screenerKey: resolution.screenerKey, matchedName: resolution.matchedName, generatedUtc }
+      : { status: "stale", generatedUtc };
   }
   if (!resolved) {
     return {

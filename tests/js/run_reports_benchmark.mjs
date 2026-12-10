@@ -368,6 +368,8 @@ for (const [label, bad] of [
   expectEq(`${label}: benchmark xirr`, res.benchmark.xirr, null);
   expectEq(`${label}: benchmark value`, res.benchmark.value, null);
   expectEq(`${label}: benchmark reason`, res.benchmark.reason, "benchmark settings missing");
+  const noData = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-01-02", 1050), null, null, bad);
+  expectEq(`${label}: settings reason wins over missing closes and stamp`, noData.benchmark.reason, "benchmark settings missing");
   expectEq(`${label}: gap`, res.gapEur, null);
   expectPct2(`${label}: account xirr still computed`, res.account.xirr, "5.00");
 }

@@ -202,12 +202,21 @@ function trimScanBars(payload) {
   return { generated_utc: payload.generated_utc, symbols };
 }
 
+// A malformed body must reject so the merge keeps the last good cached copy.
+function checkCandles(payload) {
+  const list = payload?.candles;
+  if (!Array.isArray(list) || list.length === 0 || !list.every((c) => c && typeof c === "object")) {
+    throw new Error("unexpected candles shape");
+  }
+  return payload;
+}
+
 export async function fetchReportData() {
   const [screener, catalog, scan, candles] = await Promise.allSettled([
     fetchJson(PATH_SCREENER),
     fetchJson(PATH_CATALOG),
     fetchJson(PATH_SCAN_BARS).then(trimScanBars),
-    fetchJson(PATH_CANDLES),
+    fetchJson(PATH_CANDLES).then(checkCandles),
   ]);
   if (screener.status === "rejected" || catalog.status === "rejected") {
     const reason = (screener.status === "rejected" ? screener : catalog).reason;
