@@ -9,10 +9,10 @@ export function createEnsureScreenerChecked(deps) {
 
     inFlight = (async () => {
       try {
-        const bundle = await deps.fetchScreenerData();
-        await deps.saveScreenerBundle(bundle);
-        deps.onSuccess?.(bundle);
-        return bundle;
+        const bundle = await deps.fetchReportData();
+        const { bundle: merged } = await deps.saveScreenerBundle(bundle);
+        deps.onSuccess?.(merged);
+        return merged;
       } catch (err) {
         deps.onFailure?.(err);
         throw err;

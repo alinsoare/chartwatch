@@ -26,7 +26,8 @@ context: |
   pressing a sync control, startup auto-sync, fetch-on-view, live streaming
   quotes, websockets, or any network call triggered merely by loading/viewing
   a chart. Named exception (reports page only): the XTB reports page always
-  fetches `data/screener-scores.json` and `data/catalog.json` on every page load
+  fetches `data/screener-scores.json`, `data/catalog.json`, `data/scan-bars.json`
+  and `data/candles/VWCE.DE/d1.json` on every page load
   and after every import, including when no report is cached yet — this is the
   automatic screener check, not chart market-data sync. The release workflow's
   weekday CI schedule (03:00 and 15:00 UTC, Monday to Friday) is a separate exception that
@@ -45,7 +46,7 @@ context: |
   not a hard requirement, unless the proposal says otherwise.
 
 orchestration:
-  tool: cursor
+  tool: claude-code
   gate_quick: "for f in tests/js/run_*.mjs; do node $f >/dev/null || { echo FAIL $f; exit 1; }; done"
   gate_full: "uv run python -m pytest && for f in tests/js/run_*.mjs; do node $f || exit 1; done && uvx vulture src --min-confidence 80"
 

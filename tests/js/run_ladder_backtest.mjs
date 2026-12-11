@@ -7,8 +7,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { computeLadders } from "../../web/reports/ladder.js";
 import { computeRankings } from "../../web/reports/rank.js";
-import { defaultSettings, RUNG_AMOUNTS_EUR } from "../../web/reports/settings.js";
+import { defaultSettings } from "../../web/reports/settings.js";
 import { scoreInstrument } from "../../web/screener/score.js";
+import { STATIC_SCHEDULE } from "../../tools/ladder_static_schedule.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HARNESS = path.join(HERE, "..", "..", "tools", "ladder_backtest.mjs");
@@ -104,7 +105,7 @@ function isoDay(bar) {
  * Rung adds follow the real recommendation, exactly as the live ladder does.
  */
 function replayEntry(entry) {
-  const settings = defaultSettings();
+  const settings = { ...defaultSettings(), ...STATIC_SCHEDULE };
   const openIdx = bars.findIndex((b) => isoDay(b) === entry.openDate);
   const closeIdx = bars.findIndex((b) => isoDay(b) === entry.closeDate);
   if (openIdx < 0 || closeIdx <= openIdx) return null;
@@ -115,7 +116,7 @@ function replayEntry(entry) {
       category: "ETF",
       direction: "long",
       positionId: "1",
-      volume: RUNG_AMOUNTS_EUR[0] / entry.basePrice,
+      volume: STATIC_SCHEDULE.rungAmountsEur[0] / entry.basePrice,
       openPrice: entry.basePrice,
       currentPrice: entry.basePrice,
       openAt: new Date(bars[openIdx].time * 1000),
@@ -145,7 +146,7 @@ function replayEntry(entry) {
         category: "ETF",
         direction: "long",
         positionId: String(legs.length + 1),
-        volume: RUNG_AMOUNTS_EUR[rungIdx] / price,
+        volume: STATIC_SCHEDULE.rungAmountsEur[rungIdx] / price,
         openPrice: price,
         currentPrice: price,
         openAt: today,

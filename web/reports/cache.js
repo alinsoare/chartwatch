@@ -154,8 +154,16 @@ export async function saveReport(parsed, categoryFilter, screenerBundle) {
 
 export async function saveScreenerBundle(bundle) {
   const existing = (await loadCache()) ?? {};
-  return saveCache({
+  const prior = existing.screener ?? {};
+  const merged = { ...bundle };
+  if (bundle.scanBars === undefined) merged.scanBars = prior.scanBars;
+  if (bundle.benchmarkCandles === undefined) {
+    merged.benchmarkCandles = prior.benchmarkCandles;
+    merged.benchmarkCandlesStamp = prior.benchmarkCandlesStamp;
+  }
+  const res = await saveCache({
     report: existing.report ?? null,
-    screener: bundle,
+    screener: merged,
   });
+  return { bundle: merged, persisted: res.persisted };
 }

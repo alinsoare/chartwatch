@@ -1,22 +1,15 @@
 /** Strategy and ranking constants (shipped values; no settings UI in v1). */
 
-export const RUNG_AMOUNTS_EUR = [300, 500, 800, 1300];
+/** Each rung's entry amount as a percentage of Account equity. */
+export const RUNG_EQUITY_PCT = [8, 13, 21];
 
-/** Cumulative invested through each rung (derived from RUNG_AMOUNTS_EUR). */
-export const RUNG_CUMULATIVE_EUR = RUNG_AMOUNTS_EUR.reduce((acc, amt, i) => {
-  acc.push((acc[i - 1] ?? 0) + amt);
-  return acc;
-}, []);
+export const RUNG_TRIGGERS_PCT = [null, -23.6, -38.2];
 
-export const RUNG_TRIGGERS_PCT = [null, -23.6, -38.2, -61.8];
-
-export const RUNG_NET_TP_PCT = [8, 5, 3, 2];
+export const RUNG_NET_TP_PCT = [8, 5, 3];
 
 export const TAX_RATE = 0.1;
 
 export const MIN_NET_PROFIT_EUR = 15;
-
-export const MAX_LADDER_BUDGET_EUR = 2900;
 
 export const ESCALATION_STEP_PCT = 1;
 
@@ -48,6 +41,14 @@ export const WATCH_LIST_CAP = 10;
 
 export const SCREENER_STALE_HOURS = 18;
 
+export const ATR_PERIOD = 14;
+
+export const ATR_MULTIPLIER = 2.5;
+
+export const BENCHMARK_TICKER = "VWCE.DE";
+
+export const BENCHMARK_MAX_CLOSE_GAP_DAYS = 7;
+
 /** Same-listing suffix aliases (broker suffix → Yahoo/catalog suffix). */
 export const SUFFIX_ALIAS_TABLE = [
   [".FR", ".PA"],
@@ -78,12 +79,13 @@ export function netProfitFromGross(grossEur, taxRate = TAX_RATE) {
 
 export function defaultSettings() {
   return {
-    rungAmountsEur: [...RUNG_AMOUNTS_EUR],
+    rungEquityPct: [...RUNG_EQUITY_PCT],
+    // Explicit EUR amounts override equity sizing; only the backtest harness sets them.
+    rungAmountsEur: null,
     rungTriggersPct: [...RUNG_TRIGGERS_PCT],
     rungNetTpPct: [...RUNG_NET_TP_PCT],
     taxRate: TAX_RATE,
     minNetProfitEur: MIN_NET_PROFIT_EUR,
-    maxLadderBudgetEur: MAX_LADDER_BUDGET_EUR,
     escalationStepPct: ESCALATION_STEP_PCT,
     escalationPeriodDays: ESCALATION_PERIOD_DAYS,
     equityCapPct: EQUITY_CAP_PCT,
@@ -96,6 +98,10 @@ export function defaultSettings() {
     semaphoreGreenMinWinRate: SEMAPHORE_GREEN_MIN_WIN_RATE,
     watchListCap: WATCH_LIST_CAP,
     screenerStaleHours: SCREENER_STALE_HOURS,
+    atrPeriod: ATR_PERIOD,
+    atrMultiplier: ATR_MULTIPLIER,
+    benchmarkTicker: BENCHMARK_TICKER,
+    benchmarkMaxCloseGapDays: BENCHMARK_MAX_CLOSE_GAP_DAYS,
     suffixAliasTable: SUFFIX_ALIAS_TABLE.map(([a, b]) => [a, b]),
   };
 }

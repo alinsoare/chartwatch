@@ -78,8 +78,9 @@
  */
 import { computeLadders } from "../web/reports/ladder.js";
 import { computeRankings } from "../web/reports/rank.js";
-import { defaultSettings, RUNG_AMOUNTS_EUR } from "../web/reports/settings.js";
+import { defaultSettings } from "../web/reports/settings.js";
 import { scoreInstrument } from "../web/screener/score.js";
+import { STATIC_SCHEDULE } from "./ladder_static_schedule.mjs";
 
 const [
   ,
@@ -168,7 +169,7 @@ function entryFires(sc) {
 const IS_MONDAY_MODE = SIGNAL.startsWith("monday");
 const MONDAY_GATED = SIGNAL === "monday-score1" || SIGNAL === "monday-macd";
 
-const settings = defaultSettings();
+const settings = { ...defaultSettings(), ...STATIC_SCHEDULE };
 
 let openLegs = null;
 let entryCount = 0;
@@ -230,7 +231,7 @@ for (let i = startIndex; i < bars.length; i++) {
           category: "ETF",
           direction: "long",
           positionId: "1",
-          volume: RUNG_AMOUNTS_EUR[0] / fillPrice,
+          volume: settings.rungAmountsEur[0] / fillPrice,
           openPrice: fillPrice,
           currentPrice: fillPrice,
           openAt: today,
@@ -290,7 +291,7 @@ for (let i = startIndex; i < bars.length; i++) {
       category: "ETF",
       direction: "long",
       positionId: String(openLegs.length + 1),
-      volume: RUNG_AMOUNTS_EUR[rungIdx] / price,
+      volume: settings.rungAmountsEur[rungIdx] / price,
       openPrice: price,
       currentPrice: price,
       openAt: today,

@@ -160,53 +160,9 @@ export function screenerStatusForTicker(resolution, screenerPayload, settings = 
   };
 }
 
-/**
- * Exit status of a TP-reached ladder from the screener snapshot's MACD exit
- * event. Returns null unless the active rung's level is reached.
- */
-export function exitStatusForLadder(lad, catalog, screenerPayload, settings = defaultSettings()) {
-  if (lad?.levels?.[lad.activeRung - 1]?.reached !== true) return null;
-
-  const generatedUtc = screenerPayload?.generated_utc;
-  // Accepted edge: staleness is only "older than screenerStaleHours". A missing
-  // or unparseable generated_utc is never stale here, so it can yield "sell".
-  // The shipped pipeline always stamps generated_utc (src/chartwatch/contract.py),
-  // and screenerStatusForTicker uses the same age test.
-  if (generatedUtc) {
-    const ageMs = Date.now() - Date.parse(generatedUtc);
-    const staleMs = settings.screenerStaleHours * 3600 * 1000;
-    if (ageMs > staleMs) return { status: "stale", generatedUtc };
-  }
-
-  const resolution = resolveTicker(lad.ticker, lad.name, catalog, screenerPayload, settings);
-  if (resolution.status !== "resolved") {
-    return {
-      status: "unconfirmed",
-      reason: resolution.reason ?? resolution.status,
-      generatedUtc,
-    };
-  }
-
-  const resolved = {
-    generatedUtc,
-    screenerKey: resolution.screenerKey,
-    matchedName: resolution.matchedName,
-  };
-  const entry = screenerPayload?.symbols?.[resolution.screenerKey];
-  if (!entry) return { status: "unconfirmed", reason: "no-data", ...resolved };
-  if (entry.status !== "screened") {
-    return { status: "unconfirmed", reason: entry.status ?? "not-screened", ...resolved };
-  }
-  if (typeof entry.macdExit !== "boolean") {
-    return { status: "unconfirmed", reason: "no-exit-data", ...resolved };
-  }
-  return { status: entry.macdExit ? "sell" : "holding", ...resolved };
-}
-
 export function attachScreenerToLadders(ladders, catalog, screenerPayload, settings) {
   return ladders.map((lad) => {
-    const exit = exitStatusForLadder(lad, catalog, screenerPayload, settings);
-    if (!lad.recommendation) return { ...lad, screener: null, exit };
+    if (!lad.recommendation) return { ...lad, screener: null };
     const resolution = resolveTicker(
       lad.ticker,
       lad.name,
@@ -219,25 +175,69 @@ export function attachScreenerToLadders(ladders, catalog, screenerPayload, setti
     if (screener.status === "confirmed" && screener.score >= 1) {
       recommendedBadge = screener.marks ?? 1;
     }
-    return { ...lad, screener, recommendedBadge, exit };
+    return { ...lad, screener, recommendedBadge };
   });
 }
 
-export async function fetchScreenerData() {
-  const [screenerRes, catalogRes] = await Promise.all([
-    fetch("../data/screener-scores.json"),
-    fetch("../data/catalog.json"),
-  ]);
-  if (!screenerRes.ok || !catalogRes.ok) {
-    throw new Error(
-      `Screener fetch failed (${screenerRes.status}/${catalogRes.status})`,
-    );
+const PATH_SCREENER = "../data/screener-scores.json";
+const PATH_CATALOG = "../data/catalog.json";
+const PATH_SCAN_BARS = "../data/scan-bars.json";
+const PATH_CANDLES = "../data/candles/VWCE.DE/d1.json";
+
+async function fetchJson(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path} (${res.status})`);
+  return res.json();
+}
+
+// Only generated_utc and each symbol's d1 are read downstream; the rest is not cached.
+function trimScanBars(payload) {
+  const symbolMap = payload?.symbols;
+  if (!symbolMap || typeof symbolMap !== "object" || Array.isArray(symbolMap)) {
+    throw new Error("unexpected scan-bars shape");
   }
-  const screener = await screenerRes.json();
-  const catalog = await catalogRes.json();
-  return {
-    screener,
-    catalog,
+  const symbols = {};
+  for (const [key, entry] of Object.entries(symbolMap)) {
+    symbols[key] = entry?.d1 ? { d1: entry.d1 } : {};
+  }
+  return { generated_utc: payload.generated_utc, symbols };
+}
+
+// A malformed body must reject so the merge keeps the last good cached copy.
+function checkCandles(payload) {
+  const list = payload?.candles;
+  const usable = (c) => Number.isFinite(c?.time) && Number.isFinite(c.close) && c.close > 0;
+  if (!Array.isArray(list) || list.length === 0 || !list.every(usable)) {
+    throw new Error("unexpected candles shape");
+  }
+  return payload;
+}
+
+export async function fetchReportData() {
+  const [screener, catalog, scan, candles] = await Promise.allSettled([
+    fetchJson(PATH_SCREENER),
+    fetchJson(PATH_CATALOG),
+    fetchJson(PATH_SCAN_BARS).then(trimScanBars),
+    fetchJson(PATH_CANDLES).then(checkCandles),
+  ]);
+  if (screener.status === "rejected" || catalog.status === "rejected") {
+    const reason = (screener.status === "rejected" ? screener : catalog).reason;
+    throw new Error(`Screener fetch failed: ${reason?.message ?? reason}`);
+  }
+  const failures = [];
+  if (scan.status === "rejected") failures.push(PATH_SCAN_BARS);
+  if (candles.status === "rejected") failures.push(PATH_CANDLES);
+  const scanBars = scan.status === "fulfilled" ? scan.value : undefined;
+  const bundle = {
+    screener: screener.value,
+    catalog: catalog.value,
+    scanBars,
+    benchmarkCandles: candles.status === "fulfilled" ? candles.value : undefined,
+    failures,
     fetchedAt: new Date().toISOString(),
   };
+  if (bundle.benchmarkCandles !== undefined) {
+    bundle.benchmarkCandlesStamp = scanBars?.generated_utc ?? null;
+  }
+  return bundle;
 }

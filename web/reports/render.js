@@ -1,5 +1,5 @@
 import { signalSeverity } from "./rank.js";
-import { computeScopedSummary } from "./summary.js";
+import { accountEquity, computeScopedSummary } from "./summary.js";
 
 const TABS = [
   { id: "ladders", label: "Open ladders & TP projections" },
@@ -27,6 +27,7 @@ const FLAG_CHIP_WARN = new Set([
   "over-budget",
   "equity-cap-breach",
   "no-averaging-into-red",
+  "rung-sizing-undeterminable",
 ]);
 
 function esc(text) {
@@ -133,7 +134,7 @@ function basisPill(label) {
   return `<span class="pill basis-pill">${esc(label)}</span>`;
 }
 
-function flagChips(lad) {
+export function flagChips(lad) {
   const list = lad.flags;
   if (!Array.isArray(list) || !list.length) {
     return '<span class="chip chip-ok">Compliant</span>';
@@ -152,7 +153,7 @@ function recommendedBadgeLabel(badge) {
   return RECOMMENDED_BADGE[n] ?? RECOMMENDED_BADGE[1];
 }
 
-function screenerTooltipAttrs(screener, ticker) {
+function screenerTooltipAttrs(screener, ticker, source = "screener") {
   if (!screener) return "";
   const bits = [];
   if (screener.screenerKey && screener.screenerKey !== ticker) {
@@ -160,7 +161,7 @@ function screenerTooltipAttrs(screener, ticker) {
   }
   if (screener.generatedUtc) bits.push(screener.generatedUtc);
   if (!bits.length) return "";
-  return ` title="${esc(`screener ${bits.join(" ")}`)}"`;
+  return ` title="${esc(`${source} ${bits.join(" ")}`)}"`;
 }
 
 function stripFreshPrefix(label, prefix) {
@@ -340,12 +341,14 @@ export function ladderSortMeta(lad, equity) {
   };
 }
 
-function formatTpLine(lvl, lad) {
+export function formatTpLine(lvl, lad) {
   const basis =
     lvl.basis === "current-position"
       ? `current position (${fmtEur(lad.invested)})`
       : `staged plan (${fmtEur(lvl.cumulativeEur)})`;
-  const escalated = lvl.escalated ? " · escalated" : "";
+  const escalated = lvl.escalated
+    ? ` · escalated from ${lvl.configuredNetPct} %`
+    : "";
   const state =
     lvl.rung === lad.activeRung && lvl.reached != null
       ? lvl.reached
@@ -398,26 +401,91 @@ export function renderRecommendationCallout(lad) {
   return `<div class="ladder-callout"${tip}>Next R${esc(String(rec.tier))}: shortfall ${shortfall} ${badgeHtml}</div>`;
 }
 
+function fmtExitPrice(n) {
+  return Number.isFinite(n) ? n.toFixed(4) : "—";
+}
+
 export function renderExitCallout(lad) {
-  if (lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
-  const exit = lad.exit;
+  const exit = lad?.exit;
+  if (exit == null && lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
   const status = exit?.status;
-  const tip = screenerTooltipAttrs(exit, lad.ticker);
+  const title = screenerTooltipAttrs(exit, lad.ticker, "daily bars");
+  const tip = title ? `${title} tabindex="0"` : "";
   let inner;
   if (status === "sell") {
-    inner = `<span class="badge badge-sell"${tip}>SELL SIGNAL</span>`;
+    inner = `<span class="badge badge-sell"${tip}>SELL SIGNAL</span> <span class="callout-note">Last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}) below trailing level ${esc(fmtExitPrice(exit.trailingLevel))}.</span>`;
   } else if (status === "holding") {
-    inner = `<span class="badge badge-holding"${tip}>HOLDING FOR EXIT</span> <span class="callout-note">No MACD exit event yet.</span>`;
+    inner = `<span class="badge badge-holding"${tip}>HOLDING FOR EXIT</span> <span class="callout-note">Trailing level ${esc(fmtExitPrice(exit.trailingLevel))}; last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}).</span>`;
   } else if (status === "stale") {
     const stamp = exit.generatedUtc ?? "unknown time";
-    inner = `<span class="callout-note">Exit unconfirmed: screener snapshot stale (${esc(stamp)})</span>`;
+    inner = `<span class="callout-note"${tip}>Exit unconfirmed: daily bars stale (${esc(stamp)})</span>`;
   } else if (status === "unconfirmed") {
     const reason = exit.reason ?? "unknown";
     inner = `<span class="callout-note"${tip}>Exit unconfirmed: ${esc(reason)}</span>`;
   } else {
-    inner = `<span class="callout-note">Exit unconfirmed: screener not checked</span>`;
+    inner = `<span class="callout-note">Exit unconfirmed: daily bars not checked</span>`;
   }
   return `<div class="ladder-callout ladder-exit-callout">${inner}</div>`;
+}
+
+function benchmarkStat(label, text, signCls, reason) {
+  if (text != null) return summaryStat(label, esc(text), signCls);
+  const tip = ` title="${esc(reason ?? "undeterminable")}" tabindex="0"`;
+  return `<span class="stat"><span class="k">${esc(label)}</span><span class="v na"${tip}>undeterminable</span></span>`;
+}
+
+function fmtSignedPct(n) {
+  const body = n.toFixed(2);
+  return n > 0 ? `+${body}%` : `${body}%`;
+}
+
+export function renderBenchmarkStats(benchmark, { subset = false } = {}) {
+  const suffix = subset ? " (account)" : "";
+  const missing = "benchmark not computed";
+  const acct = benchmark?.account;
+  const bench = benchmark?.benchmark;
+  // Rounded before signing so a value inside ±0.005 reads as an unsigned, unstyled zero.
+  const cents = (v) => (Number.isFinite(v) ? Number(v.toFixed(2)) + 0 : null);
+  const pct = (v) => (v != null ? fmtSignedPct(v) : null);
+  const acctRate = cents(acct?.xirr);
+  const benchRate = cents(bench?.xirr);
+  const gap = cents(benchmark?.gapEur);
+  return [
+    benchmarkStat(`XIRR${suffix}`, pct(acctRate), signClass(acctRate), acct?.reason ?? missing),
+    benchmarkStat(`VWCE.DE XIRR${suffix}`, pct(benchRate), signClass(benchRate), bench?.reason ?? missing),
+    benchmarkStat(
+      `vs VWCE.DE${suffix}`,
+      gap != null ? fmtEurAmount(gap, { signed: true }) : null,
+      signClass(gap),
+      benchmark?.gapReason ?? missing,
+    ),
+  ].join("\n        ");
+}
+
+function ladderRowCells(lad, equity, strategyHtml) {
+  const name = lad.name || "—";
+  const dir = lad.direction === "short" ? "Short" : "Long";
+  const unrealCls = signClass(lad.unrealized);
+  return `
+        <td class="instrument-cell"><span class="instrument-name">${esc(name)}</span> <span class="badge badge-dir">${esc(dir)}</span></td>
+        <td><span class="ticker-code">${esc(lad.ticker)}</span></td>
+        <td>${esc(lad.category || "—")}</td>
+        <td>${strategyHtml}</td>
+        <td class="num">${lad.legCount ?? lad.legs?.length ?? 0}</td>
+        <td class="num">${volumeCellHtml(lad.legs)}</td>
+        <td class="num">${lad.invested != null ? fmtEurAmount(lad.invested) : "—"}</td>
+        <td class="num">${entryPctCellHtml(lad.invested, equity)}</td>
+        <td class="num">${lad.blendedAverage != null ? lad.blendedAverage.toFixed(4) : "—"}</td>
+        <td class="num">${lad.currentPrice != null ? lad.currentPrice.toFixed(4) : "—"}</td>
+        <td class="num ${unrealCls}">${plCell(lad)}</td>
+        <td class="num">${lad.ageDays != null ? lad.ageDays.toFixed(1) : "—"}</td>
+        <td class="flags-cell">${flagChips(lad)}</td>`;
+}
+
+export function renderSizingUndeterminableRow(lad, equity = null) {
+  const reason = lad.sizingReason ?? "rung sizing undeterminable";
+  const strategy = `<span class="badge badge-muted">${esc(ladderStrategyLabel(lad))}</span> <span class="sizing-reason">${esc(reason)}</span>`;
+  return ladderRowCells(lad, equity, strategy);
 }
 
 export function createRenderer(root) {
@@ -564,7 +632,7 @@ export function createRenderer(root) {
     return wrap;
   }
 
-  function renderSummary(parsed, rankings, ladders, filterSet, categories) {
+  function renderSummary(parsed, rankings, ladders, filterSet, categories, benchmark) {
     const m = parsed.metadata;
     const scoped = computeScopedSummary(
       parsed,
@@ -589,6 +657,7 @@ export function createRenderer(root) {
         ${summaryStat("Closed", String(scoped.closedCount), "")}
         ${summaryStat("Legs", String(scoped.openLegCount), "")}
         ${summaryStat(equityLabel, equityValue, signClass(scoped.equity))}
+        ${renderBenchmarkStats(benchmark, { subset: scoped.subset })}
       </div>
       ${
         scoped.subset
@@ -759,26 +828,13 @@ export function createRenderer(root) {
     const tbody = document.createElement("tbody");
     const colCount = headers.length;
     for (const lad of rows) {
-      const name = lad.name || "—";
-      const dir = lad.direction === "short" ? "Short" : "Long";
-      const unrealCls = signClass(lad.unrealized);
       const tr = document.createElement("tr");
       const hasRungs = !lad.unsupported && lad.levels?.length > 0;
       tr.className = hasRungs ? "ladder-row has-rungs" : "ladder-row";
-      tr.innerHTML = `
-        <td class="instrument-cell"><span class="instrument-name">${esc(name)}</span> <span class="badge badge-dir">${esc(dir)}</span></td>
-        <td><span class="ticker-code">${esc(lad.ticker)}</span></td>
-        <td>${esc(lad.category || "—")}</td>
-        <td>${strategyCell(lad)}</td>
-        <td class="num">${lad.legCount}</td>
-        <td class="num">${volumeCellHtml(lad.legs)}</td>
-        <td class="num">${lad.invested != null ? fmtEurAmount(lad.invested) : "—"}</td>
-        <td class="num">${entryPctCellHtml(lad.invested, equity)}</td>
-        <td class="num">${lad.blendedAverage != null ? lad.blendedAverage.toFixed(4) : "—"}</td>
-        <td class="num">${lad.currentPrice != null ? lad.currentPrice.toFixed(4) : "—"}</td>
-        <td class="num ${unrealCls}">${plCell(lad)}</td>
-        <td class="num">${lad.ageDays != null ? lad.ageDays.toFixed(1) : "—"}</td>
-        <td class="flags-cell">${flagChips(lad)}</td>`;
+      const undeterminable = lad.flags?.includes?.("rung-sizing-undeterminable");
+      tr.innerHTML = undeterminable
+        ? renderSizingUndeterminableRow(lad, equity)
+        : ladderRowCells(lad, equity, strategyCell(lad));
       tbody.append(tr);
 
       if (!lad.unsupported && lad.levels?.length) {
@@ -815,12 +871,12 @@ export function createRenderer(root) {
     els.dashboard?.classList.remove("hidden");
 
     renderCategoryFilters(categories, filterSet, state.onFilterChange);
-    renderSummary(parsed, rankings, ladders, filterSet, categories);
+    renderSummary(parsed, rankings, ladders, filterSet, categories, state.benchmark);
 
     const rankRows = rankings.ranking.filter((r) =>
       categoryAllowed(r.category, filterSet),
     );
-    const equity = parsed.metadata?.equity ?? null;
+    const equity = accountEquity(parsed.metadata);
     const ladderRows = ladders
       .filter((l) =>
         categoryAllowed(l.category || l.legs?.[0]?.category, filterSet),

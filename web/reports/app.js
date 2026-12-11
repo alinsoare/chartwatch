@@ -2,6 +2,8 @@ import { parseReportFile } from "./parse.js";
 import { computeRankings } from "./rank.js";
 import { computeLadders } from "./ladder.js";
 import { defaultSettings } from "./settings.js";
+import { attachExitToLadders } from "./exit.js";
+import { computeBenchmark } from "./benchmark.js";
 import {
   loadCache,
   saveReport,
@@ -10,7 +12,7 @@ import {
   isStorageDenied,
 } from "./cache.js";
 import {
-  fetchScreenerData,
+  fetchReportData,
   attachScreenerToLadders,
 } from "./screener.js";
 import { createEnsureScreenerChecked } from "./screenerCheck.js";
@@ -43,11 +45,25 @@ function rebuild() {
       settings,
     );
   }
+  const catalog = screenerBundle?.catalog;
+  ladders = attachExitToLadders(
+    ladders,
+    catalog,
+    catalog ? screenerBundle.scanBars ?? null : null,
+    settings,
+  );
+  const benchmark = computeBenchmark(
+    parsed,
+    screenerBundle?.benchmarkCandles,
+    screenerBundle?.benchmarkCandlesStamp,
+    settings,
+  );
   const categories = deriveCategories(parsed);
   ui.render({
     parsed,
     rankings,
     ladders,
+    benchmark,
     filterSet,
     categories,
     onFilterChange: async () => {
@@ -83,12 +99,22 @@ async function persist() {
   }
 }
 
+function retryCheck() {
+  void ensureScreenerChecked({ force: true }).catch(() => {});
+}
+
 const ensureScreenerChecked = createEnsureScreenerChecked({
-  fetchScreenerData,
+  fetchReportData,
   saveScreenerBundle,
   onSuccess(bundle) {
     screenerBundle = bundle;
     ui.clearScreenerFailure();
+    if (bundle.failures?.length) {
+      ui.showScreenerFailure(
+        `Screener check incomplete: could not load ${bundle.failures.join(", ")}`,
+        { onRetry: retryCheck },
+      );
+    }
     ui.setFreshness(
       reportFreshnessLabel(),
       screenerFreshnessLabel(screenerBundle),
@@ -98,9 +124,7 @@ const ensureScreenerChecked = createEnsureScreenerChecked({
   },
   onFailure(err) {
     ui.showScreenerFailure(`Screener check failed: ${err.message}`, {
-      onRetry: () => {
-        void ensureScreenerChecked({ force: true }).catch(() => {});
-      },
+      onRetry: retryCheck,
     });
   },
 });
@@ -163,12 +187,12 @@ fileInput.addEventListener("change", () => {
 async function boot() {
   ui.render({ parsed: null });
   const cached = await loadCache();
+  screenerBundle = cached?.screener ?? null;
 
   if (cached?.report) {
     parsed = deserializeReport(cached.report);
     if (parsed) {
       filterSet = new Set(cached.report.categoryFilter ?? deriveCategories(parsed));
-      screenerBundle = cached.screener ?? null;
 
       ui.setFreshness(
         parsed.metadata.asOf
