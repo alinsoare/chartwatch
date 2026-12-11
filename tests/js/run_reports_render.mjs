@@ -268,12 +268,12 @@ if (typeof render.renderBenchmarkStats === "function") {
   check("benchmark: zero rate has no sign and no style", zero.includes(">0.00%<") && !zero.includes("pos") && !zero.includes("neg"), zero);
 
   const tiny = renderBenchmarkStats(
-    { account: { xirr: -0.004, reason: null }, benchmark: { xirr: 0.004, value: 1, reason: null }, gapEur: 0, gapReason: null },
+    { account: { xirr: -0.004, reason: null }, benchmark: { xirr: 0.004, value: 1, reason: null }, gapEur: -0.004, gapReason: null },
     {},
   );
   check(
-    "benchmark: rate rounding to zero has no sign and no style",
-    tiny.split(">0.00%<").length - 1 === 2 && !tiny.includes("-0.00%") && !tiny.includes("+0.00%") && !tiny.includes("pos") && !tiny.includes("neg"),
+    "benchmark: rate or gap rounding to zero has no sign and no style",
+    tiny.split(">0.00%<").length - 1 === 2 && tiny.includes(">0.00 EUR<") && !tiny.includes("-0.00") && !tiny.includes("+0.00") && !tiny.includes("pos") && !tiny.includes("neg"),
     tiny,
   );
 

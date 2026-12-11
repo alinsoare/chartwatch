@@ -28,15 +28,18 @@ function dayIndex(day) {
   return Date.parse(`${day}T00:00:00Z`) / DAY_MS;
 }
 
+function isDepositType(type) {
+  return String(type ?? "").toLowerCase().includes("deposit");
+}
+
 function isExternalType(type) {
-  const t = String(type ?? "").toLowerCase();
-  return t.includes("deposit") || t.includes("withdraw");
+  return isDepositType(type) || String(type ?? "").toLowerCase().includes("withdraw");
 }
 
 export function externalFlows(cashFlows) {
   const rows = Array.isArray(cashFlows) ? cashFlows : [];
   const external = rows.filter((r) => isExternalType(r?.type));
-  if (external.length === 0) return { flows: null, reason: REASON_NO_DEPOSITS };
+  if (!external.some((r) => isDepositType(r.type))) return { flows: null, reason: REASON_NO_DEPOSITS };
 
   const flows = [];
   for (const r of external) {
@@ -44,11 +47,10 @@ export function externalFlows(cashFlows) {
     if (!date || typeof r.amount !== "number" || !Number.isFinite(r.amount)) {
       return { flows: null, reason: REASON_BAD_ROW };
     }
-    flows.push({ date, amount: r.amount, deposit: String(r.type).toLowerCase().includes("deposit") });
+    flows.push({ date, amount: r.amount, deposit: isDepositType(r.type) });
   }
 
-  const deposits = flows.filter((f) => f.deposit);
-  const earliest = (deposits.length ? deposits : flows).reduce((m, f) => (f.date < m ? f.date : m), "9999-12-31");
+  const earliest = flows.reduce((m, f) => (f.deposit && f.date < m ? f.date : m), "9999-12-31");
   for (const r of rows) {
     const day = utcDay(r?.time);
     if (day && day < earliest) return { flows: null, reason: REASON_LATE_START };
@@ -185,7 +187,12 @@ export function computeBenchmark(parsed, candlesPayload, snapshotUtc, settings) 
   const meta = parsed?.metadata ?? {};
   const asOfDay = utcDay(meta.asOf);
   const equityOk = typeof meta.equity === "number" && Number.isFinite(meta.equity) && !meta.equityUndeterminable;
-  const equityReason = equityOk ? null : meta.equityUndeterminable || "account equity is undeterminable";
+  const parserReason = meta.equityUndeterminable;
+  const equityReason = equityOk
+    ? null
+    : typeof parserReason === "string" && parserReason
+      ? parserReason
+      : "account equity is undeterminable";
 
   let account;
   if (flowsReason) account = { xirr: null, reason: flowsReason };

@@ -72,6 +72,12 @@ const payload = (...pairs) => ({ symbol: "VWCE.DE", timeframe: "d1", candles: pa
 }
 
 {
+  const res = externalFlows([wd(-500, "2025-01-02"), row("Stock purchase", -100, "2025-01-03T09:00:00Z")]);
+  expectEq("withdrawals without a deposit: flows", res.flows, null);
+  expectEq("withdrawals without a deposit: reason", res.reason, "no deposits in the report");
+}
+
+{
   const res = externalFlows([row("IKE DEPOSIT", 500, "2025-03-03T09:00:00Z")]);
   expectEq("case-insensitive reason", res.reason, null);
   expectEq("case-insensitive count", res.flows?.length, 1);
@@ -222,6 +228,12 @@ const yearStamp = "2026-01-03T15:00:00Z";
   expectEq("flagged equity with a number: account reason", res.account.reason, "Open Positions value header not found");
   expectEq("flagged equity with a number: gap", res.gapEur, null);
   expectEq("flagged equity with a number: gap reason", res.gapReason, "Open Positions value header not found");
+}
+
+{
+  const res = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-01-02", null, true), yearCandles, yearStamp, settings);
+  expectEq("non-text equity flag: account reason", res.account.reason, "account equity is undeterminable");
+  expectEq("non-text equity flag: gap reason", res.gapReason, "account equity is undeterminable");
 }
 
 for (const [label, candles] of [

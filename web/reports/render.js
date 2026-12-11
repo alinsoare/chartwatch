@@ -444,12 +444,12 @@ export function renderBenchmarkStats(benchmark, { subset = false } = {}) {
   const missing = "benchmark not computed";
   const acct = benchmark?.account;
   const bench = benchmark?.benchmark;
-  // Rounded before signing so a rate inside ±0.005 reads as an unsigned, unstyled 0.00%.
-  const rate = (r) => (Number.isFinite(r?.xirr) ? Number(r.xirr.toFixed(2)) + 0 : null);
+  // Rounded before signing so a value inside ±0.005 reads as an unsigned, unstyled zero.
+  const cents = (v) => (Number.isFinite(v) ? Number(v.toFixed(2)) + 0 : null);
   const pct = (v) => (v != null ? fmtSignedPct(v) : null);
-  const acctRate = rate(acct);
-  const benchRate = rate(bench);
-  const gap = Number.isFinite(benchmark?.gapEur) ? benchmark.gapEur : null;
+  const acctRate = cents(acct?.xirr);
+  const benchRate = cents(bench?.xirr);
+  const gap = cents(benchmark?.gapEur);
   return [
     benchmarkStat(`XIRR${suffix}`, pct(acctRate), signClass(acctRate), acct?.reason ?? missing),
     benchmarkStat(`VWCE.DE XIRR${suffix}`, pct(benchRate), signClass(benchRate), bench?.reason ?? missing),

@@ -11,7 +11,7 @@ The system SHALL take as the account's external cash flows exactly the Cash Oper
 
 The flows SHALL be **undeterminable**, with the stated reason, when:
 
-- no row is a deposit or withdrawal ("no deposits in the report");
+- no row is a deposit ("no deposits in the report"), whether or not there are withdrawals;
 - a deposit or withdrawal row has no parsable `Time` or no parsable `Amount` ("deposit or withdrawal row without a date or amount"), rather than skipping that row;
 - any Cash Operations row is dated strictly before the earliest deposit ("report does not start at the account's first deposit"), since the report then omits an opening balance;
 - any open leg or closed trade has an open time dated strictly before the earliest deposit ("report does not start at the account's first deposit"), since a position cannot predate the money that bought it in a full-history report.
