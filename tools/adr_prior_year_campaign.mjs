@@ -166,6 +166,14 @@ if (process.argv.includes("--atr-variants")) {
   if (process.argv.includes("--only-atr")) VARIANTS.splice(0, VARIANTS.length - 12);
 }
 
+// --extra-variants file.json: [{adr, group, label, args}] appended as portfolio strategies; --only-extra keeps just those, to be combined with a full run.
+const EXTRA = optArg("--extra-variants");
+if (EXTRA) {
+  const list = JSON.parse(fs.readFileSync(path.resolve(EXTRA), "utf8"));
+  VARIANTS.push(...list.map((v) => P(v.adr, v.group, v.label, v.args)));
+  if (process.argv.includes("--only-extra")) VARIANTS.splice(0, VARIANTS.length - list.length);
+}
+
 // --min-score N: only the strategies that enter on the plain score signal, rerun with score >= N. Strategies with another entry
 // rule are dropped, as is the one that removes score triggers (its entries come from the pre-computed flag, not the score).
 const MIN_SCORE = optArg("--min-score");
