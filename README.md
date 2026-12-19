@@ -42,7 +42,19 @@ node tests/js/run_reports_screener_check.mjs  # four-file fetch, partial failure
 node tests/js/run_reports_atr_exit.mjs  # ATR trailing exit status (dev-time only)
 node tests/js/run_reports_benchmark.mjs # account and VWCE.DE benchmark XIRR (dev-time only)
 node tests/js/run_reports_render.mjs    # dashboard rendering (dev-time only)
+node tests/js/run_ladder_portfolio_backtest.mjs  # shared-cash ladder backtest (dev-time only)
+node tests/js/run_instrument_scorecard.mjs  # instrument scorecard (dev-time only)
+node tests/js/run_candles.mjs  # candlestick reversal patterns
+node tests/js/run_classifier_fixtures.mjs  # classifier port vs Python fixtures (dev-time only)
 ```
+
+`tools/ladder_portfolio_backtest.mjs` replays ladders across a universe from
+`data/market.db` with one cash pool, comparing static rung amounts with
+%-of-basis sizing (see ADR 0001). Options are in its header comment.
+`tools/instrument_scorecard.mjs` ranks instruments on data before `--as-of`
+only, then backtests the pick after that date against the catalog, the
+watchlist and random sets of the same size, so the ranking is tested out of
+sample.
 
 ## XTB report analysis (`web/reports/`)
 

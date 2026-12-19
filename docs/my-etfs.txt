@@ -1,0 +1,24 @@
+• iShares Core S&P 500 UCITS ETF (Acc) – CSPX / SXR8 | ISIN: IE00B5BMR087 | TER: 0.07%
+• iShares Core MSCI World UCITS ETF (Acc) – IWDA / EUNL | ISIN: IE00B4L5Y983 | TER: 0.20%
+• Vanguard FTSE All-World UCITS ETF (Acc) – VWCE / VWRA | ISIN: IE00BK5BQT80 | TER: 0.14%
+• Vanguard S&P 500 UCITS ETF (Acc) – VUAA | ISIN: IE00BFMXXD54 | TER: 0.07%
+• Amundi Core Stoxx Europe 600 UCITS ETF (Acc) – LYP6 / MEUD | ISIN: LU0908500753 | TER: 0.07%
+• iShares S&P 500 Information Technology Sector UCITS ETF (Acc) – QDVE / IUIT | ISIN: IE00B3WJKG14 | TER: 0.15%
+• Invesco EQQQ Nasdaq-100 UCITS ETF (Dist) – EQQQ | ISIN: IE0032077012 | TER: 0.30%
+• Xtrackers MSCI World Information Technology UCITS ETF – XDWT | ISIN: IE00BM67HT60 | TER: 0.25%
+• iShares AI Innovation Active UCITS ETF (Acc) – IART | ISIN: IE000G0E83X3 | TER: 0.73%
+• WisdomTree Artificial Intelligence UCITS ETF – WTAI / INTL | ISIN: IE00BDVPNG13 | TER: 0.40%
+• iShares Physical Gold ETC – IGLN / PPFB | ISIN: IE00B4ND3602 | TER: 0.12%
+• Invesco Physical Gold ETC – SGLD / 8PSG | ISIN: IE00B579F325 | TER: 0.12%
+• iShares Gold Producers UCITS ETF (Acc) – IAUP | ISIN: IE00B6R52036 | TER: 0.55%
+• iShares S&P 500 Energy Sector UCITS ETF (Acc) – IUES | ISIN: IE00B42NKQ00 | TER: 0.15%
+• iShares MSCI Europe Energy Sector UCITS ETF (Acc) – ESIE | ISIN: IE00BMW42637 | TER: 0.18%
+• Xtrackers MSCI World Health Care UCITS ETF – XDWH / XWHS | ISIN: IE00BM67HK77 | TER: 0.25%
+• iShares S&P 500 Health Care Sector UCITS ETF (Acc) – IUHC | ISIN: IE00B43HR379 | TER: 0.15%
+• Xtrackers MSCI USA Health Care UCITS ETF (Dist) – XUHC | ISIN: IE00BCHWNW54 | TER: 0.12%
+• iShares Nasdaq US Biotechnology UCITS ETF – BTEC | ISIN: IE00BYXG2H39 | TER: 0.35%
+• iShares S&P 500 Financials Sector UCITS ETF (Acc) – IUFS | ISIN: IE00B4JNQZ49 | TER: 0.15%
+• SPDR MSCI World Financials UCITS ETF (Acc) – WFIN | ISIN: IE00BYTRR970 | TER: 0.30%
+• iShares MSCI World Financials Sector ESG UCITS ETF (Dist) – WFNS | ISIN: IE00BJ5JP097 | TER: 0.18%
+• HSBC FTSE EPRA NAREIT Developed UCITS ETF (Dist) – HPRD | ISIN: IE00B5L01S80 | TER: 0.24%
+• iShares Developed Markets Property Yield UCITS ETF – IWDP | ISIN: IE00B1FZS350 | TER: 0.59%
