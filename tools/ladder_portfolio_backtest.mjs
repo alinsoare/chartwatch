@@ -247,7 +247,7 @@ const ladderLevels = (mode, { low, high, lp, lpp }) => {
 };
 const ladderEntryLimit = (mode, { low, high }) => (mode === "scaled-mid" ? (low + high) / 2 : low);
 
-export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "psar", "resistance", "tp-candle", "tp-be", "hold"];
+export const EXIT_MODES = ["tp", "tp-macd", "tp-peak", "atr:k", "atr-only:k", "atr-arm:P:k", "atr-band:k:min:max", "atr-rung:k1:k2", "psar", "resistance", "tp-candle", "tp-be", "hold"];
 const FIB_NET_TPS = [2, 3, 5, 8, 13, 21, 34];
 const BULLISH_PATTERNS = ["star", "engulfing", "hammer"];
 const CONFIRM_BARS = 3;
@@ -535,8 +535,15 @@ function entryRule(entry, swingSignals) {
 
 export function parseExit(spec) {
   if (["tp", "tp-macd", "tp-peak", "psar", "resistance", "tp-candle", "tp-be", "hold"].includes(spec)) return { label: spec, kind: spec };
-  const m = /^atr:(\d+(?:\.\d+)?)$/.exec(spec ?? "");
-  if (m && Number(m[1]) > 0) return { label: spec, kind: "atr", k: Number(m[1]) };
+  const m = /^(atr|atr-only):(\d+(?:\.\d+)?)$/.exec(spec ?? "");
+  if (m && Number(m[2]) > 0) return { label: spec, kind: m[1], k: Number(m[2]) };
+  const N = "(\\d+(?:\\.\\d+)?)";
+  const arm = new RegExp(`^atr-arm:${N}:${N}$`).exec(spec ?? "");
+  if (arm && Number(arm[2]) > 0) return { label: spec, kind: "atr-arm", armNetPct: Number(arm[1]), k: Number(arm[2]) };
+  const band = new RegExp(`^atr-band:${N}:${N}:${N}$`).exec(spec ?? "");
+  if (band && Number(band[1]) > 0 && Number(band[2]) < Number(band[3])) return { label: spec, kind: "atr-band", k: Number(band[1]), minPct: Number(band[2]), maxPct: Number(band[3]) };
+  const rung = new RegExp(`^atr-rung:${N}:${N}$`).exec(spec ?? "");
+  if (rung && Number(rung[1]) > 0 && Number(rung[2]) > 0) return { label: spec, kind: "atr-rung", k1: Number(rung[1]), k2: Number(rung[2]) };
   throw new Error(`Unknown exit mode "${spec}" (use ${EXIT_MODES.join(", ")})`);
 }
 
@@ -567,8 +574,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   if (fixedTpFromRung !== null && !(Number.isInteger(fixedTpFromRung) && fixedTpFromRung >= 1)) throw new Error(`fixedTpFromRung must be null or a positive integer, got ${JSON.stringify(fixedTpFromRung)}`);
   if (triggersPct !== null) {
     const rungs = sizing.kind === "static" ? defaultSettings().rungAmountsEur.length : sizing.pcts.length;
-    const ok =
-      Array.isArray(triggersPct) &&
+    const ok = triggersPct.atr
+      ? Array.isArray(triggersPct.atr) && triggersPct.atr.length === rungs - 1
+      : Array.isArray(triggersPct) &&
       triggersPct.length === rungs - 1 &&
       triggersPct.every((t, k) => typeof t === "number" && t > -100 && t < 0 && (k === 0 || t < triggersPct[k - 1]));
     if (!ok) throw new Error(`triggersPct must list ${rungs - 1} strictly decreasing values in (-100, 0), got ${JSON.stringify(triggersPct)}`);
@@ -875,7 +883,12 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         blocked.entries += 1;
         return;
       }
-      const settings = ladderSettings(sizing, fixedBasis ? capital : deposited + realized, escalationStepPct, triggersPct);
+      let ladderTriggers = triggersPct;
+      if (triggersPct?.atr) {
+        const atr = series.get(symbol).atr?.[i];
+        ladderTriggers = atr == null || !(atr > 0) ? null : triggersPct.atr.map((m) => Math.max(-m * (atr / price) * 100, -99));
+      }
+      const settings = ladderSettings(sizing, fixedBasis ? capital : deposited + realized, escalationStepPct, ladderTriggers);
       const amount = settings.rungAmountsEur[0];
       if (amount > cash + 1e-9 || (reservePct > 0 && cash - amount < (reservePct / 100) * (deposited + realized) - 1e-9)) {
         blocked.entries += 1;
@@ -1154,6 +1167,29 @@ function exitFill(exit, lad, s, i, bar, active) {
     const stop = Math.max(formulaTp, atr == null ? -Infinity : lad.trailHigh - exit.k * atr);
     return close < stop ? atClose("atr") : null;
   }
+  if (exit.kind === "atr-only") {
+    lad.trailHigh = Math.max(lad.trailHigh ?? -Infinity, close);
+    const atr = s.atr?.[i];
+    return atr != null && close < lad.trailHigh - exit.k * atr ? atClose("atr-only") : null;
+  }
+  if (exit.kind === "atr-arm") {
+    const armPx = active.blendedAverage * (1 + exit.armNetPct / 100 / 0.9);
+    if (lad.trailHigh == null && close < armPx) return null;
+    lad.trailHigh = Math.max(lad.trailHigh ?? -Infinity, close);
+    const atr = s.atr?.[i];
+    const stop = Math.max(armPx, atr == null ? -Infinity : lad.trailHigh - exit.k * atr);
+    return close < stop ? atClose("atr-arm") : null;
+  }
+  if (exit.kind === "atr-band" || exit.kind === "atr-rung") {
+    if (lad.trailHigh == null && !active.reached) return null;
+    lad.trailHigh = Math.max(lad.trailHigh ?? -Infinity, close);
+    const atr = s.atr?.[i];
+    let dist = null;
+    if (atr != null && exit.kind === "atr-band") dist = Math.min(Math.max(exit.k * atr, (exit.minPct / 100) * close), (exit.maxPct / 100) * close);
+    if (atr != null && exit.kind === "atr-rung") dist = (active.rung >= 2 ? exit.k2 : exit.k1) * atr;
+    const stop = Math.max(formulaTp, dist == null ? -Infinity : lad.trailHigh - dist);
+    return close < stop ? atClose(exit.kind) : null;
+  }
   if (exit.kind === "psar") {
     if (!lad.armed && !active.reached) return null;
     lad.armed = true;
@@ -1406,6 +1442,12 @@ function parseTpCap(spec) {
 }
 
 function parseTriggers(spec) {
+  const atrForm = /^atr:(\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*)$/.exec(spec);
+  if (atrForm) {
+    const mult = atrForm[1].split("/").map(Number);
+    if (!mult.every((m, k) => m > 0 && (k === 0 || m > mult[k - 1]))) throw new Error(`"${spec}" is not a strictly increasing list of ATR multiples`);
+    return { atr: mult };
+  }
   const values = spec.split("/").map((t) => (/^-?\d+(?:\.\d+)?$/.test(t) ? Number(t) : NaN));
   if (!values.every((t, k) => t > -100 && t < 0 && (k === 0 || t < values[k - 1]))) {
     throw new Error(`"${spec}" is not a strictly decreasing list of values in (-100, 0) joined by /`);
@@ -1504,8 +1546,8 @@ export function parseArgs(argv) {
     for (const spec of opts.sizing) {
       const sizing = parseSizing(spec);
       const rungs = sizing.kind === "static" ? defaultSettings().rungAmountsEur.length : sizing.pcts.length;
-      const bad = opts.triggers.find((t) => t !== null && t.length !== rungs - 1);
-      if (bad) throw new Error(`--triggers ${bad.join("/")} needs ${rungs - 1} value(s) for sizing "${spec}"`);
+      const bad = opts.triggers.find((t) => t !== null && (t.atr ?? t).length !== rungs - 1);
+      if (bad) throw new Error(`--triggers ${(bad.atr ?? bad).join("/")} needs ${rungs - 1} value(s) for sizing "${spec}"`);
     }
   }
   if (opts.entryFill.some((x) => x !== null) && opts.entry.some((e) => ["monthly", "macd-limit"].includes(parseEntry(e).kind))) {
@@ -1575,7 +1617,7 @@ export function renderTable(results) {
       set(r.seed) && `seed${r.seed}`,
       set(r.escalationStepPct) && `esc${r.escalationStepPct}`,
       set(r.tpCapPts) && `cap+${r.tpCapPts}`,
-      set(r.triggersPct) && `trg${r.triggersPct.join("/")}`,
+      set(r.triggersPct) && `trg${r.triggersPct.atr ? `atr${r.triggersPct.atr.join("/")}` : r.triggersPct.join("/")}`,
       set(r.rungConfirm) && `rc-${r.rungConfirm}`,
       set(r.fixedTpFromRung) && `tpfix-R${r.fixedTpFromRung}`,
       set(r.minHistory) && `min${r.minHistory}`,

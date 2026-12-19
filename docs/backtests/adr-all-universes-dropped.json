@@ -1,0 +1,244 @@
+[
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 300",
+  "label": "cap 1",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 300",
+  "label": "cap 5",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 300",
+  "label": "cap 5 R2-gated",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 300",
+  "label": "cap 10 R3-gated",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 300",
+  "label": "cap 10, no gate",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 300",
+  "label": "cap 20, no gate",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 200",
+  "label": "cap 1",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 200",
+  "label": "cap 5",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 200",
+  "label": "cap 5 R2-gated",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 200",
+  "label": "cap 10 R3-gated",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 200",
+  "label": "cap 10, no gate",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Concurrent ladders, rungs 200",
+  "label": "cap 20, no gate",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Total cap, rungs 300",
+  "label": "cap 5 R2-gated, total cap 10",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Total cap, rungs 300",
+  "label": "cap 5 R2-gated, total cap 20",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Total cap, rungs 300",
+  "label": "cap 5 R2-gated, total cap 50",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, whole-ladder TP 8%",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, whole-ladder TP 13%",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, whole-ladder TP 21%",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, per-rung TP 8%",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, per-rung TP 13%",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, per-rung TP 21%",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0005",
+  "group": "Take-profit level, rungs 300",
+  "label": "cap 5 R2-gated, per-rung TP 8/13/21/21",
+  "reason": "ADR 0005 fixed-euro rungs group removed"
+ },
+ {
+  "adr": "0001",
+  "group": "Net TP per rung",
+  "label": "5/8/13, TP 8/5/3",
+  "reason": "within 0.000 points of pct:5/8/13/21",
+  "kept": {
+   "adr": "0001",
+   "group": "Rung sizing",
+   "label": "pct:5/8/13/21"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Half rungs",
+  "label": "favorite, TP cap 5",
+  "reason": "within 0.000 points of pct:8/13/21 (favorite)",
+  "kept": {
+   "adr": "0001",
+   "group": "Rung sizing",
+   "label": "pct:8/13/21 (favorite)"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Entry rule",
+  "label": "min history 420 bars",
+  "reason": "within 0.083 points of pct:8/13/21 (favorite)",
+  "kept": {
+   "adr": "0001",
+   "group": "Rung sizing",
+   "label": "pct:8/13/21 (favorite)"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Open-ladder limit",
+  "label": "favorite, max 20 open",
+  "reason": "within 0.000 points of pct:8/13/21 (favorite)",
+  "kept": {
+   "adr": "0001",
+   "group": "Rung sizing",
+   "label": "pct:8/13/21 (favorite)"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Open-ladder limit",
+  "label": "favorite, max 25 open",
+  "reason": "within 0.000 points of pct:8/13/21 (favorite)",
+  "kept": {
+   "adr": "0001",
+   "group": "Rung sizing",
+   "label": "pct:8/13/21 (favorite)"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Trend protection",
+  "label": "sma200-slope + no-rungs",
+  "reason": "within 0.086 points of sma200 + no-rungs",
+  "kept": {
+   "adr": "0001",
+   "group": "Trend protection",
+   "label": "sma200 + no-rungs"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Half rungs",
+  "label": "half, R3 trigger at -50%",
+  "reason": "within 0.071 points of half 4/6.5/10.5, TP 5/3/2, max 20",
+  "kept": {
+   "adr": "0001",
+   "group": "Half rungs",
+   "label": "half 4/6.5/10.5, TP 5/3/2, max 20"
+  }
+ },
+ {
+  "adr": "0001",
+  "group": "Half rungs",
+  "label": "half + R4 safety net, fixed 2% TP",
+  "reason": "within 0.000 points of half 4/6.5/10.5, TP 5/3/2, max 20",
+  "kept": {
+   "adr": "0001",
+   "group": "Half rungs",
+   "label": "half 4/6.5/10.5, TP 5/3/2, max 20"
+  }
+ },
+ {
+  "adr": "0003",
+  "group": "Swing entry",
+  "label": "score, next-open fill, 8/13/21@8/5/3",
+  "reason": "within 0.000 points of entry next-open fill",
+  "kept": {
+   "adr": "0001",
+   "group": "Entry rule",
+   "label": "entry next-open fill"
+  }
+ },
+ {
+  "adr": "0003",
+  "group": "Swing entry, buy levels",
+  "label": "swing-hh-hl, scaled: R1 next open, R2 at L, R3 at L − h/2, 8/13/21",
+  "reason": "within 0.000 points of swing-hh-hl, scaled ladder, 8/13/21",
+  "kept": {
+   "adr": "0003",
+   "group": "Swing entry",
+   "label": "swing-hh-hl, scaled ladder, 8/13/21"
+  }
+ }
+]

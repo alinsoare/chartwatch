@@ -4,6 +4,10 @@
  * repeated for each funding order (alphabetical, YTD rank, YTD rank with new R1s kept to the weakest N% by that rank,
  * prior-year rank). Writes one self-contained HTML comparison.
  *
+ * --drop-variants dropped.json   with --combine: leave out the listed {adr, group, label} strategies; --keep-orders alpha,ytd keeps only those funding orders
+ * --uid ID --ulabel TEXT    name the universe in a --json file; --combine a.json,b.json,... merges files of several universes into one report
+ *   (--atr-variants adds the ATR-exit strategies to the variant list; every file being combined needs the same flags)
+ *
  * Usage: node tools/adr_prior_year_campaign.mjs [--years 2022,2023,2024,2025,2026] [--orders alpha,ytd,ytd-bottom50,...]
  *   [--json runs.json]          run and write the results as JSON, no HTML
  *   [--from-json a.json,b.json] skip the runs, merge these files and render
@@ -144,6 +148,18 @@ if (process.argv.includes("--dca")) {
   for (const pct of [1, 2, 5, 10]) {
     VARIANTS.push(M("0005", "Buy and hold at signals", `hold: ${pct}% of the account at every macd signal, never sells`, { rungs: [(CAPITAL * pct) / 100], cap: Infinity, hold: true, entry: "macd" }));
   }
+}
+
+// The four ATR-exit ideas, each on the favorite sizing with R2/R3 gated by the screener at -10/-20 (the ADR 0001 ATR exit is the ungated baseline).
+if (process.argv.includes("--atr-variants")) {
+  const A = (group, label, exit, triggers = "-10/-20") => P("ATR", group, label, ["--sizing", FAV, "--exit", exit, "--triggers", triggers, "--rung-confirm", "score"]);
+  VARIANTS.push(
+    A("Gated baseline", "atr:2.5, gated rungs at -10/-20", "atr:2.5"),
+    ...[0, 2, 4].map((n) => A("1. Arm trail at net gain", `trail armed at ${n}% net, 2.5 ATR`, `atr-arm:${n}:2.5`)),
+    ...[4, 5].map((m) => A("2. Volatility band", `2.5 ATR, stop distance between ${m}% and 12%`, `atr-band:2.5:${m}:12`)),
+    ...["2/4", "3/6", "4/8"].map((t) => A("3. ATR-scaled rungs", `atr:2.5, rungs at ${t.replace("/", " and ")} ATR from the first buy`, "atr:2.5", `atr:${t}`)),
+    ...[["2.5", "3.5"], ["2.5", "5"], ["2", "3"]].map(([k1, k2]) => A("4. Wider stop after R2", `${k1} ATR on R1, ${k2} ATR from R2`, `atr-rung:${k1}:${k2}`)),
+  );
 }
 
 // --min-score N: only the strategies that enter on the plain score signal, rerun with score >= N. Strategies with another entry
@@ -319,7 +335,7 @@ function runYear(year, orders) {
 
 function collect(years, orders) {
   const t0 = Date.now();
-  const out = { full: FULL, capital: CAPITAL, list: path.basename(LIST), listCount: readSymbolList(LIST).length, variants: VARIANTS.map(({ adr, group, label }) => ({ adr, group, label })), orders: orders.map(({ id, label }) => ({ id, label })), years: [], runs: [], skipped: SKIPPED };
+  const out = { universe: { id: optArg("--uid") ?? path.basename(LIST, ".csv"), label: optArg("--ulabel") ?? path.basename(LIST, ".csv") }, full: FULL, capital: CAPITAL, list: path.basename(LIST), listCount: readSymbolList(LIST).length, variants: VARIANTS.map(({ adr, group, label }) => ({ adr, group, label })), orders: orders.map(({ id, label }) => ({ id, label })), years: [], runs: [], skipped: SKIPPED };
   for (const y of years) {
     const r = runYear(y, orders);
     out.years.push(r.year);
@@ -345,6 +361,39 @@ function merge(files) {
   };
 }
 
+function combine(files) {
+  const parts = files.map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
+  const [head] = parts;
+  for (const p of parts) {
+    if (!p.universe) throw new Error("a JSON file has no universe; run it with --uid");
+    if (JSON.stringify(p.variants) !== JSON.stringify(head.variants)) throw new Error("the JSON files were run with different variant lists");
+  }
+  const ids = [...new Set(parts.map((p) => p.universe.id))];
+  const universes = ids.map((id) => {
+    const mine = parts.filter((p) => p.universe.id === id);
+    return { id, label: mine[0].universe.label, list: mine[0].list, listCount: mine[0].listCount, years: mine.flatMap((p) => p.years).sort((a, b) => a.year - b.year) };
+  });
+  const dropFile = argOf("--drop-variants");
+  const dropKeys = new Set(dropFile ? JSON.parse(fs.readFileSync(dropFile, "utf8")).map((v) => `${v.adr}|${v.group}|${v.label}`) : []);
+  const remap = new Map();
+  const variants = head.variants.filter((v, i) => {
+    if (dropKeys.has(`${v.adr}|${v.group}|${v.label}`)) return false;
+    remap.set(i, remap.size);
+    return true;
+  });
+  const keep = argOf("--keep-orders")?.split(",") ?? null;
+  const orderIds = new Set(parts.flatMap((p) => p.orders.map((o) => o.id)).filter((id) => keep === null || keep.includes(id)));
+  return {
+    ...head,
+    variants,
+    orders: ORDERS.filter((o) => orderIds.has(o.id)).map(({ id, label }) => ({ id, label })),
+    universes,
+    years: universes[0].years,
+    runs: parts.flatMap((p) => p.runs.filter((r) => orderIds.has(r.o) && remap.has(r.v)).map((r) => ({ ...r, v: remap.get(r.v), u: p.universe.id }))),
+    seconds: parts.reduce((a, p) => a + (p.seconds ?? 0), 0),
+  };
+}
+
 /** Runs in the page: the function's source is embedded in the HTML, so it can use nothing from this module. */
 function client(D) {
   const $ = (sel) => document.querySelector(sel);
@@ -353,21 +402,24 @@ function client(D) {
   const eur = (x) => (x == null ? "–" : `${x < 0 ? "−" : ""}€${Math.abs(Math.round(x)).toLocaleString("en-US")}`);
   const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const orderIndex = new Map(D.orders.map((o, i) => [o.id, i]));
-  const years = D.years.map((y) => y.year);
+  const universes = D.universes ?? [{ id: "all", label: "All", years: D.years }];
+  const multi = D.universes != null;
+  const universeIndex = new Map(universes.map((u, i) => [u.id, i]));
+  const years = [...new Set(universes.flatMap((u) => u.years.map((y) => y.year)))].sort((a, b) => a - b);
 
-  const rows = D.runs.map((r) => ({ ...r, yeb: r.ye?.b ?? null, yelosers: r.ye?.losers ?? null, yemed: r.ye?.med ?? null, yep90: r.ye?.p90 ?? null, yemax: r.ye?.max ?? null, yenever: r.ye?.never ?? null, ...D.variants[r.v], oi: orderIndex.get(r.o), order: D.orders[orderIndex.get(r.o)].label }));
-  const cell = new Map(rows.map((r) => [`${r.v}|${r.y}|${r.o}`, r]));
-  for (const y of years) {
+  const rows = D.runs.map((r) => ({ ...r, u: r.u ?? "all", universe: universes[universeIndex.get(r.u ?? "all")].label, yeb: r.ye?.b ?? null, yelosers: r.ye?.losers ?? null, yemed: r.ye?.med ?? null, yep90: r.ye?.p90 ?? null, yemax: r.ye?.max ?? null, yenever: r.ye?.never ?? null, ...D.variants[r.v], oi: orderIndex.get(r.o), order: D.orders[orderIndex.get(r.o)].label }));
+  const cell = new Map(rows.map((r) => [`${r.u}|${r.v}|${r.y}|${r.o}`, r]));
+  for (const u of universes) for (const y of years) {
     for (const o of D.orders) {
-      const ranked = rows.filter((r) => r.y === y && r.o === o.id && r.error === undefined).sort((a, b) => b.ret - a.ret);
+      const ranked = rows.filter((r) => r.u === u.id && r.y === y && r.o === o.id && r.error === undefined).sort((a, b) => b.ret - a.ret);
       ranked.forEach((r, i) => (r.rank = i > 0 && ranked[i - 1].ret === r.ret ? ranked[i - 1].rank : i + 1));
     }
   }
 
-  const all = { adr: [...new Set(D.variants.map((v) => v.adr))], group: [...new Set(D.variants.map((v) => v.group))], year: years, order: D.orders.map((o) => o.id) };
-  const chipLabel = { adr: (v) => `ADR ${v}`, group: (v) => v, year: (v) => String(v), order: (v) => D.orders[orderIndex.get(v)].label };
+  const all = { adr: [...new Set(D.variants.map((v) => v.adr))], group: [...new Set(D.variants.map((v) => v.group))], year: years, order: D.orders.map((o) => o.id), universe: universes.map((u) => u.id) };
+  const chipLabel = { universe: (v) => universes[universeIndex.get(v)].label, adr: (v) => (/^\d+$/.test(v) ? `ADR ${v}` : v), group: (v) => v, year: (v) => String(v), order: (v) => D.orders[orderIndex.get(v)].label };
   const F = {};
-  const S = { view: "table", pivotYear: "all", sort: { table: [{ k: "ret", d: -1 }], pivot: [{ k: "mean", d: -1 }] } };
+  const S = { view: "table", pivotYear: "all", sort: { table: [{ k: "ret", d: -1 }], pivot: [{ k: "mean", d: -1 }], "pivot-u": [{ k: "mean", d: -1 }] } };
   const resetFilters = () => {
     for (const k of Object.keys(all)) F[k] = new Set(all[k]);
     F.q = "";
@@ -380,6 +432,7 @@ function client(D) {
   function drawChips() {
     for (const k of Object.keys(all)) {
       const values = k === "group" ? groupsShown() : all[k];
+      if (!$(`#chips-${k}`)) continue;
       $(`#chips-${k}`).innerHTML =
         values.map((v, i) => `<button type="button" class="chip" data-k="${k}" data-i="${all[k].indexOf(v)}" aria-pressed="${F[k].has(v)}">${esc(chipLabel[k](v))}</button>`).join("") +
         `<button type="button" class="mini" data-k="${k}" data-all="1">all</button><button type="button" class="mini" data-k="${k}" data-all="0">none</button>`;
@@ -392,6 +445,7 @@ function client(D) {
       { k: "label", t: "Strategy", text: true },
       { k: "adr", t: "ADR", text: true },
       { k: "group", t: "Group", text: true },
+      ...(multi ? [{ k: "universe", t: "Universe", text: true }] : []),
       { k: "y", t: "Year" },
       { k: "oi", t: "Order", asc: true },
       { k: "ret", t: "Return on €40k" },
@@ -409,17 +463,18 @@ function client(D) {
       { k: "yenever", t: "Never reached", asc: true, tip: "Waiting ladders that had not touched break-even by the last bar" },
     ],
   };
-  const pivotCols = () => [
+  const dimsOf = (by) => (by === "universe" ? universes.filter((u) => F.universe.has(u.id)) : D.orders.filter((o) => F.order.has(o.id)));
+  const pivotCols = (by = "order") => [
     { k: "label", t: "Strategy", text: true },
     { k: "adr", t: "ADR", text: true },
     { k: "group", t: "Group", text: true },
-    ...D.orders.filter((o) => F.order.has(o.id)).map((o) => ({ k: `o:${o.id}`, t: o.label, heat: true })),
-    { k: "spread", t: "Spread", tip: "Best minus worst of the shown orders, in points" },
-    { k: "best", t: "Best order", text: true },
-    { k: "mean", t: "Mean, all years", heat: true, tip: "Mean return over every year and the shown orders" },
-    { k: "yemean", t: "Year-end return, mean", heat: true, tip: "Mean of the year-end-rule return over the years that have later bars and the shown orders" },
+    ...dimsOf(by).map((o) => ({ k: `o:${o.id}`, t: o.label, heat: true })),
+    { k: "spread", t: "Spread", tip: `Best minus worst of the shown ${by === "universe" ? "universes" : "orders"}, in points` },
+    { k: "best", t: by === "universe" ? "Best universe" : "Best order", text: true },
+    { k: "mean", t: "Mean, all years", heat: true, tip: "Mean return over every year, shown universe and shown order" },
+    { k: "yemean", t: "Year-end return, mean", heat: true, tip: "Mean of the year-end-rule return over the runs that have later bars" },
     { k: "yewait", t: "Median wait, days", asc: true, tip: "Median over those runs of each run's median days to reach break-even" },
-    { k: "rank", t: "Avg rank", asc: true, tip: `Rank among the ${D.variants.length} strategies within each year and order (1 is best), averaged over every year and the shown orders` },
+    { k: "rank", t: "Avg rank", asc: true, tip: `Rank among the ${D.variants.length} strategies within each universe, year and order (1 is best), averaged over the shown ones` },
   ];
 
   function sorted(list, view, cols) {
@@ -457,24 +512,27 @@ function client(D) {
     return words.every((w) => hay.includes(w));
   };
 
+  const uCell = (r) => (multi ? `<td class="text">${esc(r.universe)}</td>` : "");
   function drawTable() {
     const cols = COLS.table;
-    const shown = rows.filter((r) => F.adr.has(r.adr) && F.group.has(r.group) && F.year.has(r.y) && F.order.has(r.o) && matchText(r) && (r.error === undefined ? F.min === null || r.ret >= F.min : F.notRun));
+    const shown = rows.filter((r) => F.universe.has(r.u) && F.adr.has(r.adr) && F.group.has(r.group) && F.year.has(r.y) && F.order.has(r.o) && matchText(r) && (r.error === undefined ? F.min === null || r.ret >= F.min : F.notRun));
     const scale = scaleOf(shown.map((r) => r.ret));
     const body = sorted(shown, "table", cols)
       .map((r) =>
         r.error !== undefined
-          ? `<tr class="err"><td class="text">${esc(r.label)}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td><td>${r.y}</td><td>${esc(r.order)}</td><td colspan="13" class="text">not run: ${esc(r.error)}</td></tr>`
-          : `<tr><td class="text">${esc(r.label)}${r.note ? `<sup title="${esc(r.note)}">†</sup>` : ""}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td><td>${r.y}</td><td>${esc(r.order)}</td><td class="num" style="${heat(r.ret, scale)}"><b>${pct(r.ret)}</b></td><td>${eur(r.net)}</td><td>${eur(r.real)}</td><td>${eur(r.unreal)}</td><td>${pct(r.dd)}</td><td class="${r.closed < 15 ? "thin" : ""}">${r.closed}</td><td>${r.open}</td>${yeCells(r)}</tr>`,
+          ? `<tr class="err"><td class="text">${esc(r.label)}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td>${uCell(r)}<td>${r.y}</td><td>${esc(r.order)}</td><td colspan="13" class="text">not run: ${esc(r.error)}</td></tr>`
+          : `<tr><td class="text">${esc(r.label)}${r.note ? `<sup title="${esc(r.note)}">†</sup>` : ""}</td><td class="text">${r.adr}</td><td class="text">${esc(r.group)}</td>${uCell(r)}<td>${r.y}</td><td>${esc(r.order)}</td><td class="num" style="${heat(r.ret, scale)}"><b>${pct(r.ret)}</b></td><td>${eur(r.net)}</td><td>${eur(r.real)}</td><td>${eur(r.unreal)}</td><td>${pct(r.dd)}</td><td class="${r.closed < 15 ? "thin" : ""}">${r.closed}</td><td>${r.open}</td>${yeCells(r)}</tr>`,
       )
       .join("");
     $("#grid").innerHTML = head(cols, "table") + `<tbody>${body}</tbody>`;
     $("#count").textContent = `${shown.length.toLocaleString("en-US")} of ${rows.length.toLocaleString("en-US")} runs`;
   }
 
-  function drawPivot() {
-    const cols = pivotCols();
-    const shownOrders = D.orders.filter((o) => F.order.has(o.id));
+  function drawPivot(by) {
+    const cols = pivotCols(by);
+    const shownU = universes.filter((u) => F.universe.has(u.id));
+    const shownO = D.orders.filter((o) => F.order.has(o.id));
+    const dims = dimsOf(by);
     const pick = S.pivotYear === "all" ? years : [Number(S.pivotYear)];
     const lines = [];
     D.variants.forEach((v, vi) => {
@@ -482,34 +540,37 @@ function client(D) {
       const line = { ...v, tips: {} };
       const everything = [];
       const ranks = [];
-      for (const o of shownOrders) {
-        const got = pick.map((y) => cell.get(`${vi}|${y}|${o.id}`)).filter(Boolean);
+      const yes = [];
+      for (const d of dims) {
+        const us = by === "universe" ? [d] : shownU;
+        const os = by === "universe" ? shownO : [d];
+        const got = us.flatMap((u) => os.flatMap((o) => pick.map((y) => cell.get(`${u.id}|${vi}|${y}|${o.id}`)))).filter(Boolean);
         const ok = got.filter((r) => r.error === undefined);
-        line[`o:${o.id}`] = ok.length ? mean(ok.map((r) => r.ret)) : null;
+        line[`o:${d.id}`] = ok.length ? mean(ok.map((r) => r.ret)) : null;
         const failed = got.filter((r) => r.error !== undefined);
-        line.tips[`o:${o.id}`] = failed.length ? `not run${pick.length > 1 ? ` in ${failed.map((r) => r.y).join(", ")}` : ""}: ${failed[0].error}` : ok.map((r) => `${r.y}: ${pct(r.ret)}, ${r.closed} closed`).join("\n");
-        for (const y of years) {
-          const r = cell.get(`${vi}|${y}|${o.id}`);
-          if (r && r.error === undefined) {
-            everything.push(r.ret);
-            ranks.push(r.rank);
-          }
+        line.tips[`o:${d.id}`] = failed.length ? `not run in ${failed.length} of ${got.length} runs: ${failed[0].error}` : `${ok.length} runs, ${ok.reduce((a, r) => a + r.closed, 0)} closed ladders`;
+        yes.push(...ok.filter((r) => r.ye));
+      }
+      for (const u of shownU) for (const o of shownO) for (const y of years) {
+        const r = cell.get(`${u.id}|${vi}|${y}|${o.id}`);
+        if (r && r.error === undefined) {
+          everything.push(r.ret);
+          ranks.push(r.rank);
         }
       }
-      const vals = shownOrders.map((o) => ({ o, v: line[`o:${o.id}`] })).filter((x) => x.v != null);
-      const yes = shownOrders.flatMap((o) => pick.map((y) => cell.get(`${vi}|${y}|${o.id}`))).filter((r) => r && r.error === undefined && r.ye);
+      const vals = dims.map((d) => ({ d, v: line[`o:${d.id}`] })).filter((x) => x.v != null);
       line.yemean = yes.length ? mean(yes.map((r) => r.ye.b)) : null;
       const meds = yes.map((r) => r.ye.med).filter((x) => x != null).sort((a, b) => a - b);
       line.yewait = meds.length ? meds[Math.floor((meds.length - 1) / 2)] : null;
       line.mean = mean(everything);
       line.rank = mean(ranks);
       line.spread = vals.length > 1 ? Math.max(...vals.map((x) => x.v)) - Math.min(...vals.map((x) => x.v)) : null;
-      line.best = vals.length ? vals.reduce((a, b) => (b.v > a.v ? b : a)).o.label : null;
+      line.best = vals.length ? vals.reduce((a, b) => (b.v > a.v ? b : a)).d.label : null;
       if (F.min !== null && !(line.mean >= F.min)) return;
       lines.push(line);
     });
     const scale = scaleOf(lines.flatMap((l) => cols.filter((c) => c.heat).map((c) => l[c.k])));
-    const body = sorted(lines, "pivot", cols)
+    const body = sorted(lines, S.view, cols)
       .map(
         (l) =>
           `<tr>${cols
@@ -521,17 +582,17 @@ function client(D) {
             .join("")}</tr>`,
       )
       .join("");
-    $("#grid").innerHTML = head(cols, "pivot") + `<tbody>${body}</tbody>`;
-    $("#count").textContent = `${lines.length} of ${D.variants.length} strategies, ${S.pivotYear === "all" ? "mean of all years" : S.pivotYear} per order`;
+    $("#grid").innerHTML = head(cols, S.view) + `<tbody>${body}</tbody>`;
+    $("#count").textContent = `${lines.length} of ${D.variants.length} strategies, ${S.pivotYear === "all" ? "mean of all years" : S.pivotYear} per ${by}`;
   }
 
   function draw() {
     drawChips();
-    document.body.dataset.view = S.view;
+    document.body.dataset.view = S.view === "table" ? "table" : "pivot";
     for (const b of document.querySelectorAll("#views button")) b.setAttribute("aria-pressed", String(b.dataset.view === S.view));
     $("#min-hint").textContent = S.view === "table" ? "on each run's return" : "on the mean of all years";
     if (S.view === "table") drawTable();
-    else drawPivot();
+    else drawPivot(S.view === "pivot-u" ? "universe" : "order");
   }
 
   $("#pivot-year").innerHTML = `<option value="all">All years (mean)</option>${years.map((y) => `<option value="${y}">${y}</option>`).join("")}`;
@@ -579,7 +640,7 @@ function client(D) {
   });
   const sortBy = (th, add) => {
     const k = th.dataset.k;
-    const cols = S.view === "table" ? COLS.table : pivotCols();
+    const cols = S.view === "table" ? COLS.table : pivotCols(S.view === "pivot-u" ? "universe" : "order");
     const col = cols.find((c) => c.k === k);
     const list = S.sort[S.view];
     const at = list.findIndex((s) => s.k === k);
@@ -615,26 +676,31 @@ function render(D) {
   };
   const ok = D.runs.filter((r) => r.error === undefined);
   const failed = D.runs.filter((r) => r.error !== undefined);
-  const at = new Map(ok.map((r) => [`${r.v}|${r.y}|${r.o}`, r.ret]));
-  const yearRows = D.years
-    .map((y) => {
-      const best = ok.filter((r) => r.y === y.year).reduce((a, b) => (a === null || b.ret > a.ret ? b : a), null);
+  const multi = D.universes != null;
+  const universes = D.universes ?? [{ id: "all", label: "", list: D.list, listCount: D.listCount ?? 91, years: D.years }];
+  const uOf = (r) => r.u ?? "all";
+  const yearRows = universes
+    .flatMap((u) => u.years.map((y) => ({ u, y })))
+    .map(({ u, y }) => {
+      const mine = ok.filter((r) => uOf(r) === u.id && r.y === y.year);
+      const best = mine.reduce((a, b) => (a === null || b.ret > a.ret ? b : a), null);
       const o = best && D.orders.find((x) => x.id === best.o).label;
-      return `<tr><td>${y.year}</td><td>${esc(y.from ?? y.start)} → ${esc(y.to ?? y.end)}</td><td>${y.benchN} of ${y.instruments}</td><td><b>${pct(y.bench)}</b></td><td>${pct(median(ok.filter((r) => r.y === y.year).map((r) => r.ret)))}</td><td class="text">${best ? `${pct(best.ret)}: ${esc(D.variants[best.v].label)} (${esc(o)})` : "–"}</td></tr>`;
+      return `<tr>${multi ? `<td class="text">${esc(u.label)}</td>` : ""}<td>${y.year}</td><td>${esc(y.from ?? y.start)} → ${esc(y.to ?? y.end)}</td><td>${y.benchN} of ${y.instruments}</td><td><b>${pct(y.bench)}</b></td><td>${pct(median(mine.map((r) => r.ret)))}</td><td class="text">${best ? `${pct(best.ret)}: ${esc(D.variants[best.v].label)} (${esc(o)})` : "–"}</td></tr>`;
     })
     .join("");
-  const orderRows = D.orders
+  const orderTable = (u) => D.orders
     .map((o) => {
-      const cells = D.years
+      const cells = u.years
         .map((y) => {
-          const rets = ok.filter((r) => r.y === y.year && r.o === o.id).map((r) => r.ret);
-          const pairs = D.variants.map((_, vi) => [at.get(`${vi}|${y.year}|${o.id}`), at.get(`${vi}|${y.year}|alpha`)]).filter(([a, b]) => a !== undefined && b !== undefined);
-          const wins = pairs.filter(([a, b]) => a > b).length;
-          return `<td>${pct(median(rets))}</td><td class="sub">${o.id === "alpha" || !pairs.length ? "–" : `${wins}/${pairs.length}`}</td>`;
+          const rets = ok.filter((r) => uOf(r) === u.id && r.y === y.year && r.o === o.id).map((r) => r.ret);
+          return `<td>${pct(median(rets))}</td>`;
         })
         .join("");
       return `<tr><td class="text">${esc(o.label)}</td>${cells}</tr>`;
     })
+    .join("");
+  const orderSections = universes
+    .map((u) => `${multi ? `<h3>${esc(u.label)}</h3>` : ""}<table class="summary"><thead><tr><th class="text">Order</th>${u.years.map((y) => `<th>${y.year}</th>`).join("")}</tr></thead><tbody>${orderTable(u)}</tbody></table>`)
     .join("");
   const reasons = new Map();
   for (const r of failed) {
@@ -643,22 +709,24 @@ function render(D) {
   }
   const failedList = [...reasons]
     .map(([why, rs]) => {
-      const names = [...new Set(rs.map((r) => `ADR ${D.variants[r.v].adr}, ${D.variants[r.v].group}: ${D.variants[r.v].label}`))];
+      const names = [...new Set(rs.map((r) => `${multi ? `${universes.find((u) => u.id === uOf(r)).label}, ` : ""}${/^\d+$/.test(D.variants[r.v].adr) ? "ADR " : ""}${D.variants[r.v].adr}, ${D.variants[r.v].group}: ${D.variants[r.v].label}`))];
       const orders = [...new Set(rs.map((r) => D.orders.find((o) => o.id === r.o).label))];
       const yrs = [...new Set(rs.map((r) => r.y))].sort();
       return `<li><b>${rs.length} runs not run:</b> ${esc(why)}. Strategies: ${esc(names.join("; "))}. Orders: ${esc(orders.join(", "))}. Years: ${yrs.join(", ")}.</li>`;
     })
     .join("");
   const span = `${D.years[0].year}–${D.years[D.years.length - 1].year}`;
-  const title = `ADR strategies by trading year and funding order, ${span}, ${D.listCount ?? 91} instruments`;
-  const json = JSON.stringify({ variants: D.variants, orders: D.orders, years: D.years, runs: D.runs }).replace(/</g, "\\u003c");
+  const title = multi
+    ? `ADR and ATR-exit strategies by trading year, funding order and universe, ${span}, ${universes.length} universes`
+    : `ADR strategies by trading year and funding order, ${span}, ${D.listCount ?? 91} instruments`;
+  const json = JSON.stringify({ variants: D.variants, orders: D.orders, years: D.years, universes: D.universes, runs: D.runs }).replace(/</g, "\\u003c");
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#1c1c1c;--muted:#5c5c5c;--line:#e3e3e3;--head:#f6f6f6;--chip:#f0f0f0;--on:#1f5fa8;--on-fg:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#e8e8e8;--muted:#a0a0a0;--line:#333;--head:#222226;--chip:#2a2a2e;--on:#5b9be0;--on-fg:#0d0d0d}}
 body{font:14px/1.45 system-ui,sans-serif;max-width:2250px;margin:24px auto;padding:0 16px;color:var(--fg);background:var(--bg)}
-h1{font-size:22px}h2{margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px;font-size:17px}
+h1{font-size:22px}h3{font-size:14px;margin:14px 0 4px}h2{margin-top:32px;border-bottom:1px solid var(--line);padding-bottom:4px;font-size:17px}
 .note{color:var(--muted)}ul{margin:6px 0 6px 18px;padding:0}li{margin:3px 0}code{font-size:13px}
 table{border-collapse:collapse}th,td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th{font-weight:600;background:var(--head)}td.text,th.text{text-align:left}td.sub{color:var(--muted);font-size:12px}
@@ -684,36 +752,39 @@ body[data-view=table] .pivot-only,body[data-view=pivot] .table-only{display:none
 #count{color:var(--muted)}
 </style></head><body>
 <h1>${esc(title)}</h1>
-<p class="note">${D.variants.length} strategies × ${D.years.length} trading years × ${D.orders.length} funding orders = ${D.runs.length.toLocaleString("en-US")} runs (${ok.length.toLocaleString("en-US")} completed, ${failed.length} not run) on the ${D.listCount ?? 91} instruments of <code>${esc(D.list)}</code>. Each year is its own fresh €${D.capital.toLocaleString("en-US")} account that trades only inside the year; positions still open at the year's last bar are valued at that close.</p>
+<p class="note">${D.variants.length} strategies × ${D.years.length} trading years × ${D.orders.length} funding orders = ${D.runs.length.toLocaleString("en-US")} runs (${ok.length.toLocaleString("en-US")} completed, ${failed.length} not run) ${multi ? `across ${universes.length} universes: ${universes.map((u) => `${esc(u.label)} (${u.listCount} instruments, <code>${esc(u.list)}</code>)`).join("; ")}` : `on the ${D.listCount ?? 91} instruments of <code>${esc(D.list)}</code>`}. Each year is its own fresh €${D.capital.toLocaleString("en-US")} account that trades only inside the year; positions still open at the year's last bar are valued at that close.</p>
 <h2>Benchmark and years</h2>
-<table class="summary"><thead><tr><th>Year</th><th>Bars traded</th><th>Instruments with a prior bar</th><th>Equal-weight buy-and-hold</th><th>Median run</th><th class="text">Best run</th></tr></thead><tbody>${yearRows}</tbody></table>
+<table class="summary"><thead><tr>${multi ? '<th class="text">Universe</th>' : ""}<th>Year</th><th>Bars traded</th><th>Instruments with a prior bar</th><th>Equal-weight buy-and-hold</th><th>Median run</th><th class="text">Best run</th></tr></thead><tbody>${yearRows}</tbody></table>
 <h2>Funding order at a glance</h2>
-<p class="note">Median return of the ${D.variants.length} strategies per order and year; the small figure counts the strategies where the order returned strictly more than alphabetical funding.</p>
-<table class="summary"><thead><tr><th class="text">Order</th>${D.years.map((y) => `<th>${y.year}</th><th>beats alphabetical</th>`).join("")}</tr></thead><tbody>${orderRows}</tbody></table>
+<p class="note">Median return of the ${D.variants.length} strategies per order and year.</p>
+${orderSections}
 <h2>Method</h2>
 <ul class="note">
 <li><b>Account:</b> fresh €${D.capital.toLocaleString("en-US")} on 1 January of each year, no top-ups, nothing carried between years. Return is net over €${D.capital.toLocaleString("en-US")}: realized after tax plus open ladders at the last close, before tax.</li>
 <li><b>Tax:</b> 10%, charged per leg on each winning rung's gain; a losing rung does not reduce it.</li>
 <li><b>Alphabetical:</b> no rank. Rungs of open ladders are bought first, then new R1s by symbol. With a rise gate (ADR 0004, marked †) the harness funds same-day R1s by rise value instead.</li>
 <li><b>YTD:</b> rung buys and new R1s share one queue, best return so far in the calendar year first. In the first 20 bars of a year the rank is the previous year's full return. The rank reads closes before the bar only.</li>
-<li><b>YTD bottom N%:</b> a cut keeps new R1s to the weakest N% of the day's instruments by YTD rank value: of the n instruments with a rank value that day, the lowest ceil(N% × n), ties at the cut included. Bottom 100% is every instrument, bottom 33% the weakest third. Among the eligible, funding is still best YTD first, and rungs of open ladders are never filtered.</li>
-<li><b>Prior year:</b> the queue ordered by the previous calendar year's return, fixed for the whole year.</li>
+${D.orders.some((o) => o.id.startsWith("ytd-bottom")) ? `<li><b>YTD bottom N%:</b> a cut keeps new R1s to the weakest N% of the day's instruments by YTD rank value: of the n instruments with a rank value that day, the lowest ceil(N% × n), ties at the cut included. Bottom 100% is every instrument, bottom 33% the weakest third. Among the eligible, funding is still best YTD first, and rungs of open ladders are never filtered.</li>` : ""}
+${D.orders.some((o) => o.id === "prior-year") ? `<li><b>Prior year:</b> the queue ordered by the previous calendar year's return, fixed for the whole year.</li>` : ""}
 <li><b>Take-profit escalation:</b> 1% per 30 days on every run unless the label says otherwise (escalation off, 0.5%, fixed TP) and except the ADR 0005 per-rung TP runs, which have none. ADR 0005 runs use rungs 300/500/800/1300 and net TP 13% unless the group says otherwise.</li>
 <li><b>Noise:</b> a year with fewer than 15 closed ladders (grey italic count) says little; one or two exits decide the return.</li>
 <li><b>Pivot:</b> "Mean, all years" averages a strategy's return over every year and the shown orders. "Avg rank" ranks the ${D.variants.length} strategies within each year and order (1 is best) and averages the same way.</li>
+${multi ? `<li><b>Universes:</b> Diversified 91 and My lists 36 are the lists of the earlier single-universe reports. The two main-ETF lists were rebuilt, because the original <code>main5.csv</code> and <code>mainall.csv</code> were not kept: "Main ETFs 54" is every ticker of <code>data/broker-reports/ETFs.txt</code> that has bars in <code>wide-eur-usd.db</code>, "Main ETFs 5" its first five with bars in every year 2022–2026. Their benchmarks and results therefore differ from the earlier main-ETF reports. Strategy ranks are computed within each universe.</li>
+<li><b>ATR variants (group "ATR"):</b> all use the favorite sizing pct:8/13/21 with R2/R3 bought only on a score ≥ 2 close at or below the trigger, triggers −10/−20 unless stated. The "Gated baseline" is the plain <code>atr:2.5</code> exit under those rules. 1: the trail starts once the close reaches the blended average plus the stated net gain, and the stop never falls below that level. 2: the TP-armed trail's distance is 2.5 ATR clamped between the stated percent and 12% of the close. 3: R2/R3 triggers are the stated multiples of ATR% at the first buy instead of fixed percentages (exit atr:2.5). 4: the TP-armed trail uses the first multiple while only R1 is held and the second from R2 on.</li>` : ""}
 <li>Every strategy keeps its ADR's own settings except the funding order, the account and the window. Generated by <code>tools/adr_prior_year_campaign.mjs</code>.</li>
 </ul>
 <h2>Not run</h2>
-<ul class="note">${failedList || "<li>Every strategy, year and order combination ran.</li>"}${D.skipped.map(([adr, what, why]) => `<li><b>ADR ${adr}:</b> ${esc(what)}. ${esc(why)}</li>`).join("")}</ul>
+<ul class="note">${failedList || "<li>Every strategy, year and order combination ran.</li>"}${multi ? "" : D.skipped.map(([adr, what, why]) => `<li><b>ADR ${adr}:</b> ${esc(what)}. ${esc(why)}</li>`).join("")}</ul>
 <h2>Comparison</h2>
-<div class="row"><span id="views"><button type="button" data-view="table">Runs</button> <button type="button" data-view="pivot">Pivot: strategy × order</button></span>
+<div class="row"><span id="views"><button type="button" data-view="table">Runs</button> <button type="button" data-view="pivot">Pivot: strategy × order</button>${multi ? ' <button type="button" data-view="pivot-u">Pivot: strategy × universe</button>' : ""}</span>
 <label class="pivot-only">Year <select id="pivot-year"></select></label>
 <label>Search <input id="q" type="search" placeholder="strategy or group"></label>
 <label>Min return % <input id="min" type="number" step="1"> <span class="note" id="min-hint"></span></label>
 <label class="table-only"><input id="not-run" type="checkbox"> show not-run rows</label>
 <button type="button" id="reset">Reset</button> <span id="count"></span></div>
 <div id="filters">
-<span class="name">ADR</span><div class="chips" id="chips-adr"></div>
+${multi ? '<span class="name">Universe</span><div class="chips" id="chips-universe"></div>' : ""}
+<span class="name">ADR / ATR</span><div class="chips" id="chips-adr"></div>
 <span class="name">Group</span><div class="chips" id="chips-group"></div>
 <span class="name table-only">Year</span><div class="chips table-only" id="chips-year"></div>
 <span class="name">Order</span><div class="chips" id="chips-order"></div>
@@ -735,7 +806,8 @@ const pickFrom = (arg, known, key) => {
 };
 
 const fromJson = argOf("--from-json");
-const data = fromJson ? merge(fromJson.split(",")) : collect(pickFrom(argOf("--years"), YEARS, (y) => y), pickFrom(argOf("--orders"), ORDERS, (o) => o.id));
+const combineFiles = argOf("--combine");
+const data = combineFiles ? combine(combineFiles.split(",")) : fromJson ? merge(fromJson.split(",")) : collect(pickFrom(argOf("--years"), YEARS, (y) => y), pickFrom(argOf("--orders"), ORDERS, (o) => o.id));
 const failures = data.runs.filter((r) => r.error !== undefined).length;
 const jsonOut = argOf("--json");
 if (jsonOut) {

@@ -1,0 +1,6 @@
+symbol,name,type,exchange,currency,source
+FLXK.DE,Franklin UCITS ACC ETF,ETF,DE,EUR,broker-reports/ETFs.txt
+VVSM.DE,VanEck UCITS ACC ETF,ETF,DE,EUR,broker-reports/ETFs.txt
+QDVI.DE,iShares UCITS ACC ETF,ETF,DE,EUR,broker-reports/ETFs.txt
+ZPRU.DE,SPDR UCITS ACC ETF,ETF,DE,EUR,broker-reports/ETFs.txt
+XB4A.DE,Xtrackers UCITS ACC ETF,ETF,DE,EUR,broker-reports/ETFs.txt
