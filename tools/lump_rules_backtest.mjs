@@ -17,14 +17,40 @@ import fs from "node:fs";
 import path from "node:path";
 import { defaultSettings } from "../web/reports/settings.js";
 import { dayKey, loadSeries, readCatalog } from "./ladder_portfolio_backtest.mjs";
-import { signalFn, ENTRY_NAMES } from "./monthly_dca_lots_backtest.mjs";
+import { signalFn, gateOk, ENTRY_NAMES } from "./monthly_dca_lots_backtest.mjs";
 import { xirr } from "./weekly_dca_backtest.mjs";
 
 const TAX = defaultSettings().taxRate;
 export const GATES = [null, "ma50-200", "ma:20:50", "ma:50:100", "ma:100:200", "ma:20:100", "ema:20:50", "ema:50:200", "px:50", "px:100", "px:200"];
 
-export function runLump({ series, symbols, start, end = null, each = 20000, tranche = 1000, entry = "blind", tpPct = null, fee = 0.001, reinvest = false, gate = null }) {
+
+/**
+ * Exit specs, joined with "+": tp:P (net profit P% of cost), atr:k (close below highest close since buy minus k ATR),
+ * atr-arm:P:k (that trail, armed once net profit reaches P%), psar (SAR flips above price), sma:N (close below SMA N),
+ * cross:A:B (SMA A below SMA B), trail:P (close P% below highest close), stop:P (close P% below the buy price).
+ * Any rule firing sells the lot at that close; never on the buy day.
+ */
+export function exitRules(spec) {
+  return spec.split("+").map((part) => {
+    const [kind, ...a] = part.split(":");
+    const n = a.map(Number);
+    if (kind === "tp") return (c) => c.profit >= (n[0] / 100) * c.eur;
+    if (kind === "atr") return (c) => c.close < c.high - n[0] * c.atr;
+    if (kind === "atr-arm") return (c) => c.lot.armed && c.close < c.high - n[1] * c.atr;
+    if (kind === "psar") return (c) => c.series.psarAbove?.[c.i] === true;
+    if (kind === "sma") return (c) => !gateOk(`px:${n[0]}`, c.series)[c.i];
+    if (kind === "cross") return (c) => !gateOk(`ma:${n[0]}:${n[1]}`, c.series)[c.i];
+    if (kind === "trail") return (c) => c.close < c.high * (1 - n[0] / 100);
+    if (kind === "stop") return (c) => c.close < c.lot.px * (1 - n[0] / 100);
+    throw new Error(`Unknown exit "${part}"`);
+  });
+}
+
+export function runLump({ series, symbols, start, end = null, each = 20000, tranche = 1000, entry = "blind", tpPct = null, fee = 0.001, reinvest = false, gate = null, exit = null }) {
   const sig = signalFn(entry, gate);
+  const rules = exit === null ? null : exitRules(exit);
+  const armAt = exit === null ? null : (exit.match(/atr-arm:(\d+(?:\.\d+)?)/)?.[1] ?? null);
+  const lastIdx = new Map();
   const byDay = new Map();
   for (const sym of symbols) {
     series.get(sym).bars.forEach((bar, i) => {
@@ -56,12 +82,28 @@ export function runLump({ series, symbols, start, end = null, each = 20000, tran
   let maxDd = 0;
   for (const day of days) {
     const m = day.slice(0, 7);
-    for (const [sym, i] of byDay.get(day)) lastClose.set(sym, series.get(sym).bars[i].close);
+    for (const [sym, i] of byDay.get(day)) {
+      lastClose.set(sym, series.get(sym).bars[i].close);
+      lastIdx.set(sym, i);
+    }
     const keep = [];
     const soldToday = new Set();
     for (const l of lots) {
       const r = net(l, lastClose.get(l.sym));
-      if (tpPct !== null && day > l.day && r.profit >= (tpPct / 100) * l.eur) {
+      const bar = byDay.get(day).find(([x]) => x === l.sym);
+      let fire = false;
+      if (bar) {
+        const px = lastClose.get(l.sym);
+        l.high = Math.max(l.high ?? l.px, px);
+        if (armAt !== null && r.profit >= (Number(armAt) / 100) * l.eur) l.armed = true;
+        if (day > l.day) {
+          if (rules) {
+            const ctx = { lot: l, close: px, high: l.high, profit: r.profit, eur: l.eur, series: series.get(l.sym), i: bar[1], atr: series.get(l.sym).atr?.[bar[1]] ?? 0 };
+            fire = rules.some((f) => f(ctx));
+          } else fire = tpPct !== null && r.profit >= (tpPct / 100) * l.eur;
+        }
+      }
+      if (fire) {
         if (reinvest) cash.set(l.sym, cash.get(l.sym) + r.cash);
         else {
           withdrawn += r.cash;
@@ -69,7 +111,7 @@ export function runLump({ series, symbols, start, end = null, each = 20000, tran
         }
         soldToday.add(l.sym);
         closed += 1;
-        wins += 1;
+        if (r.profit > 0) wins += 1;
         heldDays += (Date.parse(day) - Date.parse(l.day)) / 864e5;
       } else keep.push(l);
     }
