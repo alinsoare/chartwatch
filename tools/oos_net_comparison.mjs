@@ -115,6 +115,41 @@ function benchmark(series, start, end, fee, cash, net) {
   return ((value - CAPITAL) / CAPITAL) * 100;
 }
 
+// Max drawdown of a held-position path, peak seeded at the starting capital; no fees or tax.
+function heldDrawdown(series, start, end, kind) {
+  const paths = [];
+  const days = new Set();
+  const n = kind === "baseline" ? tradesIn(series, start, end) : null;
+  for (const s of series.values()) {
+    const i0 = s.bars.findIndex((b) => dayKey(b.time) >= start);
+    const j = s.bars.findLastIndex((b) => dayKey(b.time) <= end);
+    if (!(i0 >= 0 && j >= i0)) continue;
+    let from = i0;
+    let base;
+    if (kind === "benchmark") {
+      if (i0 < 1) continue;
+      base = s.bars[i0 - 1].close;
+    } else {
+      from = s.bars.findIndex((b, i) => i >= i0 && i <= j && s.entry[i]);
+      base = from >= 0 ? s.bars[from].close : null;
+    }
+    const m = new Map();
+    if (base != null) for (let i = Math.max(from, i0); i <= j; i++) { const d = dayKey(s.bars[i].time); m.set(d, s.bars[i].close / base); days.add(d); }
+    paths.push(m);
+  }
+  const slot = CAPITAL / (kind === "baseline" ? n : paths.length);
+  const last = paths.map(() => 1);
+  let peak = CAPITAL;
+  let dd = 0;
+  for (const d of [...days].sort()) {
+    let v = 0;
+    paths.forEach((m, k) => { if (m.has(d)) last[k] = m.get(d); v += slot * last[k]; });
+    peak = Math.max(peak, v);
+    dd = Math.max(dd, ((peak - v) / peak) * 100);
+  }
+  return dd;
+}
+
 const db = new DatabaseSync(DB, { readOnly: true });
 const catalog = readCatalog();
 const symbols = readSymbolList(LIST);
@@ -124,14 +159,14 @@ for (const year of YEARS) {
   const end = `${year}-12-31`;
   const { series } = loadSeries(db, symbols, start, catalog, { swing: false, dropTriggers: [] });
   const bars = [...series.values()].filter((s) => s.bars.some((b) => dayKey(b.time) >= start && dayKey(b.time) <= end)).length;
-  out.rows.push({ y: year, id: "baseline", gross: baselineGross(series, start, end), net0: baseline(series, start, end, FEE, 0), netC: baseline(series, start, end, FEE, CASH), instruments: series.size, trading: bars });
-  out.rows.push({ y: year, id: "benchmark", gross: benchmark(series, start, end, 0, 0, false), net0: benchmark(series, start, end, FEE, 0, true), netC: benchmark(series, start, end, FEE, CASH, true) });
+  out.rows.push({ y: year, id: "baseline", gross: baselineGross(series, start, end), net0: baseline(series, start, end, FEE, 0), netC: baseline(series, start, end, FEE, CASH), instruments: series.size, trading: bars, dd: heldDrawdown(series, start, end, "baseline") });
+  out.rows.push({ y: year, id: "benchmark", gross: benchmark(series, start, end, 0, 0, false), net0: benchmark(series, start, end, FEE, 0, true), netC: benchmark(series, start, end, FEE, CASH, true), dd: heldDrawdown(series, start, end, "benchmark") });
   for (const v of STRATEGIES) {
     try {
       const g = ladderRun(series, v, start, end, 0, 0);
       const a = ladderRun(series, v, start, end, FEE, 0);
       const b = ladderRun(series, v, start, end, FEE, CASH);
-      out.rows.push({ y: year, id: v.id, gross: g.returnPct, net0: a.returnNetPct, netC: b.returnNetPct, closed: g.closedCount, fees: a.fees });
+      out.rows.push({ y: year, id: v.id, gross: g.returnPct, net0: a.returnNetPct, netC: b.returnNetPct, closed: g.closedCount, fees: a.fees, dd: g.maxDrawdownPct });
     } catch (err) {
       out.rows.push({ y: year, id: v.id, error: err.message });
     }
