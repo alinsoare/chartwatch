@@ -4,7 +4,7 @@
  *
  *   node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv
  *     --start 2015-01-01 [--end ...] [--monthly 100] [--etfs 10] [--stocks 10] [--seeds 30]
- *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--out file.json]
+ *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--pooled [--no-reinvest]] [--out file.json]
  *
  * Every instrument accrues `monthly` EUR on the first trading day of each month. On the first close at or after
  * that where its entry signal holds, the whole accrued amount is bought as one lot; a month without a signal
@@ -135,6 +135,131 @@ export function runMonthlyDca({ series, symbols, start, end = null, monthly = 10
   };
 }
 
+/**
+ * One cash pool instead of per-instrument budgets. `active` is the random 10+10; `extension` is every other
+ * instrument. Each month adds `monthly` x |active| to the pool. On any day with entry signals on active
+ * instruments the whole pool is split equally into one lot per signalling instrument, so one instrument can
+ * hold several lots, each bought on a signal. If a month ends without a single active entry, the pool is split
+ * across extension instruments that signal on that last day. Sold money rejoins the pool when `reinvest`.
+ */
+export function runPooledDca({ series, active, extension, start, end = null, monthly = 100, entry = "score:2", tpPct = null, fee = 0.001, reinvest = true }) {
+  const sig = signalFn(entry);
+  const all = [...active, ...extension];
+  const isActive = new Set(active);
+  const byDay = new Map();
+  for (const sym of all) {
+    series.get(sym).bars.forEach((bar, i) => {
+      const d = dayKey(bar.time);
+      if (d < start || (end && d > end)) return;
+      if (!byDay.has(d)) byDay.set(d, []);
+      byDay.get(d).push([sym, i]);
+    });
+  }
+  const days = [...byDay.keys()].sort();
+  const lastOfMonth = new Set(days.filter((d, k) => k === days.length - 1 || days[k + 1].slice(0, 7) !== d.slice(0, 7)));
+  const lastClose = new Map();
+  let lots = [];
+  const flows = [];
+  let pool = 0;
+  let month = null;
+  let deposits = 0;
+  let withdrawn = 0;
+  let closed = 0;
+  let wins = 0;
+  let heldDays = 0;
+  let idleSum = 0;
+  let peak = 0;
+  let maxDd = 0;
+  let activeEntries = 0;
+  let extLots = 0;
+  let monthActiveEntries = 0;
+  const used = new Set();
+  const net = (l, px) => {
+    const proceeds = (l.eur * px) / l.px;
+    const gain = Math.max(0, proceeds - l.eur);
+    const cash = proceeds - fee * proceeds - TAX * gain;
+    return { cash, profit: cash - l.eur };
+  };
+  for (const day of days) {
+    const m = day.slice(0, 7);
+    if (m !== month) {
+      month = m;
+      monthActiveEntries = 0;
+      pool += monthly * active.length;
+      deposits += monthly * active.length;
+      flows.push({ day, amount: -monthly * active.length });
+    }
+    for (const [sym, i] of byDay.get(day)) lastClose.set(sym, series.get(sym).bars[i].close);
+    const keep = [];
+    const soldToday = new Set();
+    for (const l of lots) {
+      const r = net(l, lastClose.get(l.sym));
+      if (tpPct !== null && day > l.day && r.profit >= (tpPct / 100) * l.eur) {
+        if (reinvest) pool += r.cash;
+        else {
+          withdrawn += r.cash;
+          flows.push({ day, amount: r.cash });
+        }
+        soldToday.add(l.sym);
+        closed += 1;
+        wins += 1;
+        heldDays += (Date.parse(day) - Date.parse(l.day)) / 864e5;
+      } else keep.push(l);
+    }
+    lots = keep;
+    const today = byDay.get(day).slice().sort((a, b) => a[0].localeCompare(b[0]));
+    const buy = (picks, ext) => {
+      const each = pool / picks.length / (1 + fee);
+      for (const [sym, i] of picks) {
+        lots.push({ sym, day, eur: each, px: series.get(sym).bars[i].close });
+        used.add(sym);
+        if (ext) extLots += 1;
+        else activeEntries += 1;
+      }
+      pool = 0;
+    };
+    const act = today.filter(([sym, i]) => isActive.has(sym) && !soldToday.has(sym) && sig(series.get(sym), i));
+    if (pool > 1e-9 && act.length) {
+      monthActiveEntries += act.length;
+      buy(act, false);
+    }
+    if (pool > 1e-9 && lastOfMonth.has(day) && monthActiveEntries === 0) {
+      const ext = today.filter(([sym, i]) => !isActive.has(sym) && !soldToday.has(sym) && sig(series.get(sym), i));
+      if (ext.length) buy(ext, true);
+    }
+    let open = 0;
+    for (const l of lots) open += net(l, lastClose.get(l.sym)).cash;
+    idleSum += pool / (deposits || 1);
+    const pnl = withdrawn + open + pool - deposits;
+    peak = Math.max(peak, pnl);
+    maxDd = Math.max(maxDd, ((peak - pnl) / deposits) * 100);
+  }
+  const lastDay = days[days.length - 1];
+  let endValue = pool;
+  for (const l of lots) {
+    const r = net(l, lastClose.get(l.sym));
+    endValue += r.cash;
+    heldDays += (Date.parse(lastDay) - Date.parse(l.day)) / 864e5;
+    if (r.profit > 0) wins += 1;
+  }
+  const rate = xirr([...flows, { day: lastDay, amount: endValue }]);
+  const lotsTotal = closed + lots.length;
+  return {
+    xirrPct: rate === null ? null : rate * 100,
+    multiple: (withdrawn + endValue) / deposits,
+    deposits,
+    closed,
+    open: lots.length,
+    winPct: lotsTotal ? (wins / lotsTotal) * 100 : 0,
+    avgHeldDays: lotsTotal ? heldDays / lotsTotal : 0,
+    idlePct: (idleSum / days.length) * 100,
+    maxDdPct: maxDd,
+    extLots,
+    activeLots: activeEntries,
+    instruments: used.size,
+  };
+}
+
 const opt = (n, d = null) => {
   const k = process.argv.indexOf(n);
   return k >= 0 ? process.argv[k + 1] : d;
@@ -158,12 +283,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const tps = (opt("--tps", "10,15,25,40,60,hold")).split(",").map((t) => (t === "hold" ? null : Number(t)));
   const seeds = Number(opt("--seeds", 30));
   const pick = (a, n, rng) => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c.slice(0, n); };
+  const pooled = process.argv.includes("--pooled");
   const rows = [];
   for (let seed = 1; seed <= seeds; seed++) {
     const rng = mulberry32(seed);
     const symbols = [...pick(etfs, nE, rng), ...pick(stocks, nS, rng)];
-    for (const entry of entries) for (const tp of tps) rows.push({ seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: process.argv.includes("--reinvest") }) });
+    const extension = pooled ? [...series.keys()].filter((x) => !symbols.includes(x)) : null;
+    for (const entry of entries) for (const tp of tps) rows.push(pooled ? { seed, entry, tp, ...runPooledDca({ series, active: symbols, extension, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: !process.argv.includes("--no-reinvest") }) } : { seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: process.argv.includes("--reinvest") }) });
   }
-  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ reinvest: process.argv.includes("--reinvest"), start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
+  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ pooled, reinvest: pooled ? !process.argv.includes("--no-reinvest") : process.argv.includes("--reinvest"), start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
   console.log(JSON.stringify({ rows: rows.length, pool: { etfs: etfs.length, stocks: stocks.length } }));
 }

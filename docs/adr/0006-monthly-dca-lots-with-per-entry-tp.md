@@ -88,6 +88,46 @@ Same draws and rules, but a sold lot's net proceeds are added to that instrument
 - The signal penalty grows. Waiting for a signal now also delays the reinvestment, and idle cash reaches 11–12% for score:2 and 33–35% for confirm at TP 25 (blind: 0.3%).
 - score:2, score+candle:2 and macd remain within noise of each other.
 
+## Results with one cash pool and an extension list
+
+The per-instrument €100 budgets leave money idle whenever an instrument has no signal (5–22% for the stricter entries). This variant pools the money (`--pooled`):
+
+- The random 10 ETFs + 10 stocks are the active set. Each month adds €2,000 to a single pool, and sold money rejoins it.
+- On any day on which active instruments signal, the whole pool is split equally into one lot per signalling instrument. An instrument can hold several lots, each bought on its own signal. It cannot re-buy on the day one of its lots sold.
+- If a month ends with no entry on the active set, the pool is split across the other 71–81 instruments of the list that signal on the month's last trading day. If none does, the pool waits.
+- The first lot of a month can therefore be larger than €100, because it holds the whole pool.
+
+**2015–2026**, median XIRR % / max DD %:
+
+| Entry | TP 10 | TP 15 | TP 25 | TP 40 | TP 60 | Hold |
+|---|---|---|---|---|---|---|
+| blind | 7.2 / 38 | 7.4 / 39 | 8.0 / 41 | 8.7 / 41 | 9.2 / 40 | 10.3 / 41 |
+| score:2 | 8.5 / 42 | 8.2 / 42 | 8.9 / 43 | 9.5 / 42 | 10.0 / 40 | 11.1 / 42 |
+| score+candle:2 | 8.4 / 42 | 8.0 / 40 | 8.8 / 42 | 9.5 / 43 | 10.2 / 40 | 11.2 / 42 |
+| macd | 6.9 / 40 | 7.3 / 41 | 7.5 / 41 | 8.9 / 41 | 9.3 / 39 | 10.7 / 39 |
+| candle | 4.9 / 30 | 5.5 / 35 | 7.1 / 38 | 7.9 / 37 | 9.2 / 37 | 10.5 / 38 |
+| confirm | 8.1 / 46 | 9.4 / 43 | 9.8 / 43 | 9.8 / 39 | 11.3 / 38 | 11.8 / 39 |
+| psar-flip | 5.1 / 34 | 5.2 / 33 | 6.5 / 36 | 7.9 / 38 | 8.7 / 38 | 10.1 / 39 |
+
+**2020–2026**
+
+| Entry | TP 10 | TP 15 | TP 25 | TP 40 | TP 60 | Hold |
+|---|---|---|---|---|---|---|
+| blind | 10.0 / 31 | 10.5 / 31 | 10.5 / 31 | 11.2 / 31 | 11.6 / 31 | 12.1 / 31 |
+| score:2 | 10.4 / 36 | 11.6 / 35 | 10.8 / 35 | 12.4 / 35 | 11.7 / 35 | 12.1 / 35 |
+| score+candle:2 | 9.8 / 35 | 11.1 / 34 | 10.9 / 34 | 12.1 / 34 | 11.8 / 34 | 12.1 / 34 |
+| macd | 9.4 / 34 | 10.1 / 34 | 10.3 / 34 | 11.3 / 34 | 10.6 / 34 | 11.5 / 34 |
+| candle | 6.7 / 30 | 8.9 / 29 | 10.2 / 28 | 9.8 / 28 | 11.2 / 28 | 12.3 / 29 |
+| confirm | 9.5 / 33 | 10.3 / 33 | 12.6 / 33 | 12.6 / 33 | 12.3 / 33 | 13.8 / 33 |
+| psar-flip | 8.0 / 26 | 9.2 / 26 | 9.7 / 26 | 10.9 / 26 | 11.2 / 26 | 12.0 / 27 |
+
+Mean idle cash at TP 25 is 0.0% for blind, 0.1–0.3% for score:2 and score+candle:2, 0.6–1.0% for macd, candle and psar-flip, and 2.5–2.7% for confirm (it was 5–22% before). The extension list added 0–4 lots per draw, so almost every month already has an entry on the active 20: the extension does not change the results.
+
+- **Idle cash is gone, and holding is still best.** Hold has the highest median in every row of both windows except score:2 at TP 40 in 2020–2026 (12.4 against 12.1, inside the noise) and a tie for score+candle:2 at TP 40.
+- **Signals now help a little.** Paired by draw, score:2 minus blind is +0.8 points median at hold in 2015–2026 (higher in 18 of 30 draws) and +0.2 in 2020–2026 (20 of 30). At TP 25 it is +1.1 (28 of 30) and +0.3 (18 of 30). Part of the TP 25 gap is blind itself: its signal is true every day, so sold money is re-bought the next day and the account makes about 24,000 lots with a 0.1% fee each way. Only the hold column is a clean comparison.
+- **Drawdown is higher than with per-instrument budgets** (35–43% for the signal entries): all the money is invested, and one signal day can put a large part of the pool in a few instruments.
+- Spread across draws is still wide (see above), so only the hold column and the pairing are worth quoting.
+
 ## Reading
 
 - **Take-profit costs return.** XIRR rises with every step from 10% to 60% and again to hold, in both windows and for every entry. With a 25% TP the average lot, open ones included, is held about 1,000 days in 2015–2026 and 620 in 2020–2026. Once a lot sells, its money leaves the account and stops compounding. With the sold money reinvested the gap shrinks to 0–2 points but holding is still best or tied.
@@ -110,4 +150,4 @@ Same draws and rules, but a sold lot's net proceeds are added to that instrument
 node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv --start 2015-01-01 --seeds 30 --out dca-2015.json
 ```
 
-Add `--reinvest` for the reinvestment tables. `tools/monthly_dca_lots_report.mjs` renders the outputs to `docs/backtests/monthly-dca-lots.html`.
+Add `--reinvest` for the reinvestment tables and `--pooled` for the single-pool tables (`--no-reinvest` takes sold money out of the pool). `tools/monthly_dca_lots_report.mjs` renders the outputs to `docs/backtests/monthly-dca-lots.html`.

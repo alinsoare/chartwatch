@@ -32,8 +32,8 @@ const data = files.map((f) => {
     const x = v.map((r) => r.xirrPct);
     agg[k] = { xirrPct: med(x), p10: q(x, 0.1), p90: q(x, 0.9), maxDdPct: med(v.map((r) => r.maxDdPct)), multiple: mean(v.map((r) => r.multiple)), idlePct: mean(v.map((r) => r.idlePct)), closed: mean(v.map((r) => r.closed)), open: mean(v.map((r) => r.open)), winPct: mean(v.map((r) => r.winPct)), avgHeldDays: mean(v.map((r) => r.avgHeldDays)) };
   }
-  return { reinvest: !!o.reinvest, start: o.start, end: o.end, pool: o.pool, seeds: o.seeds, agg };
-}).sort((a, b) => a.start.localeCompare(b.start) || a.reinvest - b.reinvest);
+  return { mode: o.pooled ? 2 : o.reinvest ? 1 : 0, start: o.start, end: o.end, pool: o.pool, seeds: o.seeds, agg };
+}).sort((a, b) => a.start.localeCompare(b.start) || a.mode - b.mode);
 const entries = [...new Set(JSON.parse(fs.readFileSync(files[0], "utf8")).rows.map((r) => r.entry))];
 const tps = ["10", "15", "25", "40", "60", "hold"];
 const payload = JSON.stringify({ data, entries, tps, METRICS });
@@ -51,11 +51,12 @@ th{font-weight:600;background:var(--head)}td:first-child,th:first-child{text-ali
 </style></head><body>
 <h1>Monthly DCA with a take-profit per entry</h1>
 <p class="note">Each month every one of 20 random instruments (10 ETFs, 10 stocks) accrues €100; the accrued amount buys one lot at the first close where the entry signal holds, and each lot sells at its own net take-profit. Medians over ${data[0].seeds} random draws. Details and caveats: docs/adr/0006.</p>
-<p><label>Metric <select id="metric"></select></label> <label>Sold money <select id="mode"><option value="0">leaves the account</option><option value="1">reinvested at the next signal</option></select></label></p>
+<p><label>Metric <select id="metric"></select></label> <label>Sold money <select id="mode"><option value="0">leaves the account</option><option value="1">reinvested at the next signal</option><option value="2">one cash pool, reinvested</option></select></label></p>
 <div id="tables"></div>
 <h2>Reading</h2>
 <ul class="note">
 <li>When sold money leaves the account, return rises with every take-profit step up to holding: a low TP stops the money compounding. When it is reinvested at the instrument's next signal, the gap shrinks to 0–2 points but holding is still best or tied.</li>
+<li>One cash pool (the third option) puts every euro to work: idle cash falls to under 3%, holding is still best, and a signal beats the blind entry by 0.2–0.8 points at hold, which is small next to the draw-to-draw spread.</li>
 <li>A take-profit lowers drawdown in 2015–2026 (41% held, 20% at TP 25) but barely in 2020–2026 above 10%.</li>
 <li>The blind entry (first day of the month, no signal) is best or tied at every level. Signals leave 5–22% of deposits idle and do not buy cheaper.</li>
 <li>Draw-to-draw spread is 2–5 XIRR points; differences under about 0.5 points are noise.</li>
@@ -64,12 +65,12 @@ th{font-weight:600;background:var(--head)}td:first-child,th:first-child{text-ali
 <script>
 const {data, entries, tps, METRICS} = ${payload};
 const sel = document.getElementById("metric"), modeSel = document.getElementById("mode");
-if (!data.some((d) => d.reinvest)) modeSel.parentElement.hidden = true;
+if (!data.some((d) => d.mode)) modeSel.parentElement.hidden = true;
 for (const [k, [label]] of Object.entries(METRICS)) sel.add(new Option(label, k));
 const good = {xirrPct: 1, p10: 1, p90: 1, multiple: 1, winPct: 1, maxDdPct: -1, idlePct: -1};
 function render() {
   const m = sel.value, [label, unit] = METRICS[m];
-  document.getElementById("tables").innerHTML = data.filter((d) => d.reinvest === (modeSel.value === "1")).map((d) => {
+  document.getElementById("tables").innerHTML = data.filter((d) => d.mode === Number(modeSel.value)).map((d) => {
     const vals = entries.flatMap((e) => tps.map((t) => d.agg[e + "|" + t][m]));
     const lo = Math.min(...vals), hi = Math.max(...vals);
     const shade = (v) => { if (!(m in good) || hi === lo) return ""; let t = (v - lo) / (hi - lo); if (good[m] < 0) t = 1 - t; return "background:rgba(30,110,190," + (t * 0.45).toFixed(2) + ")"; };
