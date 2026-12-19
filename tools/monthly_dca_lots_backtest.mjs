@@ -1,0 +1,164 @@
+#!/usr/bin/env node
+/**
+ * Monthly per-instrument DCA with one take-profit per entry (docs/adr/0006).
+ *
+ *   node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv
+ *     --start 2015-01-01 [--end ...] [--monthly 100] [--etfs 10] [--stocks 10] [--seeds 30]
+ *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--out file.json]
+ *
+ * Every instrument accrues `monthly` EUR on the first trading day of each month. On the first close at or after
+ * that where its entry signal holds, the whole accrued amount is bought as one lot; a month without a signal
+ * carries the money into the next. A lot sells when its net profit (after sale fee and 10% tax on gains) reaches
+ * the TP of its cost; proceeds leave the account. Open lots are liquidated at the last close. XIRR runs on the
+ * monthly deposits of all instruments, so money waiting for a signal counts as invested but earns nothing.
+ */
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+import { defaultSettings } from "../web/reports/settings.js";
+import { dayKey, loadSeries, mulberry32, readCatalog, readSymbolList } from "./ladder_portfolio_backtest.mjs";
+import { xirr } from "./weekly_dca_backtest.mjs";
+
+const TAX = defaultSettings().taxRate;
+export const ENTRY_NAMES = ["blind", "score:2", "score+candle:2", "macd", "candle", "confirm", "psar-flip"];
+
+export function signalFn(name) {
+  const bull = (s, k) => k >= 0 && s.bullish?.[k] != null;
+  if (name === "blind") return () => true;
+  if (name === "score") return (s, i) => !!s.entry[i];
+  if (name === "score:2") return (s, i) => (s.score?.[i] ?? 0) >= 2;
+  if (name === "score+candle:2") return (s, i) => (s.scoreCandle?.[i] ?? 0) >= 2;
+  if (name === "macd") return (s, i) => !!s.entry[i] && s.macd?.[i] === true;
+  if (name === "candle") return (s, i) => bull(s, i);
+  if (name === "confirm") return (s, i) => !!s.entry[i] && [0, 1, 2].some((d) => bull(s, i - d));
+  if (name === "psar-flip") return (s, i) => i > 0 && s.psarAbove?.[i - 1] === true && s.psarAbove?.[i] === false;
+  throw new Error(`Unknown entry "${name}"`);
+}
+
+export function runMonthlyDca({ series, symbols, start, end = null, monthly = 100, entry = "blind", tpPct = null, fee = 0.001 }) {
+  const sig = signalFn(entry);
+  const byDay = new Map();
+  for (const sym of symbols) {
+    series.get(sym).bars.forEach((bar, i) => {
+      const d = dayKey(bar.time);
+      if (d < start || (end && d > end)) return;
+      if (!byDay.has(d)) byDay.set(d, []);
+      byDay.get(d).push([sym, i]);
+    });
+  }
+  const days = [...byDay.keys()].sort();
+  const budget = new Map(symbols.map((s) => [s, 0]));
+  const lastClose = new Map();
+  let lots = [];
+  const flows = [];
+  let month = null;
+  let deposits = 0;
+  let proceedsNet = 0;
+  let closed = 0;
+  let heldDays = 0;
+  let wins = 0;
+  let idleSum = 0;
+  let idleDays = 0;
+  let peak = 0;
+  let maxDd = 0;
+  const net = (l, px) => {
+    const proceeds = (l.eur * px) / l.px;
+    const gain = Math.max(0, proceeds - l.eur);
+    return { cash: proceeds - fee * proceeds - TAX * gain, profit: proceeds - fee * proceeds - TAX * gain - l.eur };
+  };
+  for (const day of days) {
+    const m = day.slice(0, 7);
+    if (m !== month) {
+      month = m;
+      for (const s of symbols) budget.set(s, budget.get(s) + monthly);
+      deposits += monthly * symbols.length;
+      flows.push({ day, amount: -monthly * symbols.length });
+    }
+    for (const [sym, i] of byDay.get(day)) lastClose.set(sym, series.get(sym).bars[i].close);
+    const keep = [];
+    for (const l of lots) {
+      const px = lastClose.get(l.sym);
+      const r = net(l, px);
+      if (tpPct !== null && day > l.day && r.profit >= (tpPct / 100) * l.eur) {
+        proceedsNet += r.cash;
+        closed += 1;
+        wins += 1;
+        heldDays += (Date.parse(day) - Date.parse(l.day)) / 864e5;
+        flows.push({ day, amount: r.cash });
+      } else keep.push(l);
+    }
+    lots = keep;
+    for (const [sym, i] of byDay.get(day).slice().sort((a, b) => a[0].localeCompare(b[0]))) {
+      const b = budget.get(sym);
+      if (b > 0 && sig(series.get(sym), i)) {
+        lots.push({ sym, day, eur: b / (1 + fee), px: series.get(sym).bars[i].close });
+        budget.set(sym, 0);
+      }
+    }
+    let open = 0;
+    let idle = 0;
+    for (const l of lots) open += net(l, lastClose.get(l.sym)).cash;
+    for (const v of budget.values()) idle += v;
+    idleSum += idle / (deposits || 1);
+    idleDays += 1;
+    const pnl = proceedsNet + open + idle - deposits;
+    peak = Math.max(peak, pnl);
+    maxDd = Math.max(maxDd, ((peak - pnl) / deposits) * 100);
+  }
+  const lastDay = days[days.length - 1];
+  let endValue = 0;
+  for (const l of lots) {
+    const r = net(l, lastClose.get(l.sym));
+    endValue += r.cash;
+    heldDays += (Date.parse(lastDay) - Date.parse(l.day)) / 864e5;
+    if (r.profit > 0) wins += 1;
+  }
+  for (const v of budget.values()) endValue += v;
+  const rate = xirr([...flows, { day: lastDay, amount: endValue }]);
+  const total = proceedsNet + endValue;
+  const lotsTotal = closed + lots.length;
+  return {
+    xirrPct: rate === null ? null : rate * 100,
+    multiple: total / deposits,
+    deposits,
+    closed,
+    open: lots.length,
+    winPct: lotsTotal ? (wins / lotsTotal) * 100 : 0,
+    avgHeldDays: lotsTotal ? heldDays / lotsTotal : 0,
+    idlePct: (idleSum / idleDays) * 100,
+    maxDdPct: maxDd,
+  };
+}
+
+const opt = (n, d = null) => {
+  const k = process.argv.indexOf(n);
+  return k >= 0 ? process.argv[k + 1] : d;
+};
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+  const db = new DatabaseSync(path.resolve(opt("--db")), { readOnly: true });
+  const start = opt("--start");
+  const end = opt("--end");
+  const csvPath = path.resolve(opt("--symbols"));
+  const types = new Map(fs.readFileSync(csvPath, "utf8").trim().split("\n").slice(1).map((l) => { const c = l.split(","); return [c[0], c[2]]; }));
+  const catalog = readCatalog();
+  const { series } = loadSeries(db, readSymbolList(csvPath), start, catalog, { swing: false, dropTriggers: [] });
+  const bar0 = (s) => dayKey(series.get(s).bars.find((b) => dayKey(b.time) >= start)?.time ?? "9999");
+  const pool = [...series.keys()].filter((s) => series.get(s).bars.some((b) => dayKey(b.time) >= start) && bar0(s) <= `${start.slice(0, 4)}-01-31`);
+  const etfs = pool.filter((s) => types.get(s) === "ETF").sort();
+  const stocks = pool.filter((s) => types.get(s) === "STOCK").sort();
+  const nE = Number(opt("--etfs", 10));
+  const nS = Number(opt("--stocks", 10));
+  if (etfs.length < nE || stocks.length < nS) throw new Error(`pool too small: ${etfs.length} ETFs, ${stocks.length} stocks`);
+  const entries = (opt("--entries") ?? ENTRY_NAMES.join(",")).split(",");
+  const tps = (opt("--tps", "10,15,25,40,60,hold")).split(",").map((t) => (t === "hold" ? null : Number(t)));
+  const seeds = Number(opt("--seeds", 30));
+  const pick = (a, n, rng) => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c.slice(0, n); };
+  const rows = [];
+  for (let seed = 1; seed <= seeds; seed++) {
+    const rng = mulberry32(seed);
+    const symbols = [...pick(etfs, nE, rng), ...pick(stocks, nS, rng)];
+    for (const entry of entries) for (const tp of tps) rows.push({ seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100 }) });
+  }
+  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
+  console.log(JSON.stringify({ rows: rows.length, pool: { etfs: etfs.length, stocks: stocks.length } }));
+}
