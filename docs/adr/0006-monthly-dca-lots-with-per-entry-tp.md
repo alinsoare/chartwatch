@@ -128,6 +128,25 @@ Mean idle cash at TP 25 is 0.0% for blind, 0.1–0.3% for score:2 and score+cand
 - **Drawdown is higher than with per-instrument budgets** (35–43% for the signal entries): all the money is invested, and one signal day can put a large part of the pool in a few instruments.
 - Spread across draws is still wide (see above), so only the hold column and the pairing are worth quoting.
 
+## Trend gate: entry only when MA50 is above MA200
+
+`--gate ma50-200` adds a condition to every entry: the simple 50-day average of the close must be above the simple 200-day average on the signal day (false until 200 bars exist). The blind entry is gated too. Same 30 draws as the ungated runs, so the difference is paired by draw. Medians, ungated → gated:
+
+| Window | Mode | Entry | XIRR, hold | Paired change (draws up) | XIRR, TP 25 | Paired change (draws up) | Max DD, hold | Idle cash, hold |
+|---|---|---|---|---|---|---|---|---|
+| 2015– | per-instrument, leaves | score:2 | 10.3 → 10.0 | −0.2 (0/30) | 6.6 → 6.2 | −0.5 (0/30) | 40 → 39 | 7.2 → 11.9% |
+| 2015– | per-instrument, reinvested | score:2 | 10.3 → 10.0 | −0.2 (0/30) | 9.5 → 9.2 | −0.3 (0/30) | 40 → 39 | 7.2 → 11.9% |
+| 2015– | one pool, reinvested | score:2 | 11.1 → 11.3 | +0.3 (19/30) | 8.9 → 8.6 | −0.4 (13/30) | 42 → 40 | 0.2 → 1.5% |
+| 2020– | per-instrument, leaves | score:2 | 11.9 → 11.4 | −0.5 (0/30) | 9.6 → 9.1 | −0.7 (3/30) | 27 → 23 | 5.4 → 13.0% |
+| 2020– | per-instrument, reinvested | score:2 | 11.9 → 11.4 | −0.5 (0/30) | 10.9 → 10.4 | −0.4 (0/30) | 27 → 23 | 5.4 → 13.0% |
+| 2020– | one pool, reinvested | score:2 | 12.1 → 12.6 | +0.3 (17/30) | 10.8 → 11.7 | +0.2 (17/30) | 35 → 35 | 0.1 → 0.2% |
+
+The other entries (blind, macd, confirm) move the same way; the full set is in the HTML report.
+
+- **With per-instrument budgets the gate costs return in every draw.** It removes 0.2–1.1 points, and 0 to 12 of 30 draws improve (12 only for confirm at TP 25, otherwise at most 6). It leaves 6–8 points more of the deposits idle, and cuts max drawdown by 1 point (2015–2026) to 4–5 points (2020–2026, 31 → 26 for blind).
+- **With one cash pool the gate is neutral.** Changes are −0.8 to +0.6 points with draws split near evenly, inside the noise, and drawdown does not move in 2020–2026. The pool simply buys other instruments whose MA50 is above MA200, so little stays idle.
+- The gate therefore does not raise return in these tests. Its one consistent effect is a lower drawdown when instruments are funded separately, bought with lower return and more idle cash.
+
 ## Reading
 
 - **Take-profit costs return.** XIRR rises with every step from 10% to 60% and again to hold, in both windows and for every entry. With a 25% TP the average lot, open ones included, is held about 1,000 days in 2015–2026 and 620 in 2020–2026. Once a lot sells, its money leaves the account and stops compounding. With the sold money reinvested the gap shrinks to 0–2 points but holding is still best or tied.
@@ -150,4 +169,4 @@ Mean idle cash at TP 25 is 0.0% for blind, 0.1–0.3% for score:2 and score+cand
 node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv --start 2015-01-01 --seeds 30 --out dca-2015.json
 ```
 
-Add `--reinvest` for the reinvestment tables and `--pooled` for the single-pool tables (`--no-reinvest` takes sold money out of the pool). `tools/monthly_dca_lots_report.mjs` renders the outputs to `docs/backtests/monthly-dca-lots.html`.
+Add `--gate ma50-200` for the gate tables, `--reinvest` for the reinvestment tables and `--pooled` for the single-pool tables (`--no-reinvest` takes sold money out of the pool). `tools/monthly_dca_lots_report.mjs` renders the outputs to `docs/backtests/monthly-dca-lots.html`.

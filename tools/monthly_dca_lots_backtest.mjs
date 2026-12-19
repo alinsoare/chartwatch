@@ -4,7 +4,7 @@
  *
  *   node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv
  *     --start 2015-01-01 [--end ...] [--monthly 100] [--etfs 10] [--stocks 10] [--seeds 30]
- *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--pooled [--no-reinvest]] [--out file.json]
+ *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--pooled [--no-reinvest]] [--gate ma50-200] [--out file.json]
  *
  * Every instrument accrues `monthly` EUR on the first trading day of each month. On the first close at or after
  * that where its entry signal holds, the whole accrued amount is bought as one lot; a month without a signal
@@ -22,7 +22,34 @@ import { xirr } from "./weekly_dca_backtest.mjs";
 const TAX = defaultSettings().taxRate;
 export const ENTRY_NAMES = ["blind", "score:2", "score+candle:2", "macd", "candle", "confirm", "psar-flip"];
 
-export function signalFn(name) {
+const maCache = new WeakMap();
+// Simple 50/200-day averages of the close, both needing a full window; false until then.
+function ma50Above200(s) {
+  if (!maCache.has(s)) {
+    const c = s.bars.map((b) => b.close);
+    const ok = new Array(c.length).fill(false);
+    let a = 0;
+    let b = 0;
+    for (let i = 0; i < c.length; i++) {
+      a += c[i];
+      b += c[i];
+      if (i >= 50) a -= c[i - 50];
+      if (i >= 200) b -= c[i - 200];
+      ok[i] = i >= 199 && a / 50 > b / 200;
+    }
+    maCache.set(s, ok);
+  }
+  return maCache.get(s);
+}
+
+export function signalFn(name, gate = null) {
+  const base = rawSignalFn(name);
+  if (gate === null) return base;
+  if (gate !== "ma50-200") throw new Error(`Unknown gate "${gate}"`);
+  return (s, i) => ma50Above200(s)[i] && base(s, i);
+}
+
+function rawSignalFn(name) {
   const bull = (s, k) => k >= 0 && s.bullish?.[k] != null;
   if (name === "blind") return () => true;
   if (name === "score") return (s, i) => !!s.entry[i];
@@ -35,8 +62,8 @@ export function signalFn(name) {
   throw new Error(`Unknown entry "${name}"`);
 }
 
-export function runMonthlyDca({ series, symbols, start, end = null, monthly = 100, entry = "blind", tpPct = null, fee = 0.001, reinvest = false }) {
-  const sig = signalFn(entry);
+export function runMonthlyDca({ series, symbols, start, end = null, monthly = 100, entry = "blind", tpPct = null, fee = 0.001, reinvest = false, gate = null }) {
+  const sig = signalFn(entry, gate);
   const byDay = new Map();
   for (const sym of symbols) {
     series.get(sym).bars.forEach((bar, i) => {
@@ -142,8 +169,8 @@ export function runMonthlyDca({ series, symbols, start, end = null, monthly = 10
  * hold several lots, each bought on a signal. If a month ends without a single active entry, the pool is split
  * across extension instruments that signal on that last day. Sold money rejoins the pool when `reinvest`.
  */
-export function runPooledDca({ series, active, extension, start, end = null, monthly = 100, entry = "score:2", tpPct = null, fee = 0.001, reinvest = true }) {
-  const sig = signalFn(entry);
+export function runPooledDca({ series, active, extension, start, end = null, monthly = 100, entry = "score:2", tpPct = null, fee = 0.001, reinvest = true, gate = null }) {
+  const sig = signalFn(entry, gate);
   const all = [...active, ...extension];
   const isActive = new Set(active);
   const byDay = new Map();
@@ -284,13 +311,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   const seeds = Number(opt("--seeds", 30));
   const pick = (a, n, rng) => { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c.slice(0, n); };
   const pooled = process.argv.includes("--pooled");
+  const gate = opt("--gate");
   const rows = [];
   for (let seed = 1; seed <= seeds; seed++) {
     const rng = mulberry32(seed);
     const symbols = [...pick(etfs, nE, rng), ...pick(stocks, nS, rng)];
     const extension = pooled ? [...series.keys()].filter((x) => !symbols.includes(x)) : null;
-    for (const entry of entries) for (const tp of tps) rows.push(pooled ? { seed, entry, tp, ...runPooledDca({ series, active: symbols, extension, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: !process.argv.includes("--no-reinvest") }) } : { seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: process.argv.includes("--reinvest") }) });
+    for (const entry of entries) for (const tp of tps) rows.push(pooled ? { seed, entry, tp, ...runPooledDca({ series, active: symbols, extension, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: !process.argv.includes("--no-reinvest"), gate }) } : { seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: process.argv.includes("--reinvest"), gate }) });
   }
-  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ pooled, reinvest: pooled ? !process.argv.includes("--no-reinvest") : process.argv.includes("--reinvest"), start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
+  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ gate, pooled, reinvest: pooled ? !process.argv.includes("--no-reinvest") : process.argv.includes("--reinvest"), start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
   console.log(JSON.stringify({ rows: rows.length, pool: { etfs: etfs.length, stocks: stocks.length } }));
 }
