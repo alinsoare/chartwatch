@@ -152,7 +152,9 @@ if (process.argv.includes("--dca")) {
 
 // The four ATR-exit ideas, each on the favorite sizing with R2/R3 gated by the screener at -10/-20 (the ADR 0001 ATR exit is the ungated baseline).
 if (process.argv.includes("--atr-variants")) {
-  const A = (group, label, exit, triggers = "-10/-20") => P("ATR", group, label, ["--sizing", FAV, "--exit", exit, "--triggers", triggers, "--rung-confirm", "score"]);
+  const ENTRY = optArg("--atr-entry");
+  const A = (group, label, exit, triggers = "-10/-20") =>
+    P("ATR", ENTRY ? `${group} [${ENTRY} entry]` : group, label, ["--sizing", FAV, "--exit", exit, "--triggers", triggers, "--rung-confirm", "score", ...(ENTRY ? ["--entry", ENTRY] : [])]);
   VARIANTS.push(
     A("Gated baseline", "atr:2.5, gated rungs at -10/-20", "atr:2.5"),
     ...[0, 2, 4].map((n) => A("1. Arm trail at net gain", `trail armed at ${n}% net, 2.5 ATR`, `atr-arm:${n}:2.5`)),
@@ -160,6 +162,8 @@ if (process.argv.includes("--atr-variants")) {
     ...["2/4", "3/6", "4/8"].map((t) => A("3. ATR-scaled rungs", `atr:2.5, rungs at ${t.replace("/", " and ")} ATR from the first buy`, "atr:2.5", `atr:${t}`)),
     ...[["2.5", "3.5"], ["2.5", "5"], ["2", "3"]].map(([k1, k2]) => A("4. Wider stop after R2", `${k1} ATR on R1, ${k2} ATR from R2`, `atr-rung:${k1}:${k2}`)),
   );
+  // --only-atr keeps just these strategies, so a run on another entry rule can be combined with the full run.
+  if (process.argv.includes("--only-atr")) VARIANTS.splice(0, VARIANTS.length - 12);
 }
 
 // --min-score N: only the strategies that enter on the plain score signal, rerun with score >= N. Strategies with another entry
@@ -364,10 +368,13 @@ function merge(files) {
 function combine(files) {
   const parts = files.map((f) => JSON.parse(fs.readFileSync(f, "utf8")));
   const [head] = parts;
-  for (const p of parts) {
-    if (!p.universe) throw new Error("a JSON file has no universe; run it with --uid");
-    if (JSON.stringify(p.variants) !== JSON.stringify(head.variants)) throw new Error("the JSON files were run with different variant lists");
-  }
+  for (const p of parts) if (!p.universe) throw new Error("a JSON file has no universe; run it with --uid");
+  const keyOf = (v) => `${v.adr}|${v.group}|${v.label}`;
+  const allVariants = [];
+  const indexOfKey = new Map();
+  for (const p of parts) for (const v of p.variants) if (!indexOfKey.has(keyOf(v))) indexOfKey.set(keyOf(v), allVariants.push(v) - 1);
+  for (const p of parts) p.runs = p.runs.map((r) => ({ ...r, v: indexOfKey.get(keyOf(p.variants[r.v])) }));
+  head.variants = allVariants;
   const ids = [...new Set(parts.map((p) => p.universe.id))];
   const universes = ids.map((id) => {
     const mine = parts.filter((p) => p.universe.id === id);
