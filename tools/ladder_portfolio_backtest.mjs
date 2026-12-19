@@ -553,7 +553,7 @@ export function parseExit(spec) {
  *   entry[i] / exit[i]: the entry signal / MACD exit event fires on bars[i];
  *   exitPeak[i]: index of the histogram peak bar behind that exit event, or -1.
  */
-export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null, strategies = null, winnerAt = null, entriesEnd = null, fundingGroups = null, sizingBySymbol = null, fixedBasis = false }) {
+export function runPortfolio({ series, sizing, capital, start, end, exitMode = "tp", entryMode = "score", trendMode = null, protect = [], reservePct = 0, maxOpen = null, seed = null, escalationStepPct = null, tpCapPts = null, triggersPct = null, rungConfirm = null, fixedTpFromRung = null, minHistory = null, entryFill = null, priority = null, ladder = null, swingExit = null, riseGate = null, onePerDay = null, rankMode = null, rankData = null, collectLegs = false, topups = [], fundingRank = null, taxOnGains = true, topPct = null, bottomPct = null, strategies = null, winnerAt = null, entriesEnd = null, fundingGroups = null, sizingBySymbol = null, fixedBasis = false, feeRate = 0, cashRatePct = 0 }) {
   if (strategies !== null && (!Array.isArray(strategies) || strategies.length === 0 || fundingRank !== null || trendMode !== null || riseGate !== null || rankMode !== null || priority !== null || seed !== null || protect.length > 0 || rungConfirm !== null || onePerDay !== null || topups.length > 0 || typeof winnerAt !== "function")) throw new Error("strategies needs a non-empty list, a winnerAt function and no funding rank, trend, protection, rise gate, rank, priority, seed, rung confirmation, one-per-day or top-ups");
   if (fundingRank !== null && !FUNDING_RANKS.includes(fundingRank)) throw new Error(`fundingRank must be one of ${FUNDING_RANKS.join(", ")}, got ${fundingRank}`);
   if (fundingRank !== null && (seed !== null || priority !== null || rankMode !== null || onePerDay !== null)) throw new Error("fundingRank replaces seed, priority, rank and onePerDay");
@@ -782,7 +782,16 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     return scaled(computeLadders(input, EMPTY_RANKINGS, { ...settings, escalationStepPct: 0, rungNetTpPct: capped })[0], lad.legs);
   };
 
+  let fees = 0;
+  let interestNet = 0;
+  let prevDay = null;
   for (const day of days) {
+    if (cashRatePct > 0 && prevDay !== null) {
+      const accrued = Math.max(0, cash) * (cashRatePct / 100) * ((Date.parse(day) - Date.parse(prevDay)) / 86400000 / 365) * (1 - taxRate);
+      cash += accrued;
+      interestNet += accrued;
+    }
+    prevDay = day;
     while (pendingTopups.length > 0 && pendingTopups[0].from <= day) {
       const { amount } = pendingTopups.shift();
       cash += amount;
@@ -813,7 +822,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         for (const leg of lad.legs) leg.currentPrice = sale.price;
         const sold = evaluate(lad, asOf);
         // The tax falls on each winning rung's gain; a losing rung's loss does not reduce it.
-        const net = taxOnGains ? lad.legs.reduce((a, l) => a + (sale.price - l.openPrice) * l.volume, 0) - taxRate * lad.legs.reduce((a, l) => a + Math.max(0, (sale.price - l.openPrice) * l.volume), 0) : sold.sellNow.net;
+        const saleFee = feeRate * lad.legs.reduce((a, l) => a + sale.price * l.volume, 0);
+        fees += saleFee;
+        const net = (taxOnGains ? lad.legs.reduce((a, l) => a + (sale.price - l.openPrice) * l.volume, 0) - taxRate * lad.legs.reduce((a, l) => a + Math.max(0, (sale.price - l.openPrice) * l.volume), 0) : sold.sellNow.net) - saleFee;
         cash += sold.invested + net;
         realized += net;
         closed.push({
@@ -870,6 +881,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         return;
       }
       cash -= amount;
+      cash -= amount * feeRate;
+      fees += amount * feeRate;
       lad.legs.push(leg(lad.symbol, lad.legs.length, amount, rungConfirm === "score" ? bar.close : Math.min(bar.open, trigPx), d));
       onBuy(lad, series.get(lad.symbol), lad.indexToday);
     };
@@ -897,6 +910,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
         return;
       }
       cash -= amount;
+      cash -= amount * feeRate;
+      fees += amount * feeRate;
       let levels = null;
       if (ladder !== null && rise) {
         const r = rise.high / rise.low - 1;
@@ -1090,6 +1105,14 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   const unrealized = openAtEnd.reduce((s, l) => s + (l.unrealized ?? 0), 0);
   const invested = openAtEnd.reduce((s, l) => s + l.invested, 0);
   const endEquity = cash + invested + unrealized;
+  // Selling every open ladder at the last close: the sale fee and the 10% tax on each winning leg's gain.
+  let liquidated = 0;
+  for (const lad of open.values()) {
+    const px = lastClose.get(lad.symbol);
+    const proceeds = lad.legs.reduce((a, l) => a + l.volume * px, 0);
+    liquidated += proceeds - feeRate * proceeds - taxRate * lad.legs.reduce((a, l) => a + Math.max(0, l.volume * (px - l.openPrice)), 0);
+  }
+  const endEquityNet = cash + liquidated;
   const years = days.length > 1 ? (Date.parse(lastDay) - Date.parse(days[0])) / (365.25 * 86400000) : 0;
   // Benchmark: each instrument's first R1 buy, never sold, valued at the last close and taxed like a sale.
   let r1HoldNet = 0;
@@ -1143,6 +1166,9 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     openUnrealized: unrealized,
     endEquity,
     returnPct: ((endEquity - capital) / capital) * 100,
+    returnNetPct: ((endEquityNet - capital) / capital) * 100,
+    fees,
+    interestNet,
     realizedCagrPct: years > 0 ? (Math.pow((capital + realized) / capital, 1 / years) - 1) * 100 : null,
     maxDrawdownPct,
     maxDeployedPct,
