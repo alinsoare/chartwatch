@@ -135,6 +135,7 @@ def run(days, px, strategy, start, end="9999", capital=40000.0, freq="month", ba
         invested_days += gross / (gross + cash) if gross + cash > 0 else 0
         decide = freq == "day" or (freq == "month" and month_end(days, i)) or (freq == "week" and (i + 1 >= len(days) or date.fromisoformat(days[i + 1]).isocalendar()[1] != date.fromisoformat(days[i]).isocalendar()[1]))
         if decide and i < i1:
+            state["_w"] = {s: u * px[s][i] / (gross + cash) for s, u in units.items()}
             pending = strategy(Ctx(days, px, i), state)
     return metrics(days[i0: i1 + 1], vals, capital, trades, invested_days / len(vals))
 

@@ -37,6 +37,43 @@ Medians over the start years with prices (13 for SXRV, 8 from 2016 for QDVE, the
 - **The walk-forward row picks the equity ETF with past data only** (SXRV in 2015–2018, QDVE in most years since 2019, from SXR8, EUNL, SXRV, SXRT, IS3N, QDVE, ZPRV, IUSQ) and lands at the static mix's result. The gold mix with a strong equity sleeve does not rely on knowing the winner in advance; the menu itself is still today's.
 - **Tilting by trend does not help.** Moving between 80/20 and 40/60 (or other pairs) on SXRV's SMA 200 or 12-month momentum gives 13.4–16.1% XIRR at 20–27% DD, worse than the fixed mix in every variant. Silver, EM or Euro Stoxx as a 10% third sleeve lowers the Calmar ratio. Daily drift bands instead of a yearly rebalance change nothing.
 
+## Third pass: exits from ADRs 1–6 on the equity sleeve
+
+The equity sleeve is one lot from its fill. When its exit fires, it is sold at the next close and the money waits in cash (or moves to gold) until a re-entry rule buys it back. Gold is rebalanced each January. Indicator readings (ATR, Parabolic SAR, bearish candles, MACD exit and peak, score, swing lower lows) come from the ladder tool's own `loadSeries`. The ADR-armed exits use ADR 0001's R1 target: 8% net, raised by 1% per 30 days held.
+
+- Exits:
+  - TP 8 with escalation (ADR 0001); TP 10/25/60 (ADR 0006).
+  - ATR 2.5 armed at TP, the ADR baseline; plain ATR 2/3/4; ATR 3 armed at +25%.
+  - PSAR armed at TP; raw PSAR; TP then bearish candle; TP then MACD exit; TP then peak limit.
+  - Stop-losses 30/40/50% under cost (ADR 0002); swing lower low (ADR 0003); trailing stops of 10/20/30%; stops of 10/20%.
+- Re-entry: next month (ADR 0006 blind), score ≥ 2 (ADR 0001 R1), or score ≥ 2 at least 10% below the last exit (ADR 0002 NR10).
+- 138 combinations per mix, over 13 start years (QDVE: 7).
+
+Paired with holding the same mix, cash parking. "Years better" counts the start years with a higher XIRR/DD.
+
+| Exit, re-entry | SXRV/gold 60/40: years better, median XIRR change, median DD change | SXRV/gold risk parity | QDVE/gold 60/40 |
+|---|---|---|---|
+| TP then bearish candle, score | 9/13, −0.5, −2.0 | 4/13, −0.4, −0.2 | 7/7, +1.2, −1.1 |
+| ATR 3 armed at +25%, next month | 11/13, −0.1, −1.6 | 11/13, −0.1, −0.4 | 5/7, −0.4, −1.1 |
+| Trailing stop 20%, score | 11/13, 0.0, −1.2 | 12/13, +0.1, −0.2 | 3/7, +0.3, +1.0 |
+| PSAR armed at TP, score | 9/13, −0.7, −2.0 | 11/13, −0.4, −1.3 | 3/7, −1.5, −1.1 |
+| TP 8 with escalation, score | 10/13, −0.8, −2.1 | 10/13, −0.6, −1.3 | 3/7, −1.2, −1.1 |
+| ATR 2.5 armed at TP (ADR baseline), score | 8/13, −1.0, −2.0 | 10/13, −0.6, −1.3 | 1/7, −1.8, −0.8 |
+| Stop-loss 30% under cost, score | never fires | never fires | never fires |
+| Swing lower low, next month | 0/13, −7.6, +3.3 | 0/13, −4.8, +1.1 | 0/7, −5.2, 0.0 |
+| Plain ATR 2, score | 1/13, −4.3, +4.6 | 1/13, −2.8, −0.9 | 6/7, −2.1, −3.5 |
+
+Best cells, median over start years:
+- SXRV/gold 60/40 with TP + bearish candle: 15.6 / 16.5, against 15.8 / 18.6 held. 2,416 of 3,030 days at the 12% pace from 2015.
+- Risk parity with TP 8 + escalation: 14.6 / 14.5, against 14.5 / 15.8 held.
+- QDVE/gold with TP + bearish candle, parked in gold: 20.8 / 17.9, against 18.9 / 19.4 held. 1,739 of 1,763 days at the pace from 2020.
+
+- **ADR exits armed at a profit help a little.** They take 1–2 points off DD for 0–1 point of XIRR, on 8–12 of 13 start years. That is about what moving 10% from SXRV to gold does (50/50 held: 15.0 / 16.7). The best cells are the best of 138 per mix, so part of their lead is selection.
+- **Score re-entry beats next-month re-entry for the armed exits, and parking in cash beats gold**, except for QDVE with the candle exit.
+- **Exits that fire on any dip lose**: plain ATR 2–4, raw PSAR, the swing lower low and the 10% trailing stop (a 10% stop under cost is neutral). They sell in dips and pay tax each time, as in the ADR 0006 lump-sum exit report. Stop-losses of 30–50% under cost never fire: from no start year did the sleeve close 30% below its first fill.
+- **NR10 re-entry (ADR 0002) leaves the money out**: in a rising market the price rarely comes back 10% below the exit, so XIRR falls to 5–8% with most exits.
+- Not tested: the resistance exit (its helper is not exported) and ADR 0004's breakeven stop with a next-Fibonacci TP (built for ladders with rungs).
+
 ## What did not beat the baseline on the ranking
 
 - Trend exits (close vs SMA 100/200, monthly or daily with a 3% buffer, to cash or gold): DD 15–26%, but XIRR 5–11%, below the target. Same as the ADR 6 exit report.
@@ -56,4 +93,5 @@ The asset choice is in sample. The Nasdaq-100 and gold were among the best asset
 
 ```bash
 cd tools/strategy_search && python3 grid.py && python3 robust.py && python3 improve.py && python3 walkforward.py
+node dump_signals.mjs signals.json SXRV.DE,QDVE.DE,SXR8.DE,EUNL.DE,4GLD.DE && python3 adr_exits.py signals.json adr_exits.json
 ```
