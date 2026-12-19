@@ -4,12 +4,12 @@
  *
  *   node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv
  *     --start 2015-01-01 [--end ...] [--monthly 100] [--etfs 10] [--stocks 10] [--seeds 30]
- *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--out file.json]
+ *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--out file.json]
  *
  * Every instrument accrues `monthly` EUR on the first trading day of each month. On the first close at or after
  * that where its entry signal holds, the whole accrued amount is bought as one lot; a month without a signal
  * carries the money into the next. A lot sells when its net profit (after sale fee and 10% tax on gains) reaches
- * the TP of its cost; proceeds leave the account. Open lots are liquidated at the last close. XIRR runs on the
+ * the TP of its cost; proceeds leave the account, or with --reinvest join that instrument's accrued amount and buy at its next signal. Open lots are liquidated at the last close. XIRR runs on the
  * monthly deposits of all instruments, so money waiting for a signal counts as invested but earns nothing.
  */
 import { DatabaseSync } from "node:sqlite";
@@ -35,7 +35,7 @@ export function signalFn(name) {
   throw new Error(`Unknown entry "${name}"`);
 }
 
-export function runMonthlyDca({ series, symbols, start, end = null, monthly = 100, entry = "blind", tpPct = null, fee = 0.001 }) {
+export function runMonthlyDca({ series, symbols, start, end = null, monthly = 100, entry = "blind", tpPct = null, fee = 0.001, reinvest = false }) {
   const sig = signalFn(entry);
   const byDay = new Map();
   for (const sym of symbols) {
@@ -76,21 +76,26 @@ export function runMonthlyDca({ series, symbols, start, end = null, monthly = 10
     }
     for (const [sym, i] of byDay.get(day)) lastClose.set(sym, series.get(sym).bars[i].close);
     const keep = [];
+    const soldToday = new Set();
     for (const l of lots) {
       const px = lastClose.get(l.sym);
       const r = net(l, px);
       if (tpPct !== null && day > l.day && r.profit >= (tpPct / 100) * l.eur) {
-        proceedsNet += r.cash;
+        if (reinvest) budget.set(l.sym, budget.get(l.sym) + r.cash);
+        else {
+          proceedsNet += r.cash;
+          flows.push({ day, amount: r.cash });
+        }
+        soldToday.add(l.sym);
         closed += 1;
         wins += 1;
         heldDays += (Date.parse(day) - Date.parse(l.day)) / 864e5;
-        flows.push({ day, amount: r.cash });
       } else keep.push(l);
     }
     lots = keep;
     for (const [sym, i] of byDay.get(day).slice().sort((a, b) => a[0].localeCompare(b[0]))) {
       const b = budget.get(sym);
-      if (b > 0 && sig(series.get(sym), i)) {
+      if (b > 0 && !soldToday.has(sym) && sig(series.get(sym), i)) {
         lots.push({ sym, day, eur: b / (1 + fee), px: series.get(sym).bars[i].close });
         budget.set(sym, 0);
       }
@@ -157,8 +162,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(im
   for (let seed = 1; seed <= seeds; seed++) {
     const rng = mulberry32(seed);
     const symbols = [...pick(etfs, nE, rng), ...pick(stocks, nS, rng)];
-    for (const entry of entries) for (const tp of tps) rows.push({ seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100 }) });
+    for (const entry of entries) for (const tp of tps) rows.push({ seed, entry, tp, ...runMonthlyDca({ series, symbols, start, end, monthly: Number(opt("--monthly", 100)), entry, tpPct: tp, fee: Number(opt("--fee", 0.1)) / 100, reinvest: process.argv.includes("--reinvest") }) });
   }
-  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
+  fs.writeFileSync(path.resolve(opt("--out")), JSON.stringify({ reinvest: process.argv.includes("--reinvest"), start, end, pool: { etfs: etfs.length, stocks: stocks.length }, seeds, rows }));
   console.log(JSON.stringify({ rows: rows.length, pool: { etfs: etfs.length, stocks: stocks.length } }));
 }
