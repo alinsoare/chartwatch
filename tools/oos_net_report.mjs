@@ -17,6 +17,15 @@ for (const p of parts) {
   for (const s of p.strategies) labels[s.id] = s.label;
   for (const r of p.rows) rows.push({ ...r, u: p.uid });
 }
+const baselinePath = opt("--baseline");
+if (baselinePath) {
+  const b = JSON.parse(fs.readFileSync(baselinePath, "utf8")).symbols;
+  const names = { "SXR8.DE": "SXR8.DE iShares S&P 500, bought and held", "EUNL.DE": "EUNL.DE iShares MSCI World, bought and held" };
+  for (const [sym, v] of Object.entries(b)) {
+    labels[sym] = names[sym] ?? `${sym}, bought and held`;
+    for (const p of parts) for (const y of v.years) rows.push({ y: y.y, id: sym, u: p.uid, gross: y.gross, net0: y.net, netC: y.net, dd: y.ddPct });
+  }
+}
 const universes = [...new Set(parts.map((p) => p.uid))].sort();
 const uLabel = { "diversified-91": "Diversified 91", "main-etfs-all": "Main ETFs 54 (rebuilt)", "main-etfs-5": "Main ETFs 5 (rebuilt)", "my-lists": "My lists 36", top10: "Top 10 ETF + top 10 stock, re-ranked yearly" };
 const ids = [...new Set(rows.map((r) => r.id))];
@@ -86,6 +95,7 @@ ${byYear}
 <ul class="note">
 <li><b>Gross:</b> the campaign's figure. No fee, no interest, open ladders valued at the last close of the year before tax; realized gains taxed at 10% per winning leg.</li>
 <li><b>Net of fee and tax:</b> a ${fee}% fee on every buy and every sale, and every ladder still open at the year's last close sold there, paying the sale fee and 10% tax on each winning leg's gain. The baseline and the benchmark are sold the same way, so they pay the tax they otherwise defer.</li>
+${baselinePath ? '<li><b>ETF baselines:</b> one instrument, all €40,000 bought at the first close of the year and sold at the last close, with the same fee and tax. They are fully invested from day one, so the cash return changes nothing. The same value is repeated under every universe.</li>' : ""}
 <li><b>Max drawdown:</b> the deepest fall from a peak of the account value within the year, from the daily path with no fee, tax or cash interest (the ladders\u2019 figure counts open positions at the close). The baseline and benchmark use the held positions\u2019 closes, with unbought slots at cost. Averaged over years and universes; the last column is the worst single universe-year.</li>
 <li><b>Cash return:</b> ${cash}% a year on idle cash, taxed at 10%, applied to the net figure. A flat ${cash}% is an assumption for illustration; euro deposit rates were near or below zero for most of 2015–2021, so the "0% cash" column is closer to that period.</li>
 <li><b>Fee and path:</b> fees reduce cash, which changes which entries and rungs are funded, so a single universe-year can come out slightly higher with fees than without. Averages over many years remove most of this.</li>

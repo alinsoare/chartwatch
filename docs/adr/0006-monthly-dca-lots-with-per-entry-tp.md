@@ -1,6 +1,6 @@
 # ADR 0006: Monthly DCA per instrument with one take-profit per entry
 
-**Status:** proposed — tested on 2015–2026 and 2020–2026 with 30 random 10 ETF + 10 stock draws. Holding every lot beats every take-profit level on XIRR, with or without reinvesting the sold money, and the entry signal does not help. Not adopted.
+**Status:** proposed — tested on 2015–2026 and 2020–2026 with 30 random 10 ETF + 10 stock draws. Holding every lot beats every take-profit level on XIRR, with or without reinvesting the sold money, and the entry signal does not help. Not adopted. A single S&P 500 ETF bought monthly beats every configuration tested on XIRR.
 
 ## Context
 
@@ -146,6 +146,111 @@ The other entries (blind, macd, confirm) move the same way; the full set is in t
 - **With per-instrument budgets the gate costs return in every draw.** It removes 0.2–1.1 points, and 0 to 12 of 30 draws improve (12 only for confirm at TP 25, otherwise at most 6). It leaves 6–8 points more of the deposits idle, and cuts max drawdown by 1 point (2015–2026) to 4–5 points (2020–2026, 31 → 26 for blind).
 - **With one cash pool the gate is neutral.** Changes are −0.8 to +0.6 points with draws split near evenly, inside the noise, and drawdown does not move in 2020–2026. The pool simply buys other instruments whose MA50 is above MA200, so little stays idle.
 - The gate therefore does not raise return in these tests. Its one consistent effect is a lower drawdown when instruments are funded separately, bought with lower return and more idle cash.
+
+### Other trend filters
+
+Ten more filters on the same draws, `--gate ma:A:B | ema:A:B | px:N` (average A above average B, or close above the N-day average). Score:2 entry, hold, one row per filter; each cell is median XIRR % / max DD %, with the number of the 30 draws that beat the ungated run in brackets.
+
+| Gate | Pool 2015– | Pool 2020– | Per-instr. 2015– | Per-instr. 2020– |
+|---|---|---|---|---|
+| none | 11.1 / 42 | 12.1 / 35 | 10.3 / 40 | 11.9 / 27 |
+| SMA 20 > SMA 50 | 11.5 / 43 (15) | 12.1 / 36 (12) | 10.1 / 40 (0) | 11.5 / 21 (0) |
+| SMA 50 > SMA 100 | 11.6 / 40 (16) | 13.4 / 35 (22) | 10.1 / 40 (0) | 11.6 / 24 (0) |
+| SMA 100 > SMA 200 | 11.1 / 41 (13) | 12.3 / 34 (15) | 10.0 / 39 (0) | 11.4 / 22 (0) |
+| SMA 20 > SMA 100 | 11.4 / 40 (16) | 12.3 / 33 (16) | 10.0 / 40 (0) | 11.5 / 23 (0) |
+| SMA 50 > SMA 200 | 11.3 / 40 (19) | 12.6 / 35 (17) | 10.0 / 39 (0) | 11.4 / 23 (0) |
+| EMA 20 > EMA 50 | 11.4 / 42 (13) | 12.0 / 33 (11) | 10.0 / 39 (0) | 11.4 / 21 (0) |
+| EMA 50 > EMA 200 | 11.1 / 40 (17) | 12.1 / 34 (17) | 9.9 / 39 (0) | 11.2 / 23 (0) |
+| close > SMA 50 | 11.5 / 43 (11) | 12.1 / 32 (15) | 10.0 / 38 (0) | 11.3 / 20 (0) |
+| close > SMA 100 | 11.2 / 41 (15) | 12.2 / 33 (21) | 10.0 / 39 (0) | 11.4 / 21 (0) |
+| close > SMA 200 | 11.4 / 41 (13) | 12.2 / 33 (14) | 10.0 / 38 (0) | 11.3 / 21 (0) |
+
+- **Per-instrument budgets: every filter loses in every draw** (0 of 30 in all 20 cells above), by 0.2–0.4 points in 2015–2026 and 0.3–0.7 in 2020–2026. In 2020–2026 each filter lowers max drawdown (27% → 20–24%) and raises idle cash from 5% to 9–15%. The returns are a bad trade for the drawdown they remove; the tightest filters (close > SMA 50, EMA 20 > EMA 50) take the most drawdown off for the least return.
+- **One pool: mixed, mostly small.** The medians move −0.1 to +1.3 points, and the number of better draws is 11–22 of 30, so most are within the noise. SMA 50 > SMA 100 is the best in both windows (+0.5 and +1.3 points, 16 and 22 draws better) but it is the best of ten filters chosen after the fact, so the gain is likely overstated; SMA 50 > SMA 200 gives +0.2 and +0.5.
+- **With a 25% TP, one pool** the picture is the same (blind: higher in 18–28 of 30 draws for every filter, but blind is the fee-churning case described above). No filter changes the median max drawdown by more than 4 points.
+- With one pool the differences cannot be told from luck with 30 draws on one price history. Only the per-instrument result (lower return, lower drawdown, more idle cash) is consistent across filters.
+
+## Baselines: SXR8.DE and EUNL.DE bought and held
+
+Two single-ETF references, each one instrument, bought and held, with the same costs (0.1% fee per side, 10% tax on the gain at the final sale). `tools/etf_baseline.mjs` produces them.
+
+**Data check.** Both are in `data/wide-eur-usd.db` (and `data/market.db`); neither is in `universe-100.db`. SXR8.DE (iShares Core S&P 500 UCITS, Acc, EUR, Xetra): first bar 2010-05-19, last 2026-12-03, 4,204 bars, 1,195 before 2015-02-01. EUNL.DE (iShares Core MSCI World UCITS, Acc, EUR, Xetra): first bar 2009-09-25, last 2026-12-03, 4,366 bars, 1,357 before 2015-02-01. Both are accumulating share classes, so the quoted price already includes reinvested dividends and the series behaves like a total return; I found no ex-dividend steps. The prices are the EUR Xetra listings, so there is no FX conversion.
+
+**Definitions.** The monthly DCA puts €2,000 into the instrument on the first trading day of each month and holds (the monthly tool with the blind entry, no TP, one instrument). The lump sum invests the same total on day one of the window. XIRR, money multiple and max DD are the tool's: DCA max DD is the fall of net P&L as a percentage of the deposits made by then, lump-sum max DD is the fall of value from its peak. The yearly baseline invests €40,000 at the first close of each year and sells at the year's last close, with its max DD inside that year; its cash return changes nothing because it is invested from day one.
+
+| ETF | Window | DCA XIRR | DCA multiple | DCA max DD | Lump sum XIRR | Lump multiple | Lump max DD |
+|---|---|---|---|---|---|---|---|
+| SXR8.DE | 2015– | 13.7% | 2.38x | 49% | 13.1% | 4.35x | 32% |
+| SXR8.DE | 2020– | 14.5% | 1.66x | 34% | 13.5% | 2.40x | 33% |
+| EUNL.DE | 2015– | 12.0% | 2.12x | 43% | 11.1% | 3.53x | 32% |
+| EUNL.DE | 2020– | 13.4% | 1.60x | 31% | 11.8% | 2.17x | 33% |
+
+**Monthly DCA strategies against the baselines.** Medians over 30 draws of 10 random ETFs + 10 random stocks, each draw compared with the baseline of the same window. The 96 configurations per window are every combination of funding mode, the eleven gates (none and the ten MA filters), blind or score:2, and hold or TP 25 that were run.
+
+| Window | Mode | Entry, exit, gate | XIRR / max DD | Draws above SXR8 XIRR | Draws above EUNL XIRR | Draws with lower DD than SXR8 / EUNL |
+|---|---|---|---|---|---|---|
+| 2015– | per-instrument, leaves | blind, hold | 10.3% / 41% | 2/30 | 10/30 | 30/30, 26/30 |
+| 2015– | per-instrument, leaves | score:2, hold | 10.3% / 40% | 0/30 | 9/30 | 30/30, 26/30 |
+| 2015– | per-instrument, leaves | score:2, TP 25 | 6.6% / 19% | 0/30 | 0/30 | 30/30, 30/30 |
+| 2015– | per-instrument, leaves | score:2, hold, SMA 50>200 | 10.0% / 39% | 0/30 | 7/30 | 30/30, 28/30 |
+| 2015– | per-instrument, reinvested | blind, hold | 10.3% / 41% | 2/30 | 10/30 | 30/30, 26/30 |
+| 2015– | per-instrument, reinvested | score:2, hold | 10.3% / 40% | 0/30 | 9/30 | 30/30, 26/30 |
+| 2015– | per-instrument, reinvested | score:2, TP 25 | 9.5% / 39% | 0/30 | 2/30 | 30/30, 27/30 |
+| 2015– | per-instrument, reinvested | score:2, hold, SMA 50>200 | 10.0% / 39% | 0/30 | 7/30 | 30/30, 28/30 |
+| 2015– | one pool | blind, hold | 10.3% / 41% | 2/30 | 10/30 | 30/30, 26/30 |
+| 2015– | one pool | score:2, hold | 11.1% / 42% | 1/30 | 10/30 | 27/30, 21/30 |
+| 2015– | one pool | score:2, TP 25 | 8.9% / 43% | 0/30 | 2/30 | 30/30, 20/30 |
+| 2015– | one pool | score:2, hold, SMA 50>200 | 11.3% / 40% | 3/30 | 13/30 | 28/30, 23/30 |
+| 2020– | per-instrument, leaves | blind, hold | 12.1% / 31% | 0/30 | 6/30 | 26/30, 17/30 |
+| 2020– | per-instrument, leaves | score:2, hold | 11.9% / 27% | 0/30 | 5/30 | 30/30, 27/30 |
+| 2020– | per-instrument, leaves | score:2, TP 25 | 9.6% / 27% | 0/30 | 0/30 | 30/30, 28/30 |
+| 2020– | per-instrument, leaves | score:2, hold, SMA 50>200 | 11.4% / 23% | 0/30 | 0/30 | 30/30, 30/30 |
+| 2020– | per-instrument, reinvested | blind, hold | 12.1% / 31% | 0/30 | 6/30 | 26/30, 17/30 |
+| 2020– | per-instrument, reinvested | score:2, hold | 11.9% / 27% | 0/30 | 5/30 | 30/30, 27/30 |
+| 2020– | per-instrument, reinvested | score:2, TP 25 | 10.9% / 27% | 0/30 | 0/30 | 30/30, 28/30 |
+| 2020– | per-instrument, reinvested | score:2, hold, SMA 50>200 | 11.4% / 23% | 0/30 | 0/30 | 30/30, 30/30 |
+| 2020– | one pool | blind, hold | 12.1% / 31% | 0/30 | 6/30 | 26/30, 17/30 |
+| 2020– | one pool | score:2, hold | 12.1% / 35% | 4/30 | 11/30 | 14/30, 8/30 |
+| 2020– | one pool | score:2, TP 25 | 10.8% / 35% | 1/30 | 6/30 | 14/30, 8/30 |
+| 2020– | one pool | score:2, hold, SMA 50>200 | 12.6% / 35% | 5/30 | 8/30 | 14/30, 9/30 |
+
+- **XIRR: no DCA configuration beats SXR8.** In 2015–2026 none of the 96 configuration medians is above SXR8 (13.7%) or EUNL (12.0%); the best median is 11.6%. In 2020–2026 none is above SXR8 (14.5%) and one, the pooled score:2 hold with the SMA 50>100 filter, equals EUNL (13.4%). At the draw level, 41 of 2,880 draws beat SXR8 in 2015–2026 and 124 of 2,880 in 2020–2026; for EUNL, 435 and 332.
+- **Drawdown: mostly lower, with a caveat.** In 2015–2026 every configuration median draws down less than SXR8 (49%) and 95 of 96 less than EUNL (43%). In 2020–2026 it is 88 of 96 against SXR8 (34%) and 66 of 96 against EUNL (31%); the one-pool score:2 runs (35%) are above both. The return given up is large relative to the drawdown removed: blind, hold per instrument is 3.4 points of XIRR below SXR8 for 8 points less drawdown in 2015–2026.
+- **Fewer holdings.** The baselines are single funds that hold hundreds of stocks, while a draw holds 20 instruments, so the draws are less diversified by count. That did not raise their drawdown here; their composition differs (a mix of ETFs and stocks, some from other regions and asset classes) and I did not analyse which holdings explain it.
+
+**Yearly fresh accounts against the baselines.** Mean net return per year / mean in-year max DD, with the number of years in which the strategy's yearly mean beat SXR8 and EUNL.
+
+*Four universes (the out-of-sample comparison)*
+
+| Strategy | 2015–2021 net / DD (years above SXR8, EUNL) | 2022–2026 | 2015–2026 |
+|---|---|---|---|
+| SXR8.DE | 15.1% / 13.9% | 10.1% / 12.4% | 13.0% / 13.3% |
+| Equal-weight buy-and-hold | 11.8% / 14.2% (1/7, 2/7) | 12.0% / 12.9% (3/5, 4/5) | 11.9% / 13.7% (4/12, 6/12) |
+| EUNL.DE | 12.1% / 13.8% | 9.2% / 11.8% | 10.9% / 12.9% |
+| Equal-split baseline | 7.7% / 10.2% (1/7, 1/7) | 9.2% / 12.0% (3/5, 3/5) | 8.3% / 11.0% (4/12, 4/12) |
+| entry score+candle:2, TP 8/5/3 | 7.1% / 11.9% (1/7, 1/7) | 8.5% / 10.5% (3/5, 3/5) | 7.7% / 11.4% (4/12, 4/12) |
+| favorite pct:8/13/21 | 7.7% / 11.3% (1/7, 1/7) | 6.9% / 10.7% (3/5, 3/5) | 7.3% / 11.1% (4/12, 4/12) |
+| exit atr:2.5 (ADR baseline) | 7.3% / 11.8% (1/7, 1/7) | 7.0% / 11.2% (3/5, 3/5) | 7.2% / 11.6% (4/12, 4/12) |
+| exit tp-candle, half rungs | 6.9% / 10.1% (0/7, 1/7) | 6.8% / 10.0% (2/5, 2/5) | 6.9% / 10.0% (2/12, 3/12) |
+
+*Top 10 ETFs and top 10 stocks, re-ranked yearly*
+
+| Strategy | 2015–2021 net / DD (years above SXR8, EUNL) | 2022–2026 | 2015–2026 |
+|---|---|---|---|
+| SXR8.DE | 15.1% / 13.9% | 10.1% / 12.4% | 13.0% / 13.3% |
+| EUNL.DE | 12.1% / 13.8% | 9.2% / 11.8% | 10.9% / 12.9% |
+| Equal-weight buy-and-hold | 10.0% / 14.6% (1/7, 2/7) | 10.8% / 12.0% (3/5, 3/5) | 10.3% / 13.5% (4/12, 5/12) |
+| Equal-split baseline | 8.9% / 13.3% (1/7, 2/7) | 7.1% / 11.5% (2/5, 2/5) | 8.2% / 12.5% (3/12, 4/12) |
+| exit tp-candle, half rungs | 6.4% / 12.0% (1/7, 1/7) | 8.1% / 9.7% (2/5, 2/5) | 7.1% / 11.0% (3/12, 3/12) |
+| entry score+candle:2, TP 8/5/3 | 6.0% / 15.4% (1/7, 1/7) | 8.0% / 13.3% (2/5, 2/5) | 6.8% / 14.5% (3/12, 3/12) |
+| exit atr:2.5 (ADR baseline) | 7.8% / 15.3% (1/7, 2/7) | 4.7% / 13.2% (2/5, 2/5) | 6.5% / 14.4% (3/12, 4/12) |
+| favorite pct:8/13/21 | 5.9% / 15.2% (1/7, 2/7) | 6.1% / 13.4% (2/5, 2/5) | 6.0% / 14.4% (3/12, 4/12) |
+
+- **No yearly strategy beats SXR8 on average.** SXR8 returns 15.1% in 2015–2021 and 10.1% in 2022–2026 (13.0% over 2015–2026); the best tested strategy or benchmark is 11.9% over 2015–2026 (equal-weight buy-and-hold, four universes), and the best ladder is 7.8%. EUNL (10.9% over 2015–2026) is below the equal-weight benchmark (11.9%) and above every ladder.
+- **Years beaten:** the main ladders beat SXR8 in 4 of 12 years: 2017, 2022 (−8 to −11% against −14%), 2025 (8–11% against 3%) and 2026 (16–18% against 16%). They lost in the strongest years, 2019, 2021 and 2024.
+- **Drawdown is similar, not lower.** The average in-year max DD is 10–15% for the strategies and 13–14% for the two ETFs; the main ladders are 1–3 points below them.
+
+**Caveats.** The lists are today's instruments, so every strategy result is survivorship-biased; the two ETFs are survivors too, but they are index funds, so the bias is far smaller for them. The baselines carry only EUR Xetra listings and no FX, no spread beyond the 0.1% fee, and tax on the gain at the end only. SXR8 is a concentrated bet on one US index in a period when that index did well, so its lead over the other rows depends on the sample.
 
 ## Reading
 

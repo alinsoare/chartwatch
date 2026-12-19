@@ -6,7 +6,9 @@ import path from "node:path";
 
 const argv = process.argv.slice(2);
 const out = argv[argv.indexOf("--out") + 1];
-const files = argv.filter((a, i) => a.endsWith(".json") && argv[i - 1] !== "--out");
+const baselinePath = argv.includes("--baseline") ? argv[argv.indexOf("--baseline") + 1] : null;
+const files = argv.filter((a, i) => a.endsWith(".json") && argv[i - 1] !== "--out" && argv[i - 1] !== "--baseline");
+const baseline = baselinePath ? JSON.parse(fs.readFileSync(baselinePath, "utf8")).symbols : {};
 const sorted = (a) => [...a].sort((x, y) => x - y);
 const med = (a) => sorted(a)[a.length >> 1];
 const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
@@ -36,7 +38,8 @@ const data = files.map((f) => {
 }).sort((a, b) => a.start.localeCompare(b.start) || a.gate - b.gate || a.mode - b.mode);
 const entries = [...new Set(JSON.parse(fs.readFileSync(files[0], "utf8")).rows.map((r) => r.entry))];
 const tps = ["10", "15", "25", "40", "60", "hold"];
-const payload = JSON.stringify({ data, entries, tps, METRICS });
+const ref = Object.fromEntries(Object.entries(baseline).map(([sym, v]) => [sym, Object.fromEntries(Object.entries(v.windows).map(([st, w]) => [st, { xirrPct: w.dca.xirrPct, maxDdPct: w.dca.maxDdPct, multiple: w.dca.multiple, lump: w.lump }]))]));
+const payload = JSON.stringify({ data, entries, tps, METRICS, ref });
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Monthly DCA with a take-profit per entry</title>
 <style>
@@ -64,7 +67,7 @@ th{font-weight:600;background:var(--head)}td:first-child,th:first-child{text-ali
 <li>Today's instruments only (survivorship), 0.1% fee per side, 10% tax on gains, open lots liquidated at the last close, 0% on idle cash.</li>
 </ul>
 <script>
-const {data, entries, tps, METRICS} = ${payload};
+const {data, entries, tps, METRICS, ref} = ${payload};
 const sel = document.getElementById("metric"), modeSel = document.getElementById("mode"), gateSel = document.getElementById("gate");
 if (!data.some((d) => d.gate)) gateSel.parentElement.hidden = true;
 if (!data.some((d) => d.mode)) modeSel.parentElement.hidden = true;
@@ -79,7 +82,8 @@ function render() {
     const fmt = (v) => (unit === "x" ? v.toFixed(2) + "x" : Math.abs(v) >= 100 ? Math.round(v) + unit : v.toFixed(1) + unit);
     const head = "<tr><th>Entry</th>" + tps.map((t) => "<th>" + (t === "hold" ? "Hold" : "TP " + t + "%") + "</th>").join("") + "</tr>";
     const body = entries.map((e) => "<tr><td>" + e + "</td>" + tps.map((t) => { const v = d.agg[e + "|" + t][m]; return '<td style="' + shade(v) + '">' + fmt(v) + "</td>"; }).join("") + "</tr>").join("");
-    return "<h2>" + d.start.slice(0, 4) + "–2026, pool of " + d.pool.etfs + " ETFs and " + d.pool.stocks + " stocks — " + label + "</h2><table>" + head + body + "</table>";
+    const refRows = Object.entries(ref).map(([sym, w]) => { const r = w[d.start]; const v = r ? r[m] : undefined; return "<tr><td>" + sym + " bought and held</td>" + tps.map((t) => "<td>" + (t === "hold" && v !== undefined ? fmt(v) : "–") + "</td>").join("") + "</tr>"; }).join("");
+    return "<h2>" + d.start.slice(0, 4) + "–2026, pool of " + d.pool.etfs + " ETFs and " + d.pool.stocks + " stocks — " + label + "</h2><table>" + head + body + refRows + "</table>";
   }).join("");
 }
 sel.onchange = modeSel.onchange = gateSel.onchange = render; render();

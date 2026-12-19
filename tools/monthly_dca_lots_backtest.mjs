@@ -4,7 +4,7 @@
  *
  *   node tools/monthly_dca_lots_backtest.mjs --db data/universe-100.db --symbols tools/universes/diversified-91.csv
  *     --start 2015-01-01 [--end ...] [--monthly 100] [--etfs 10] [--stocks 10] [--seeds 30]
- *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--pooled [--no-reinvest]] [--gate ma50-200] [--out file.json]
+ *     [--entries score,score:2,...] [--tps 10,15,25,40,60,hold] [--fee 0.1] [--reinvest] [--pooled [--no-reinvest]] [--gate ma50-200|ma:A:B|ema:A:B|px:N] [--out file.json]
  *
  * Every instrument accrues `monthly` EUR on the first trading day of each month. On the first close at or after
  * that where its entry signal holds, the whole accrued amount is bought as one lot; a month without a signal
@@ -22,31 +22,59 @@ import { xirr } from "./weekly_dca_backtest.mjs";
 const TAX = defaultSettings().taxRate;
 export const ENTRY_NAMES = ["blind", "score:2", "score+candle:2", "macd", "candle", "confirm", "psar-flip"];
 
-const maCache = new WeakMap();
-// Simple 50/200-day averages of the close, both needing a full window; false until then.
-function ma50Above200(s) {
-  if (!maCache.has(s)) {
-    const c = s.bars.map((b) => b.close);
-    const ok = new Array(c.length).fill(false);
-    let a = 0;
-    let b = 0;
-    for (let i = 0; i < c.length; i++) {
-      a += c[i];
-      b += c[i];
-      if (i >= 50) a -= c[i - 50];
-      if (i >= 200) b -= c[i - 200];
-      ok[i] = i >= 199 && a / 50 > b / 200;
-    }
-    maCache.set(s, ok);
+const gateCache = new Map();
+const sma = (c, n) => {
+  const out = new Array(c.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < c.length; i++) {
+    sum += c[i];
+    if (i >= n) sum -= c[i - n];
+    if (i >= n - 1) out[i] = sum / n;
   }
-  return maCache.get(s);
+  return out;
+};
+const ema = (c, n) => {
+  const out = new Array(c.length).fill(null);
+  const k = 2 / (n + 1);
+  let e = null;
+  for (let i = 0; i < c.length; i++) {
+    e = e === null ? c[i] : c[i] * k + e * (1 - k);
+    if (i >= n - 1) out[i] = e;
+  }
+  return out;
+};
+
+/** Gate specs: "ma50-200" or "ma:A:B" (SMA A above SMA B), "ema:A:B", "px:N" (close above SMA N). Null until the longer window is full. */
+export function gateOk(spec, s) {
+  const key = `${spec}`;
+  let cache = gateCache.get(s);
+  if (!cache) gateCache.set(s, (cache = new Map()));
+  if (!cache.has(key)) {
+    const c = s.bars.map((b) => b.close);
+    const m = /^(?:ma(\d+)-(\d+)|(ma|ema):(\d+):(\d+)|(px):(\d+))$/.exec(spec);
+    if (!m) throw new Error(`Unknown gate "${spec}" (use ma50-200, ma:A:B, ema:A:B or px:N)`);
+    let ok;
+    if (m[6]) {
+      const ma = sma(c, Number(m[7]));
+      ok = c.map((v, i) => ma[i] !== null && v > ma[i]);
+    } else {
+      const kind = m[3] ?? "ma";
+      const [A, B] = m[1] ? [Number(m[1]), Number(m[2])] : [Number(m[4]), Number(m[5])];
+      const f = kind === "ema" ? ema : sma;
+      const fa = f(c, A);
+      const fb = f(c, B);
+      ok = c.map((_, i) => fa[i] !== null && fb[i] !== null && fa[i] > fb[i]);
+    }
+    cache.set(key, ok);
+  }
+  return cache.get(key);
 }
 
 export function signalFn(name, gate = null) {
   const base = rawSignalFn(name);
   if (gate === null) return base;
-  if (gate !== "ma50-200") throw new Error(`Unknown gate "${gate}"`);
-  return (s, i) => ma50Above200(s)[i] && base(s, i);
+  gateOk(gate, { bars: [{ close: 1 }] });
+  return (s, i) => gateOk(gate, s)[i] && base(s, i);
 }
 
 function rawSignalFn(name) {
