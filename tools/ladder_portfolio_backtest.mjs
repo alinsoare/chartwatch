@@ -741,6 +741,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
   let peakEquity = capital;
   let maxDrawdownPct = 0;
   let maxDeployedPct = 0;
+  let deployedSum = 0;
+  let deployedDays = 0;
   let maxLadderPct = 0;
   let minCash = capital;
   const equityCurve = [];
@@ -1059,6 +1061,8 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     peakEquity = Math.max(peakEquity, netOfDeposits);
     maxDrawdownPct = Math.max(maxDrawdownPct, ((peakEquity - netOfDeposits) / peakEquity) * 100);
     maxDeployedPct = Math.max(maxDeployedPct, (marketValue / equity) * 100);
+    deployedSum += (marketValue / equity) * 100;
+    deployedDays += 1;
     minCash = Math.min(minCash, cash);
     equityCurve.push([day, equity]);
   }
@@ -1142,6 +1146,7 @@ export function runPortfolio({ series, sizing, capital, start, end, exitMode = "
     realizedCagrPct: years > 0 ? (Math.pow((capital + realized) / capital, 1 / years) - 1) * 100 : null,
     maxDrawdownPct,
     maxDeployedPct,
+    avgDeployedPct: deployedDays > 0 ? deployedSum / deployedDays : 0,
     maxLadderCostPct: maxLadderPct,
     minCash,
     closed,
