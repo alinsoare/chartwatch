@@ -74,6 +74,38 @@ Best cells, median over start years:
 - **NR10 re-entry (ADR 0002) leaves the money out**: in a rising market the price rarely comes back 10% below the exit, so XIRR falls to 5–8% with most exits.
 - Not tested: the resistance exit (its helper is not exported) and ADR 0004's breakeven stop with a next-Fibonacci TP (built for ladders with rungs).
 
+## Fourth pass: rebalance only once the asset to buy stops falling
+
+Rebalancing buys the asset that fell or lagged, sometimes while it is still falling (gold in early 2014). Here the yearly rebalance waits until the asset below its target "stops falling".
+
+**How it works**
+- At the January month-end check, if the stop-falling test already holds for that asset, the rebalance trades at the next close as before.
+- Otherwise it waits for the test, at most 126 trading days (about 6 months), then trades anyway.
+- Mode A keeps both positions untouched while waiting. Mode B sells the overweight asset at once and holds the cash at 0% until the buy.
+
+**Stop-falling tests**, on the daily closes of the asset to buy:
+- the close is above its SMA 20;
+- the lowest close of the last 20 days is at least 10 days old;
+- the close is 3% or 5% above that 20-day low;
+- the screener score ≥ 2, or score ≥ 2 with the MACD trough trigger, or a bullish candle pattern (`loadSeries`, as in ADRs 0001 and 0006).
+
+Median change against the immediate yearly rebalance. "Years better" counts the start years with a higher XIRR/DD. Start years overlap in time, so they are not independent tests.
+
+| Test, mode | SXRV/gold 60/40 | SXRV/gold 70/30 | Risk parity | QDVE/gold 60/40 | SXR8/gold 60/40 |
+|---|---|---|---|---|---|
+| No new 20-day low for 10 days, A | 13/13, +0.26 XIRR, 0.0 DD | 13/13, +0.23, 0.0 | 13/13, +0.41, +0.06 | 7/7, +0.42, +0.19 | 13/13, +0.14, 0.0 |
+| Close above SMA 20, A | 12/13, +0.14, 0.0 | 13/13, +0.12, −0.08 | 13/13, +0.17, +0.04 | 7/7, +0.37, +0.17 | 13/13, +0.12, 0.0 |
+| 3% off the 20-day low, A | 13/13, +0.23, 0.0 | 9/13, +0.20, +0.19 | 13/13, +0.24, +0.04 | 7/7, +0.19, +0.10 | 13/13, +0.06, 0.0 |
+| Bullish candle, A | 13/13, +0.12, −0.19 | 11/13, +0.10, +0.09 | 13/13, +0.38, +0.03 | 6/7, +0.19, +0.12 | 10/13, −0.03, −0.27 |
+| 5% off the 20-day low, A | 12/13, +0.09, −0.22 | 3/13, +0.08, +0.59 | 5/13, −0.03, +0.02 | 6/7, +0.16, +0.08 | 13/13, −0.02, −0.21 |
+| Score ≥ 2 / MACD, A | 8–10/13, +0.10, 0.0 to +0.10 | 3/13, +0.09, +0.15 | 12/13, +0.26 to +0.30, +0.04 | 1/7, 0.0, +0.14 | 0/13, −0.05, +0.23 |
+
+Mode B is mostly the same as mode A or slightly worse, because the sold money earns nothing while it waits.
+
+- **The effect is a few tenths of a point.** The best rule, "no new 20-day low for 10 days" with mode A, adds 0.14–0.42 points of XIRR in every start year of every mix and leaves DD unchanged. It delays about one rebalance in three, by 13 trading days on average, and never needed the timeout. Days at the 12% pace barely move: SXRV/gold 60/40 from 2015 is 2,015 of 3,030 against 2,020.
+- **Waiting for a bigger bounce or an ADR entry signal does not help.** The 5% bounce hit the 6-month timeout 8 times. Score ≥ 2 and MACD wait about 34 trading days and lose on QDVE and SXR8.
+- The gain is small enough that the simple yearly rebalance stays the practical rule. Checking "no new 20-day low in the last 10 days" before buying is a free refinement, not a different strategy.
+
 ## What did not beat the baseline on the ranking
 
 - Trend exits (close vs SMA 100/200, monthly or daily with a 3% buffer, to cash or gold): DD 15–26%, but XIRR 5–11%, below the target. Same as the ADR 6 exit report.
@@ -119,5 +151,5 @@ The asset choice is in sample. The Nasdaq-100 and gold were among the best asset
 
 ```bash
 cd tools/strategy_search && python3 grid.py && python3 robust.py && python3 improve.py && python3 walkforward.py
-node dump_signals.mjs signals.json SXRV.DE,QDVE.DE,SXR8.DE,EUNL.DE,4GLD.DE && python3 adr_exits.py signals.json adr_exits.json
+node dump_signals.mjs signals.json SXRV.DE,QDVE.DE,SXR8.DE,EUNL.DE,4GLD.DE && python3 adr_exits.py signals.json adr_exits.json && python3 wait_rebalance.py signals.json wait.json
 ```

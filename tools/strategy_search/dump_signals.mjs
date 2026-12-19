@@ -17,7 +17,7 @@ for (const sym of syms) {
     d: dayKey(b.time), h: b.high, c: b.close,
     atr: s.atr[i] ?? null, psar: s.psarAbove[i] === true, bear: s.bearish[i] != null,
     mx: s.exit[i] === true, pk: s.exitPeak[i] >= 0 ? s.bars[s.exitPeak[i]].high : null,
-    sc: s.score[i], ll: s.swing[i]?.lowerLowTime ?? null,
+    sc: s.score[i], ll: s.swing[i]?.lowerLowTime ?? null, bull: s.bullish[i] != null, mt: s.macd[i] === true,
   }));
 }
 fs.writeFileSync(process.argv[2], JSON.stringify(out));
