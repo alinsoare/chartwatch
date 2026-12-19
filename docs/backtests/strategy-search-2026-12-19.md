@@ -1,0 +1,59 @@
+# Strategy search against the ADR 6 baseline (SXR8 + EUNL held)
+
+€40,000 lump sum, daily closes from `data/market.db` to 2026-12-03, signals at close t and trades at close t+1. Costs as in ADR 6: 0.1% fee per side, 10% tax on each realized gain, value net of liquidation, idle cash at 0%. The engine reproduces the ADR 6 references (SXR8 2015–: 13.1% / 32.0%; SXR8 + EUNL 2020–: 12.7% / 33.2%).
+
+Ranking: XIRR must reach 12% a year (the 1%-a-month target), then higher XIRR / max DD wins. This matches both stated preferences: 20/15 beats 10/10 and 20/25 beats 30/50.
+
+"Days ≥ 12% pace" counts trading days on which the account is at or above €40,000 × 1.12^years since the start.
+
+| # | Strategy | 2015– XIRR / DD | Days ≥ 12% pace, 2015– | 2020– XIRR / DD | Days ≥ 12% pace, 2020– | Median of 13 start years 2011–2023 | Worst start year XIRR |
+|---|---|---|---|---|---|---|---|
+| 1 | SXRV / gold 50/50, rebalanced yearly | 14.5 / 16.7 | 1,681 / 3,030 (55%) | 16.2 / 16.9 | 1,495 / 1,763 (85%) | 15.0 / 16.7 | 13.3 |
+| 2 | SXRV / gold 60/40, yearly | 15.2 / 18.6 | 2,020 (67%) | 16.6 / 18.8 | 1,573 (89%) | 15.6 / 18.6 | 14.1 |
+| 3 | SXRV / gold 70/30, yearly | 15.9 / 20.6 | 2,373 (78%) | 17.0 / 20.7 | 1,589 (90%) | 16.2 / 20.6 | 13.5 |
+| 4 | SXRV / gold 80/20, yearly | 16.5 / 24.0 | 2,639 (87%) | 17.3 / 23.3 | 1,621 (92%) | 17.1 / 23.8 | 12.9 |
+| 5 | SXR8 + SXRV / gold 60/40, yearly | 13.8 / 19.4 | 1,333 (44%) | 15.4 / 19.8 | 1,348 (76%) | 14.3 / 19.3 | 13.1 |
+| 6 | SXR8 / gold 60/40, yearly | 12.3 / 20.5 | 506 (17%) | 14.0 / 21.4 | 904 (51%) | 13.0 / 20.4 | 11.8 |
+| 7 | SXRV held alone | 17.8 / 30.5 | 2,835 (94%) | 17.7 / 29.6 | 1,656 (94%) | 17.8 / 30.1 | — |
+| — | **Baseline: SXR8 + EUNL held** | 12.2 / 31.8 | 598 (20%) | 12.7 / 33.2 | 667 (38%) | 12.9 / 31.8 | 10.2 |
+
+Modelled, not a traded series: a 2x daily Nasdaq-100 (SXRV × 2, 2%/yr cost) with gold, 40/60 yearly, gives 19.7 / 24.1 (2015–), 22.0 / 24.2 (2020–) and 97% of days above the pace in 2020–. Real 2x UCITS products exist, but their costs and tracking were not tested here.
+
+## Second pass: improvements on SXRV / gold
+
+Medians over the start years with prices (13 for SXRV, 8 from 2016 for QDVE, the S&P 500 IT sector ETF).
+
+| Strategy | 2015– XIRR / DD | 2020– XIRR / DD | Days ≥ 12% pace, 2020– | Median XIRR / DD | Worst start year XIRR |
+|---|---|---|---|---|---|
+| Risk parity SXRV / gold (weights ∝ 1 / 6-month vol, set yearly) | 13.6 / 15.9 | 16.0 / 15.8 | 1,361 (77%) | 14.6 / 15.9 | 12.6 |
+| QDVE / gold 60/40, yearly | 18.2 / 19.5 (2017–) | 18.7 / 19.8 | 1,654 (94%) | 18.5 / 19.5 | 16.7 |
+| SXRV / QDVE / gold 35/30/35, yearly | 17.4 / 19.8 (2017–) | 17.9 / 20.1 | 1,625 (92%) | 17.6 / 19.6 | 15.1 |
+| Walk-forward: each January the best 3-year return/DD ETF of 8, 60/40 with gold | 14.8 / 19.2 | 16.0 / 19.8 | 1,511 (86%) | 15.6 / 19.1 | 13.9 |
+| Modelled: SXRV / 2x SXRV / gold 30/20/50, yearly | 17.4 / 21.4 | 19.3 / 21.5 | 1,652 (94%) | 18.1 / 21.3 | 16.5 |
+| Reference: SXRV / gold 60/40, yearly | 15.2 / 18.6 | 16.6 / 18.8 | 1,573 (89%) | 15.6 / 18.6 | 14.1 |
+
+- **Risk parity has the lowest DD of anything above 12%** (about 16%, worst 12 months −8%), at 1 point less XIRR than 60/40. In 2020–2026 it set SXRV at 32–50% each January, gold the rest.
+- **QDVE in place of SXRV adds 3 points at the same DD**, but it is one US sector, about 20 stocks dominated by three, and only 8 start years of data. It is the most hindsight-dependent row.
+- **The walk-forward row picks the equity ETF with past data only** (SXRV in 2015–2018, QDVE in most years since 2019, from SXR8, EUNL, SXRV, SXRT, IS3N, QDVE, ZPRV, IUSQ) and lands at the static mix's result. The gold mix with a strong equity sleeve does not rely on knowing the winner in advance; the menu itself is still today's.
+- **Tilting by trend does not help.** Moving between 80/20 and 40/60 (or other pairs) on SXRV's SMA 200 or 12-month momentum gives 13.4–16.1% XIRR at 20–27% DD, worse than the fixed mix in every variant. Silver, EM or Euro Stoxx as a 10% third sleeve lowers the Calmar ratio. Daily drift bands instead of a yearly rebalance change nothing.
+
+## What did not beat the baseline on the ranking
+
+- Trend exits (close vs SMA 100/200, monthly or daily with a 3% buffer, to cash or gold): DD 15–26%, but XIRR 5–11%, below the target. Same as the ADR 6 exit report.
+- Dual momentum and top-N momentum rotation over SXR8, EUNL, SXRV, SXRT, IS3N and gold: 8.5–13.6% XIRR; the top-3 with an SMA 200 filter has the lowest DD (15%) at 11% XIRR.
+- Volatility targeting at 12–18%: lower XIRR, DD barely lower.
+- Keeping a 20–30% cash reserve for −10/−15% dips: 0.5–2 points less XIRR, DD 2–3 points lower.
+- 60/40 with the € govt bond ETF (EUNH): 7.5% XIRR. EUNH is distributing, so coupons are missing and bonds are understated.
+- ADRs 1–6 (ladders, monthly DCA lots, entries and take-profits on the lump sum): none beats holding SXR8 on XIRR (ADR 6 baseline tables).
+
+## Why the winners work, and the risk
+
+Gold has a low correlation with US equities: in 2022, in EUR, it rose 7% while SXRV fell 30% and SXR8 14%. A yearly rebalance sells the leg that ran and buys the one that lagged, which is where most of the DD cut comes from: the same 70/30 mix never rebalanced draws down 25.5% (2015–) instead of 20.6%. The rebalance frequency barely matters (quarterly, half-yearly, yearly and a 5% band are within 0.3 points of each other).
+
+The asset choice is in sample. The Nasdaq-100 and gold were among the best assets of 2011–2026. Starting in 2011 or 2012, just before gold fell 37% in EUR (September 2012 to December 2013), still gives 13.3–15.4%, but a decade like 2000–2010 for the Nasdaq is not in the data. The gold-only part of the gain (SXR8 / gold 60/40: same XIRR as the baseline at two thirds of the DD) relies less on hindsight than the Nasdaq tilt does.
+
+## Reproduce
+
+```bash
+cd tools/strategy_search && python3 grid.py && python3 robust.py && python3 improve.py && python3 walkforward.py
+```
