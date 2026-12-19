@@ -85,7 +85,33 @@ Best cells, median over start years:
 
 ## Why the winners work, and the risk
 
-Gold has a low correlation with US equities: in 2022, in EUR, it rose 7% while SXRV fell 30% and SXR8 14%. A yearly rebalance sells the leg that ran and buys the one that lagged, which is where most of the DD cut comes from: the same 70/30 mix never rebalanced draws down 25.5% (2015–) instead of 20.6%. The rebalance frequency barely matters (quarterly, half-yearly, yearly and a 5% band are within 0.3 points of each other).
+Gold and the Nasdaq-100 rarely had their bad years together, so each January's rebalance usually had a winner to sell and a loser to buy. Each year run on its own (fresh account, net of fee and tax), SXRV / gold 60/40 against the baseline:
+
+| Year | Gold | SXRV | Baseline | SXRV / gold 60/40 | Difference |
+|---|---|---|---|---|---|
+| 2011 | +13.9 | +5.7 | −0.3 | +7.5 | +7.7 |
+| 2012 | +3.8 | +13.0 | +9.2 | +6.8 | −2.4 |
+| 2013 | −30.6 | +32.3 | +18.8 | +1.7 | −17.1 |
+| 2014 | +11.5 | +37.3 | +22.3 | +22.7 | +0.4 |
+| 2015 | +0.4 | +21.9 | +10.6 | +11.8 | +1.2 |
+| 2016 | +12.4 | +10.0 | +14.1 | +11.3 | −2.8 |
+| 2017 | −1.7 | +15.8 | +5.6 | +7.6 | +2.0 |
+| 2018 | +3.2 | +3.0 | −2.6 | +2.3 | +4.9 |
+| 2019 | +21.2 | +42.9 | +28.5 | +29.1 | +0.5 |
+| 2020 | +13.1 | +34.5 | +5.3 | +22.4 | +17.2 |
+| 2021 | +4.0 | +39.3 | +33.9 | +22.2 | −11.7 |
+| 2022 | +7.1 | −30.1 | −13.9 | −15.5 | −1.7 |
+| 2023 | +9.3 | +51.2 | +16.6 | +28.2 | +11.6 |
+| 2024 | +34.6 | +33.5 | +26.0 | +30.5 | +4.5 |
+| 2025 | +49.3 | +7.0 | +3.9 | +18.9 | +14.9 |
+| 2026 (to 3 Dec) | −7.2 | +17.8 | +15.8 | +7.9 | −7.9 |
+
+- The mix beats the baseline in 10 of 16 years. Most of its lead comes from four: 2011, 2020, 2023 and 2025, the last driven by gold's +49%.
+- In 2022 gold rose 7%, but that did not offset SXRV's −30%, and the mix lost slightly more than the baseline.
+- In 2026 gold fell 30% from its 2 March high to its 25 November low. In March it fell together with the Nasdaq, and the mix's 2026 drawdown is 15.8% against the baseline's 7.4%. Gold is not a hedge in every fall.
+- A smaller gold share, or the S&P 500 as the equity sleeve (SXR8 / gold 60/40: 13.0 / 20.4 median), depends less on gold's 2024–2025 rally.
+
+A yearly rebalance sells the leg that ran and buys the one that lagged, which is where most of the DD cut comes from: the same 70/30 mix never rebalanced draws down 25.5% (2015–) instead of 20.6%. The rebalance frequency barely matters (quarterly, half-yearly, yearly and a 5% band are within 0.3 points of each other).
 
 The asset choice is in sample. The Nasdaq-100 and gold were among the best assets of 2011–2026. Starting in 2011 or 2012, just before gold fell 37% in EUR (September 2012 to December 2013), still gives 13.3–15.4%, but a decade like 2000–2010 for the Nasdaq is not in the data. The gold-only part of the gain (SXR8 / gold 60/40: same XIRR as the baseline at two thirds of the DD) relies less on hindsight than the Nasdaq tilt does.
 
