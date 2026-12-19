@@ -170,7 +170,7 @@ if (process.argv.includes("--atr-variants")) {
 const EXTRA = optArg("--extra-variants");
 if (EXTRA) {
   const list = JSON.parse(fs.readFileSync(path.resolve(EXTRA), "utf8"));
-  VARIANTS.push(...list.map((v) => P(v.adr, v.group, v.label, v.args)));
+  VARIANTS.push(...list.map((v) => (v.opts ? M(v.adr, v.group, v.label, v.opts) : P(v.adr, v.group, v.label, v.args))));
   if (process.argv.includes("--only-extra")) VARIANTS.splice(0, VARIANTS.length - list.length);
 }
 
@@ -340,7 +340,9 @@ function runYear(year, orders) {
           return [k, c];
         }))
       : seriesFor(false, []);
-    const r = runMulti({ series, start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts });
+    // equalSplit: one buy per instrument of the account divided by the instruments that trade that year.
+    const split = v.opts.equalSplit ? { rungs: [CAPITAL / series.size] } : {};
+    const r = runMulti({ series, start, end, capital: CAPITAL, rungs: [300, 500, 800, 1300], fundingRank: order.fundingRank, bottomPct: order.bottomPct, ...v.opts, ...split });
     return { ret: r.returnPct, net: r.net, real: r.realizedNet, unreal: r.unrealized, dd: r.maxDrawdownPct, closed: r.closedCount, open: r.openAtEndCount, from: r.from, to: r.to, ye: yearEndOf(r, seriesFor(false, [])) };
   };
 
