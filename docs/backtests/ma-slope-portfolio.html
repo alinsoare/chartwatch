@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MA slope portfolio — XEON parking, p70 lot sizing</title>
+<title>MA slope portfolio — XEON parking, p50 lot sizing</title>
 <style>
 .viz-root {
   color-scheme: light;
@@ -59,8 +59,8 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
 </head>
 <body>
 <div class="viz-root"><div class="wrap">
-<h1>MA slope portfolio — XEON parking, p70 lot sizing</h1>
-<p class="sub">One account: idle cash sits in XEON; each buy takes equity ÷ p70 from XEON; signals are skipped when XEON can’t fund a lot. H1 data, times in Europe/Berlin.</p>
+<h1>MA slope portfolio — XEON parking, p50 lot sizing</h1>
+<p class="sub">One account: idle cash sits in XEON; each buy takes equity ÷ p50 from XEON; signals are skipped when XEON can’t fund a lot. H1 data, times in Europe/Berlin.</p>
 
 <div class="card controls">
   <label>Instrument<select id="sym"></select></label>
@@ -81,10 +81,10 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
     <span style="--c:var(--s4)">All in XEON</span>
   </div>
   <div class="chartWrap"><canvas id="cvEq"></canvas><div class="tip" id="tipEq"></div></div>
-  <h2 style="margin-top:16px">Open lots vs p70</h2>
+  <h2 style="margin-top:16px">Open lots vs p50</h2>
   <div class="legend">
     <span style="--c:var(--s3)">Open lots</span>
-    <span style="--c:var(--text-secondary)">p70 (lot slots)</span>
+    <span style="--c:var(--text-secondary)">p50 (lot slots)</span>
   </div>
   <div class="chartWrap"><canvas id="cvLots"></canvas><div class="tip" id="tipLots"></div></div>
   <p class="hint">Daily closing values. Hover for details.</p>
@@ -97,8 +97,8 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
 <div class="rules">
 <p><b>Signals.</b> Simple MAs of the H1 close. Buy signal: both MAs rising (MA[t] &gt; MA[t−1] &gt; MA[t−2]) with the fast MA above the slow, on the first bar this holds after a bar where it didn’t. Sell: fast MA falling (MA[t] &lt; MA[t−1] &lt; MA[t−2]) and the close above that lot’s entry; lots at a loss are held. MAs use exact sums, so equal values never count as rising or falling.</p>
 <p><b>Account.</b> Starts on the “results from” date fully in XEON. Sale proceeds go back to XEON. Equity = XEON value + open lots at their latest close.</p>
-<p><b>p70.</b> A background run takes every signal with unlimited money from the start of the data (Apr 2024, after MA warm-up). p70 is the 70th percentile of its open-lot count, weighted by time, from its first 30 days on up to the current bar. With “buy on every signal” off, the background run also holds at most one lot per instrument.</p>
-<p><b>Buying.</b> At a signal: lot = equity ÷ p70. If XEON holds at least one lot, sell that much XEON and buy at the close; otherwise skip the signal. With “buy on every signal” off, an instrument that already has a lot open ignores its signals.</p>
+<p><b>p50.</b> A background run takes every signal with unlimited money from the start of the data (Apr 2024, after MA warm-up). p50 is the 50th percentile (median) of its open-lot count, weighted by time, from its first 30 days on up to the current bar. With “buy on every signal” off, the background run also holds at most one lot per instrument.</p>
+<p><b>Buying.</b> At a signal: lot = equity ÷ p50. If XEON holds at least one lot, sell that much XEON and buy at the close; otherwise skip the signal. With “buy on every signal” off, an instrument that already has a lot open ignores its signals.</p>
 <p><b>Ramp-up.</b> From the start, each buy takes two lots while XEON can fund them. The first time it can’t, that signal falls back to one lot and every later buy is a single lot.</p>
 <p><b>Benchmarks.</b> Buy &amp; hold puts the starting capital into the selected instruments in equal parts at their first close on the start date. All in XEON holds it in XEON.</p>
 <p><b>Instruments.</b> S0LR, NESTE, SXR8 and EUNK plus the deduplicated 91-name diversified list (tools/universes/diversified-unique.csv), except ALD0 and UNV0, which lack two years of data, and listings with fewer than five H1 bars a day, where MA75/MA300 would span weeks to months rather than days. Yahoo H1 closes from Feb 2024.</p>
@@ -162,9 +162,9 @@ function compute() {
   const hist = []; const sh = {}; sel.forEach(s => sh[s] = []);
   let shn = 0, lastm = null, real = [], xu = 0, ramp = true, rampEnd = null, started = false, X = 0, lastX = 0, interest = 0, taken = 0, skipped = 0, curQ = 1, startDay = null;
   const last = {}, bhU = {}, trades = [], days = [];
-  const p70 = () => {
+  const p50 = () => {
     let tot = 0; for (const v of hist) tot += v || 0; if (!tot) return 1;
-    let acc = 0; for (let k = 0; k < hist.length; k++) { acc += hist[k] || 0; if (acc / tot >= 0.7) return Math.max(1, k); } return 1;
+    let acc = 0; for (let k = 0; k < hist.length; k++) { acc += hist[k] || 0; if (acc / tot >= 0.5) return Math.max(1, k); } return 1;
   };
   let X0 = 0;
   for (let j = 0; j < ev.length; j++) {
@@ -187,7 +187,7 @@ function compute() {
     if (sig) {
       if (every || !sh[s].length) { sh[s].push(i); shn++; }
       if (started && (every || !real.some(t => t.s === s))) {
-        const q = p70(); curQ = q;
+        const q = p50(); curQ = q;
         const eq = xu * X + real.reduce((a, t) => a + t.u * last[t.s], 0);
         let lot = eq / q, d = false;
         if (ramp) { if (xu * X >= 2 * lot - 1e-9) { lot *= 2; d = true; } else { ramp = false; rampEnd = day; } }
@@ -201,16 +201,16 @@ function compute() {
       days.push({ day, eq, bh, xe: CAP * X / X0, lots: real.length, inv });
     }
   }
-  state = { CAP, sel, trades: trades.concat(real.map(t => ({ ...t, x: null, pnl: t.u * last[t.s] - t.lot }))), days, taken, skipped, interest, rampEnd, real, startDay, every, endP70: p70() };
-  dailyP70(ev, every, sel);
+  state = { CAP, sel, trades: trades.concat(real.map(t => ({ ...t, x: null, pnl: t.u * last[t.s] - t.lot }))), days, taken, skipped, interest, rampEnd, real, startDay, every, endP50: p50() };
+  dailyP50(ev, every, sel);
   render();
 }
 
-function dailyP70(ev, every, sel) {
+function dailyP50(ev, every, sel) {
   const { days } = state, idx = new Map(days.map((d, k) => [d.day, k]));
   const HIST_FROM = ev[0][0] + 30 * 1440, hist = [], sh = {}; sel.forEach(s => sh[s] = []);
   let shn = 0, lastm = null, tot = 0;
-  const q = () => { if (!tot) return 1; let acc = 0; for (let k = 0; k < hist.length; k++) { acc += hist[k] || 0; if (acc / tot >= 0.7) return Math.max(1, k); } return 1; };
+  const q = () => { if (!tot) return 1; let acc = 0; for (let k = 0; k < hist.length; k++) { acc += hist[k] || 0; if (acc / tot >= 0.5) return Math.max(1, k); } return 1; };
   for (const [m, , s, i, fl, sig, day] of ev) {
     const { C } = INST[s];
     if (lastm !== null && m > HIST_FROM) { const dt = m - Math.max(lastm, HIST_FROM); hist[shn] = (hist[shn] || 0) + dt; tot += dt; }
@@ -224,7 +224,7 @@ function dailyP70(ev, every, sel) {
 function xirr(c0, c1, d0, d1) { const y = (new Date(d1) - new Date(d0)) / (365 * 864e5); return y > 0 ? 100 * (Math.pow(c1 / c0, 1 / y) - 1) : NaN; }
 
 function render() {
-  const { CAP, days, trades, taken, skipped, interest, rampEnd, startDay, endP70 } = state;
+  const { CAP, days, trades, taken, skipped, interest, rampEnd, startDay, endP50 } = state;
   if (!days.length) { $("tiles").innerHTML = "<div class='tile'>No data after the start date.</div>"; return; }
   const end = days[days.length - 1], ret = 100 * (end.eq / CAP - 1);
   let peak = -Infinity, mdd = 0; for (const d of days) { peak = Math.max(peak, d.eq); mdd = Math.min(mdd, d.eq / peak - 1); }
@@ -235,9 +235,9 @@ function render() {
     tile("Final equity", eur0(end.eq)) + tile("Return", pct(ret), cls(ret)) + tile("Annualised (XIRR)", pct(irr), cls(irr)) +
     tile("Max drawdown", pct(100 * mdd), "bad") + tile("Buy & hold", pct(bhr), cls(bhr)) + tile("All in XEON", pct(xr), cls(xr)) +
     tile("Signals taken / skipped", `${taken} / ${skipped}`) + tile("Avg capital in trades", util.toFixed(0) + "%") +
-    tile("XEON interest", eur(interest), cls(interest)) + tile("p70 now", endP70) + tile("Double lots until", rampEnd ?? "end");
+    tile("XEON interest", eur(interest), cls(interest)) + tile("p50 now", endP50) + tile("Double lots until", rampEnd ?? "end");
   const rows = trades.slice().sort((a, b) => INST[a.s].M[a.e] - INST[b.s].M[b.e]);
-  let h = `<thead><tr><th class="l">Instrument</th><th class="l">Entry</th><th>Entry €</th><th>p70</th><th>Lot €</th><th class="l">Exit</th><th>Exit €</th><th>Days</th><th>P&L</th><th>P&L %</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th class="l">Instrument</th><th class="l">Entry</th><th>Entry €</th><th>p50</th><th>Lot €</th><th class="l">Exit</th><th>Exit €</th><th>Days</th><th>P&L</th><th>P&L %</th></tr></thead><tbody>`;
   for (const t of rows) {
     const I = INST[t.s], xi = t.x ?? I.C.length - 1, days_ = (I.M[xi] - I.M[t.e]) / 1440;
     h += `<tr><td class="l">${t.s}</td><td class="l">${label(I.M[t.e])}</td><td>${I.C[t.e].toFixed(3)}</td><td>${t.q}${t.d ? " ×2" : ""}</td><td>${eur0(t.lot)}</td><td class="l">${t.x === null ? "open" : label(I.M[t.x])}</td><td>${I.C[xi].toFixed(3)}</td><td>${days_.toFixed(1)}</td><td class="${cls(t.pnl)}">${eur(t.pnl)}</td><td class="${cls(t.pnl)}">${pct(100 * t.pnl / t.lot)}</td></tr>`;
@@ -289,7 +289,7 @@ function bindHover(cv, tip) {
     const { days, CAP } = state, n = days.length, pw = cv.clientWidth - M.l - M.r;
     hover = Math.max(0, Math.min(n - 1, Math.round((e.offsetX - M.l) / pw * (n - 1))));
     const d = days[hover];
-    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (d.eq / CAP - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Open lots ${d.lots} · p70 ${d.q ?? "–"} · in trades ${(100 * d.inv / d.eq).toFixed(0)}%`;
+    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (d.eq / CAP - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Open lots ${d.lots} · p50 ${d.q ?? "–"} · in trades ${(100 * d.inv / d.eq).toFixed(0)}%`;
     tip.style.display = "block"; const x = M.l + hover / Math.max(1, n - 1) * pw, w = tip.offsetWidth;
     tip.style.left = (x + 12 + w > cv.clientWidth ? x - 12 - w : x + 12) + "px"; tip.style.top = "8px";
     drawAll();
