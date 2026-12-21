@@ -1,0 +1,100 @@
+# ADR 0007: MA slope portfolio on H1 with XEON parking and median lot sizing
+
+**Status:** accepted for the backtest page `docs/backtests/ma-slope-portfolio.html` — SMA 70/1500 on H1 closes, lots of equity ÷ median open-lot count, idle cash in XEON. It beats buy & hold on stocks and on volatile instruments; on ETFs and calm instruments it does no better than holding. The main open risk is that losing lots are never sold.
+
+## Context
+
+The page backtests one account trading many instruments with the MA slope signal on Yahoo H1 closes (730 days, Feb 2024 – Dec 2026). The questions were how to size lots across many instruments sharing one pot of cash, which MA lengths to use, which instruments to include, and whether the result holds outside the period it was tuned on.
+
+All figures below come from the page's own script run headless in node, so they match the browser. Unless stated, results start on 2025-01-01, buy on every signal, and use no top-ups. The universe grew during the work (65 → 64 → 89 → 96 instruments), so each figure names the universe it was measured on.
+
+## Decision
+
+- **Signals:** SMA 70 and SMA 1500 of H1 closes. Buy when both are rising (MA[t] > MA[t−1] > MA[t−2]) and fast > slow, on the first bar this holds. Sell a lot when the fast MA is falling and the close is above that lot's entry. Lots at a loss are held.
+- **Cash:** the account starts fully in XEON. Each buy sells XEON; each sale goes back to XEON. A signal is skipped when XEON can't fund a lot.
+- **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money.
+- **Ramp-up:** double lots from the start while XEON can fund two; after the first time it can't, single lots for good.
+- **Top-up:** a configurable amount (default €200) goes into XEON on the first Monday of each month. Return and drawdown are time-weighted; XIRR counts each top-up as a flow.
+- **Universe:** S0LR, NESTE, SXR8, EUNK, the deduplicated 91 list, my-lists and the metal ETCs, minus instruments without full H1 history, with fewer than five H1 bars a day, or tracking an index or sector already present. 96 instruments: 45 ETFs, 44 stocks, 7 metal ETCs (plus SGLD, typed ETF).
+
+## Findings
+
+### Lot sizing
+
+The lot divisor sets how much of the account each signal gets. A higher percentile means smaller lots and fewer skipped signals but more idle cash.
+
+All 65, every signal, before the ramp-up:
+
+| Divisor | p90 | p80 | p70 | p60 | p50 |
+|---|---|---|---|---|---|
+| Return | +24.0% | +25.9% | +28.0% | +30.3% | +32.7% |
+
+The median was chosen: it keeps the account about 90–95% invested. The double-lot ramp-up added about a point on top (+33.9% on All 65 at 75/300) because the background run's count starts low and lots would otherwise be tiny in the first weeks. A triple ramp and ramps capped at 80% invested gave mixed results and were dropped.
+
+Results don't depend on account size: lots are a share of equity and shares are fractional, so €20k and €40k give identical percentages.
+
+### MA lengths
+
+The surface is noisy: neighbouring settings often differ by a point or more, so a single best cell means little.
+
+- **Full-period grid** (All 65, fast 53–159 × slow 10–1000, 4,583 settings): median +33.3%, range +21.5% to +48.0%; best 117/690.
+- **Fit on 2025, test on 2026:** the rank correlation between the two years was −0.07 for All, 0.09 for ETFs and 0.06 for stocks. Picking the best 2025 setting did not predict 2026, so the choice rests on broad regions, not cells.
+- **Longer slow MAs** (All 64, slow 100–3000): from 2026 the median return rose steadily with the slow MA, from about +12% at 300–500 to about +23% at 2300–3000, with fast around 70 best almost everywhere. Max drawdown stayed at −5% to −7%.
+- **Fast below 53** (30–52) was worse at every slow length; **fast 250** was worse than 117/700 almost everywhere, with deeper drawdowns, because the sell rule then waits for long pullbacks.
+
+Selected settings (return / max drawdown):
+
+| Setting | All 64, from 2025 | All 64, from 2026 | Stocks only, 2026 | ETFs only, 2026 |
+|---|---|---|---|---|
+| 75/300 | +32.8% | +12.4% | +9.9% | +14.7% |
+| 117/700 | +48.2% / −12.7% | +18.0% / −5.1% | +12.6% | +21.1% |
+| 70/1500 | +38.9% / −18.2% | +24.0% / −6.4% | +25.4% | +19.7% |
+| 145/3000 | (warm-up) | +23.2% / −6.3% | +24.8% | +20.3% |
+| Buy & hold | about +38% | +16.5% | +13.3% | +18.7% |
+
+70/1500 was chosen: in 2026 it beats 75/300 and 117/700 on the full and stock portfolios with similar drawdowns, and its 1,502-bar warm-up (about 167 trading days at 9 bars a day) still leaves all of 2025 usable. 145/3000 does as well in 2026 but needs a warm-up into mid-2025. On NESTE alone 117/700 is best; 70/1500 had a −40% drawdown there, so the setting is a portfolio choice, not a per-instrument one.
+
+### Warm-up artefacts
+
+A result is only meaningful once every instrument has finished its warm-up and the background run has history.
+
+- With slow ≥ about 2000 H1 bars, instruments join between spring and autumn 2025, early lots are huge and buy & hold changes with the setting. Examples: 117/2200 showed a −42% drawdown; slow 2800 took a median of 146 trades.
+- BY6.F (BYD) has a longer Frankfurt session, so with long slow MAs it warmed up months before the XETRA stocks and took two thirds of the stock portfolio in February 2025. It was removed.
+- When the first signal arrives before the background run has 30 days of history, p50 is 1 and that lot takes the whole account. A D1 test at 16/220 showed +120% because Alibaba was that first lot.
+
+### Universe
+
+- ETFs on the same base or index (WTEH vs SXRS, 6PSA vs QDVI, VUAA vs SXR8, QDVF vs XUEN, XUHC vs QDVG, IS0E vs ETLX) are kept once, so overlapping exposure doesn't get double lot slots. IWDA stays next to VWCE, as SXR8 does, because All-World adds emerging markets.
+- Thin listings (fewer than five H1 bars a day) were dropped: a 1500-bar MA there spans years, not months.
+- **Crypto ETNs were tested and excluded.** Metals & crypto alone returned −18.6% (−38.3% drawdown, buy & hold −11.7%); Ethereum, Solana, Bitcoin and XRP lots bought near the highs were held through the falls, and the full portfolio dropped from +39.6% to +27.3%. The metal ETCs stay: alone they trail buy & hold (+11.4% vs +18.7%) and cost the full portfolio about 2 points.
+
+### Where it works
+
+70/1500 from 2025 with €200 top-ups:
+
+| Portfolio | Return | Buy & hold |
+|---|---|---|
+| All 89 | +39.6% | +36.5% |
+| ETFs only (45) | +42.1% | +43.1% |
+| Stocks only (44) | +41.7% | +29.8% |
+| Calm half (32) | +27.5% | +29.8% |
+| Volatile half (32) | +51.4% | +45.6% |
+| Volatile half stocks (13) | +52.5% | +26.1% |
+
+The halves split the original 64 by daily-close volatility, which is hindsight. The strategy adds value on stocks and on volatile instruments, mostly by avoiding big losers (NKE, UNH, 9MD); on ETFs and calm instruments it gives back trend by selling winners on small dips. On a low-volatility mix of 5 ETFs and 5–20 stocks, trading the stocks and simply holding the ETFs did better than trading both; with 20 low-volatility stocks and nothing else, 70/1500 made +27.6% in 2026 against +17.1% for buy & hold.
+
+### D1 checks
+
+A daily version is a different, slower strategy, not a cheaper copy. On All 96 with daily closes:
+
+- D1 SMA 8/167 (the 70/1500 window in days) made +35.4% from 2025 and +12.8% in 2026, against +37.6% and +19.4% for H1 70/1500 and +13.5% for buy & hold in 2026. It takes about 60% fewer trades; the H1 edge comes largely from intraday profit-taking.
+- A grid of fast 3–20 × slow 20–330 days against the matching H1 lengths (× 9) had a rank correlation of 0.55 in 2026 and D1 beat H1 in 105 of 576 settings.
+- Requiring one rise instead of two (MA[t] > MA[t−1]) improved D1 8/167 to +39.2% from 2025 and +14.1% in 2026.
+- Year by year 2022–2026 on Yahoo daily data, one-rise D1 8/167 had a shallower drawdown than buy & hold in 14 of 15 group-years and lost 2–8 points less in 2022. It beat buy & hold on stocks in 4 of 5 years, on ETFs only in 2022, and lagged after the 2025 V-shaped recovery. The volatile half beat buy & hold over the five years (+84.1% vs +80.4%) and the calm half did not (+43.7% vs +45.7%).
+
+### Risks and open questions
+
+- **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
+- **Lot sizing drifts with history.** The median open-lot count runs from the start of the data, so a crowded period keeps lots small later; on D1 from 2021 only 62–78% of the account was invested in 2024–2026. A rolling window for the median is untested.
+- **One out-of-sample year.** The 2026 checks are a single trending year. Yahoo's 730-day H1 limit prevents testing H1 on earlier years.
+- **No costs.** No fees, spreads or taxes are modelled; at about 2,000–3,600 trades in two years they would matter.
