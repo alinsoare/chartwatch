@@ -1,0 +1,15 @@
+symbol,name,type,exchange,currency,source
+SGLD.MI,Invesco Physical Gold ETC,ETC,MI,EUR,yfinance
+PHAG.MI,WisdomTree Physical Silver,ETC,MI,EUR,yfinance
+PHPT.MI,WisdomTree Physical Platinum,ETC,MI,EUR,yfinance
+PHPD.MI,WisdomTree Physical Palladium,ETC,MI,EUR,yfinance
+COPA.MI,WisdomTree Copper,ETC,MI,EUR,yfinance
+NICK.MI,WisdomTree Nickel,ETC,MI,EUR,yfinance
+ALUM.MI,WisdomTree Aluminium,ETC,MI,EUR,yfinance
+AIGI.MI,WisdomTree Industrial Metals,ETC,MI,EUR,yfinance
+VBTC.DE,VanEck Bitcoin ETN,ETN,XETRA,EUR,yfinance
+VETH.DE,VanEck Ethereum ETN,ETN,XETRA,EUR,yfinance
+VS0L.DE,VanEck Solana ETN,ETN,XETRA,EUR,yfinance
+GXRP.DE,Bitwise Physical XRP ETC,ETC,XETRA,EUR,yfinance
+ELTC.DE,Bitwise Physical Litecoin ETC,ETC,XETRA,EUR,yfinance
+VDOT.DE,VanEck Polkadot ETN,ETN,XETRA,EUR,yfinance
