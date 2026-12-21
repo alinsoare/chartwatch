@@ -1,6 +1,6 @@
 # ADR 0007: MA slope portfolio on H1 with XEON parking and median lot sizing
 
-**Status:** accepted for the backtest page `docs/backtests/ma-slope-portfolio.html` — SMA 70/1500 on H1 closes, lots of equity ÷ median open-lot count, idle cash in XEON. It beats buy & hold on stocks and on volatile instruments; on ETFs and calm instruments it does no better than holding. The main open risk is that losing lots are never sold.
+**Status:** accepted for the backtest page `docs/backtests/ma-slope-portfolio.html` — SMA 70/1500 on H1 closes, lots of equity ÷ median open-lot count, idle cash in XEON. Before costs it beats buy & hold on stocks and on volatile instruments; on ETFs and calm instruments it does no better than holding. After a 10% tax on gains only the stock portfolios still clearly beat holding. The main open risk is that losing lots are never sold.
 
 ## Context
 
@@ -15,6 +15,7 @@ All figures below come from the page's own script run headless in node, so they 
 - **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money.
 - **Ramp-up:** double lots from the start while XEON can fund two; after the first time it can't, single lots for good.
 - **Top-up:** a configurable amount (default €200) goes into XEON on the first Monday of each month. Return and drawdown are time-weighted; XIRR counts each top-up as a flow.
+- **Costs:** a fee per side (default 0) and tax on each sale's gain net of fees (default 10%), plus the broker rule that orders after a calendar month's turnover passes €100,000 pay 0.2% with a €10 minimum. An option sells everything at the last close so both the strategy and buy & hold pay their tax.
 - **Universe:** S0LR, NESTE, SXR8, EUNK, the deduplicated 91 list, my-lists and the metal ETCs, minus instruments without full H1 history, with fewer than five H1 bars a day, or tracking an index or sector already present. 96 instruments: 45 ETFs, 44 stocks, 7 metal ETCs (plus SGLD, typed ETF).
 
 ## Findings
@@ -31,7 +32,7 @@ All 65, every signal, before the ramp-up:
 
 The median was chosen: it keeps the account about 90–95% invested. The double-lot ramp-up added about a point on top (+33.9% on All 65 at 75/300) because the background run's count starts low and lots would otherwise be tiny in the first weeks. A triple ramp and ramps capped at 80% invested gave mixed results and were dropped.
 
-Results don't depend on account size: lots are a share of equity and shares are fractional, so €20k and €40k give identical percentages.
+Before costs, results don't depend on account size: lots are a share of equity and shares are fractional, so €20k and €40k give identical percentages. The broker's turnover tier changes that (see After costs).
 
 ### MA lengths
 
@@ -92,9 +93,36 @@ A daily version is a different, slower strategy, not a cheaper copy. On All 96 w
 - Requiring one rise instead of two (MA[t] > MA[t−1]) improved D1 8/167 to +39.2% from 2025 and +14.1% in 2026.
 - Year by year 2022–2026 on Yahoo daily data, one-rise D1 8/167 had a shallower drawdown than buy & hold in 14 of 15 group-years and lost 2–8 points less in 2022. It beat buy & hold on stocks in 4 of 5 years, on ETFs only in 2022, and lagged after the 2025 V-shaped recovery. The volatile half beat buy & hold over the five years (+84.1% vs +80.4%) and the calm half did not (+43.7% vs +45.7%).
 
+### After costs
+
+70/1500 from 2025, All 96 universe, no top-ups, €20k (return / buy & hold). Under "tax, closed at end" both sides sell everything at the last close and pay tax on it:
+
+| Portfolio | No costs | 10% tax | 10% tax, closed at end | 0.1% fee + 10% tax |
+|---|---|---|---|---|
+| All (96) | +37.6% / +34.9% | +31.8% / +34.9% | +31.8% / +31.0% | +27.7% / +34.7% |
+| ETFs (45) | +42.3% / +42.8% | +36.9% / +42.8% | +36.9% / +38.5% | +32.4% / +42.7% |
+| Stocks (44) | +39.5% / +29.7% | +35.8% / +29.7% | +35.8% / +26.0% | +31.6% / +29.5% |
+| Calm half (32) | +27.5% / +29.8% | +24.4% / +29.8% | +24.3% / +26.7% | +21.3% / +29.6% |
+| Volatile half (32) | +50.5% / +45.3% | +41.3% / +45.3% | +41.3% / +40.2% | +36.9% / +45.2% |
+| Volatile half stocks (13) | +53.5% / +25.9% | +40.1% / +25.9% | +40.1% / +22.0% | +36.5% / +25.8% |
+
+- **Tax is the large cost.** The strategy realises gains on about 3,300 sales and pays tax as it goes, while buy & hold defers it. Losing lots stay open, so their paper loss (about €2.7k on All) never offsets the tax on the winners: tax falls on gross gains, not net profit.
+- **Comparing like for like narrows the gap.** If buy & hold is also sold at the end, the strategy is level with it on All and the volatile half, still behind on ETFs and the calm half, and well ahead on stocks.
+- **A per-side fee costs about 4 points at 0.1%.** Turnover is about 40× the account in two years with a median lot of about €115.
+- **The turnover tier caps the account size.** Lots are a share of equity, so turnover grows with the account. The busiest month (January 2025) turns over about 3× the account:
+
+| Account | Months over €100k | Orders at 0.2% / €10 min | Return (fee 0, 10% tax) | Buy & hold |
+|---|---|---|---|---|
+| €20k | 0 | 0 | +31.8% | +34.9% |
+| €40k | 1 | 54 | +29.9% | +34.9% |
+| €60k | 11 | 714 | +18.3% | +34.9% |
+| €100k | 18 | 2,274 | +6.6% | +34.9% |
+
+Above about €35k the account needs a minimum lot size, fewer instruments or a second broker to stay under the tier.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
 - **Lot sizing drifts with history.** The median open-lot count runs from the start of the data, so a crowded period keeps lots small later; on D1 from 2021 only 62–78% of the account was invested in 2024–2026. A rolling window for the median is untested.
 - **One out-of-sample year.** The 2026 checks are a single trending year. Yahoo's 730-day H1 limit prevents testing H1 on earlier years.
-- **No costs.** No fees, spreads or taxes are modelled; at about 2,000–3,600 trades in two years they would matter.
+- **Costs are simplified.** Spreads, FX and moving cash in and out of XEON are not modelled; the tax is a flat rate per sale with no allowance or loss carry-forward.
