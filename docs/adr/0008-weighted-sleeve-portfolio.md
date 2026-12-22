@@ -88,6 +88,42 @@ To 2026-12-03, where the D1 data ends. MA slope and buy & hold use the page tax;
 - **With monthly deposits the mix with metals traded has the smallest drawdowns of all five**, in percent and in euros, at roughly the DCA's profit. That is its best case.
 - **The ladder's lump-sum lead is concentration.** On these instruments one ladder reached 35% of the account; with deposits it falls behind the mix from 2025 and has the deepest drawdowns.
 
+### MA slope as a DCA filter
+
+Instead of trading, each €500 deposit buys only the instruments MA slope flags, in equal parts, and nothing is ever sold. The flag is read on the last H1 bar before the deposit day and the buy fills at the first bar of that day: "trend on" means SMA 1500 rising with SMA 70 above it, "fresh signal" means a buy signal since the previous deposit. With nothing flagged the money waits in XEON for the next month. Plain DCA buys every instrument. €0 start to 2026-12-03 (profit / XIRR / time-weighted max drawdown / euro drawdown); the mix here is equal weight across its 79 non-metal instruments:
+
+| Universe | From | Plain DCA | Trend on | Fresh signal |
+|---|---|---|---|---|
+| All (88) | 2025 | €2,465 / 20.8% / −16.3% / €980 | €2,190 / 18.6% / −17.9% / €1,167 | €2,429 / 20.5% / −19.0% / €1,205 |
+| ETFs (44) | 2025 | €2,781 / 23.4% / −18.0% / €1,550 | €2,508 / 21.2% / −19.2% / €1,577 | €2,633 / 22.2% / −20.4% / €1,663 |
+| Stocks (44) | 2025 | €2,149 / 18.2% / −15.9% / €835 | €1,830 / 15.6% / −16.6% / €855 | €2,041 / 17.3% / −15.6% / €861 |
+| Mix, no metals (79) | 2025 | €2,679 / 22.6% / −16.1% / €926 | €2,307 / 19.5% / −17.9% / €1,081 | €2,474 / 20.9% / −19.1% / €1,097 |
+| All (88) | 2026 | €435 / 16.3% / −6.5% / €386 | €346 / 12.9% / −7.9% / €446 | €327 / 12.2% / −12.8% / €409 |
+| ETFs (44) | 2026 | €425 / 15.9% / −9.6% / €564 | €365 / 13.7% / −10.3% / €601 | €402 / 15.1% / −9.8% / €576 |
+| Stocks (44) | 2026 | €445 / 16.7% / −7.0% / €346 | €321 / 12.0% / −7.8% / €371 | €339 / 12.7% / −12.9% / €363 |
+| Mix, no metals (79) | 2026 | €544 / 20.6% / −6.3% / €377 | €409 / 15.3% / −7.0% / €408 | €370 / 13.8% / −13.2% / €394 |
+
+Filtering loses to plain DCA in all 16 cases, by 0.3–4.9 XIRR points, and its drawdowns are deeper in all but one. Flagged instruments have already risen, so the filter buys what is expensive and skips the dips plain DCA picks up, and spreading each deposit over about half the instruments concentrates it. Something was flagged in almost every month, so the cost comes from the choice of instruments, not idle cash. This matches ADR 0006: on these instruments trend timing adds nothing to regular buying.
+
+The ADR 0007 halves give the same result (profit / XIRR / time-weighted max drawdown):
+
+| Portfolio | From | Plain DCA | Trend on | Fresh signal |
+|---|---|---|---|---|
+| Half (32) | 2025 | €2,324 / 19.7% / −14.5% | €2,167 / 18.4% / −16.7% | €2,291 / 19.4% / −18.1% |
+| Half ETFs (19) | 2025 | €2,276 / 19.3% / −14.4% | €2,202 / 18.7% / −18.2% | €2,298 / 19.5% / −19.1% |
+| Half stocks (13) | 2025 | €2,394 / 20.2% / −15.5% | €2,130 / 18.1% / −16.6% | €2,129 / 18.1% / −15.3% |
+| Volatile half (32) | 2025 | €2,715 / 22.9% / −19.2% | €2,199 / 18.6% / −20.5% | €2,647 / 22.3% / −20.8% |
+| Volatile half ETFs (19) | 2025 | €3,150 / 26.4% / −20.0% | €2,755 / 23.2% / −18.2% | €2,865 / 24.1% / −20.6% |
+| Volatile half stocks (13) | 2025 | €2,072 / 17.6% / −20.2% | €867 / 7.5% / −26.2% | €1,759 / 15.0% / −23.0% |
+| Half (32) | 2026 | €561 / 21.2% / −5.5% | €408 / 15.3% / −6.2% | €448 / 16.8% / −6.0% |
+| Half ETFs (19) | 2026 | €484 / 18.2% / −5.5% | €453 / 17.0% / −5.9% | €476 / 17.9% / −6.0% |
+| Half stocks (13) | 2026 | €673 / 25.6% / −6.3% | €339 / 12.7% / −7.9% | €394 / 14.7% / −7.5% |
+| Volatile half (32) | 2026 | €204 / 7.6% / −14.0% | €172 / 6.4% / −15.3% | €174 / 6.4% / −12.6% |
+| Volatile half ETFs (19) | 2026 | €242 / 9.0% / −18.2% | €150 / 5.5% / −18.6% | €195 / 7.2% / −17.7% |
+| Volatile half stocks (13) | 2026 | €150 / 5.5% / −10.6% | €218 / 8.1% / −11.0% | €262 / 9.7% / −11.0% |
+
+Filtering wins 3 of 24: half ETFs from 2025 by 0.2 points, and volatile-half stocks in 2026, a 13-instrument portfolio where "trend on" lost 10 points from 2025, its worst result anywhere. Across all 40 cases filtering beats plain DCA 3 times.
+
 ## Risks and open questions
 
 - **Groups are fixed.** Volatility was measured once on 2022–2024; instruments that changed character since (defence, gold miners) stay where they were. Re-grouping each year on the trailing three years is untested.
