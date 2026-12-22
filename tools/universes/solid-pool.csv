@@ -1,0 +1,185 @@
+symbol,name,type,region,kind,family
+BNK.PA,Multi Units Luxembourg - Amundi STOXX Europe 600 Banks UCITS ETF Acc,ETF,EU,sector,EUROPE-BANKS
+BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,ETF,EU,sector,EUROPE-BANKS
+C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,ETF,EU,broad,EUROSTOXX50
+CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),ETF,EU,factor,MSCI-EUROPE-VALUE
+CG1G.DE,Amundi Dax UCITS ETF,ETF,EU,single-country,DAX
+DBXD.DE,Xtrackers DAX UCITS ETF 1C,ETF,EU,single-country,DAX
+DBXI.DE,Xtrackers FTSE MIB,ETF,EU,single-country,FTSE-MIB
+DFNC.DE,iShares VII PLC - iShares Europe Defence UCITS ETF EUR (Acc),ETF,EU,thematic,EUROPE-DEFENCE
+ED3F.DE,Global X Europe Focused Defence Tech UCITS ETF EUR Accumulating,ETF,EU,thematic,EUROPE-DEFENCE
+EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,ETF,EU,broad,EUROSTOXX50
+EL4A.DE,Deka DAX UCITS ETF,ETF,EU,single-country,DAX
+ESIE.DE,iShares MSCI Europe Energy Sector UCITS ETF,ETF,EU,sector,EUROPE-ENERGY
+ESIH.DE,iShares MSCI Europe Health Care Sector UCITS ETF,ETF,EU,sector,EUROPE-HEALTHCARE
+ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,ETF,EU,broad,EUROSTOXX50
+EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),ETF,EU,broad,EUROSTOXX50
+EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),ETF,EU,broad,MSCI-EUROPE
+EVSD.DE,Global X European SuperDividend UCITS ETF EUR Dist,ETF,EU,factor,EUROPE-SUPERDIVIDEND
+EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),ETF,EU,sector,EUROPE-ENERGY
+EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),ETF,EU,sector,STOXX600-UTILITIES
+EXS1.DE,iShares Core DAX UCITS ETF (DE) EUR (Acc),ETF,EU,single-country,DAX
+EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),ETF,EU,single-country,MDAX
+EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),ETF,EU,sector,EUROPE-BANKS
+H4ZE.DE,HSBC MSCI Europe UCITS ETF,ETF,EU,broad,MSCI-EUROPE
+IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,ETF,EU,single-country,MSCI-POLAND
+IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),ETF,EU,factor,MSCI-EUROPE-VALUE
+IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,ETF,EU,factor,EURO-STOXX-DIVIDEND
+IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),ETF,EU,single-country,MSCI-FRANCE
+IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),ETF,EU,factor,MSCI-EUROPE
+LDAX.DE,Amundi DAX II UCITS ETF Dist,ETF,EU,single-country,DAX
+LHTC.DE,Lyxor Index Fund - Lyxor Stoxx Europe 600 Healthcare UCITS ETF,ETF,EU,sector,EUROPE-HEALTHCARE
+LYBK.DE,Amundi EURO STOXX Banks,ETF,EU,sector,EUROPE-BANKS
+LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,ETF,EU,broad,EUROSTOXX50
+LYXIB.MC,Amundi IBEX 35 UCITS ETF,ETF,EU,single-country,IBEX35
+MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,ETF,EU,broad,EUROSTOXX50
+SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,ETF,EU,sector,EUROPE-BANKS
+SMSEUR.MI,Invesco MSCI Europe UCITS ETF,ETF,EU,broad,MSCI-EUROPE
+SPYN.DE,State Street SPDR MSCI Europe Energy UCITS ETF,ETF,EU,sector,EUROPE-ENERGY
+STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,ETF,EU,sector,MSCI-EUROPE-FINANCIALS
+SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),ETF,EU,factor,MSCI-EMU-SMALLCAP
+SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,ETF,EU,broad,EUROSTOXX50
+SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,ETF,EU,single-country,FTSE-MIB
+XB4A.DE,Xtrackers ATX UCITS ETF 1C,ETF,EU,single-country,ATX
+XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,ETF,EU,broad,EUROSTOXX50
+XESD.DE,Xtrackers Spain UCITS ETF 1D,ETF,EU,single-country,IBEX35
+XESP.DE,Xtrackers Spain UCITS ETF 1C,ETF,EU,single-country,IBEX35
+XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,ETF,EU,single-country,FTSE-MIB
+XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,ETF,EU,broad,MSCI-EUROPE
+04Q.DE,Nordea Bank,STOCK,EU,Financials,
+7PI.F,Poste Italiane,STOCK,EU,Financials,
+9TG.F,Gaztransport & Technigaz,STOCK,EU,Energy,
+A16.F,ASR Nederland,STOCK,EU,Financials,
+AI.PA,Air Liquide,STOCK,EU,Materials,
+AIR.DE,Airbus SE,STOCK,EU,Industrials,
+ALV.DE,Allianz,STOCK,EU,Financials,
+ARGX.BR,argenx SE,STOCK,EU,Health care,
+ASML.AS,ASML Holding N.V.,STOCK,EU,Technology,
+BAKA.F,Bankinter,STOCK,EU,Financials,
+BLC.PA,Bastide Le Confort Medical SA,STOCK,EU,Health care,
+BNP.PA,BNP Paribas,STOCK,EU,Financials,
+BOY.DE,BBVA,STOCK,EU,Financials,
+CA.PA,Carrefour SA,STOCK,EU,Consumer staples,
+CBHD.DE,Coloplast B,STOCK,EU,Health care,
+ENEL.MI,Enel,STOCK,EU,Utilities,
+ENI.DE,ENI,STOCK,EU,Energy,
+IBE.MC,Iberdrola,STOCK,EU,Utilities,
+IDR.MC,"Indra Sistemas, S.A.",STOCK,EU,Technology,
+IES.DE,Intesa Sanpaolo,STOCK,EU,Financials,
+LIN.DE,Linde plc,STOCK,EU,Materials,
+LOTB.BR,Lotus Bakeries NV,STOCK,EU,Consumer staples,
+MC.PA,LVMH Moët Hennessy Louis Vuitton SE,STOCK,EU,Consumer discretionary,
+MCHA.DE,Michelin,STOCK,EU,Consumer discretionary,
+MPI0.F,Banca Monte dei Paschi,STOCK,EU,Financials,
+NDX1.DE,Nordex SE,STOCK,EU,Industrials,
+NESTE.HE,Neste Oyj,STOCK,EU,Energy,
+NOV.DE,Novo Nordisk A/S,STOCK,EU,Health care,
+NZM2.F,Novozymes,STOCK,EU,Materials,
+OR.PA,L'Oréal,STOCK,EU,Consumer staples,
+RHM.DE,Rheinmetall AG,STOCK,EU,Industrials,
+SAN.MC,Banco Santander,STOCK,EU,Financials,
+SAN.PA,Sanofi,STOCK,EU,Health care,
+SAP.DE,SAP SE,STOCK,EU,Technology,
+SHL.DE,Siemens Healthineers AG,STOCK,EU,Health care,
+SIE.DE,Siemens Aktiengesellschaft,STOCK,EU,Industrials,
+SU.PA,Schneider Electric S.E.,STOCK,EU,Industrials,
+TTE.PA,TotalEnergies,STOCK,EU,Energy,
+UIPN.F,Unipol Assicurazioni S.p.A.,STOCK,EU,Financials,
+VNA.DE,Vonovia SE,STOCK,EU,Real estate,
+2B70.DE,iShares Nasdaq US Biotechnology UCITS ETF,ETF,US,sector,NASDAQ-US-BIOTECH
+2B7C.DE,iShares S&P 500 Industrials Sector UCITS ETF,ETF,US,sector,US-INDUSTRIALS
+4UBI.DE,UBS MSCI USA Socially Responsible UCITS ETF USD acc,ETF,US,factor,US-LARGE
+4UBQ.DE,UBS S&P 500 Scored & Screened UCITS ETF USD acc,ETF,US,broad,US-LARGE
+6AQQ.DE,Amundi Index Solutions - Amundi Nasdaq-100 Swap ETF EUR Acc,ETF,US,broad,NASDAQ100
+6PSA.DE,Invesco RAFI US Fundamental Value UCITS ETF,ETF,US,factor,RAFI-US
+6TVM.DE,Amundi Core S&P 500 Swap UCITS ETF USD Dist,ETF,US,broad,US-LARGE
+D500.DE,Invesco S&P 500 UCITS ETF (Dist),ETF,US,broad,US-LARGE
+D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,ETF,US,broad,US-LARGE
+ENOA.DE,BNP Paribas Easy MSCI USA Min TE UCITS ETF - C,ETF,US,broad,US-LARGE
+EQQB.DE,Invesco EQQQ NASDAQ-100 UCITS ETF Acc,ETF,US,broad,NASDAQ100
+EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),ETF,US,broad,NASDAQ100
+F500.DE,Amundi S&P 500 Screened UCITS ETF - Acc,ETF,US,broad,US-LARGE
+FUSA.DE,Fidelity US Quality Income UCITS ETF Acc,ETF,US,factor,FIDELITY-US-QUALITY-INCOME
+FUSD.DE,Fidelity US Quality Income UCITS ETF Inc,ETF,US,factor,FIDELITY-US-QUALITY-INCOME
+FUSR.DE,Fidelity US Equity Research Enhanced UCITS ETF USD Acc,ETF,US,broad,US-LARGE
+H412.DE,HSBC USA Screened Equity UCITS ETF,ETF,US,broad,US-LARGE
+I500.DE,iShares S&P 500 Swap UCITS ETF,ETF,US,broad,US-LARGE
+IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),ETF,US,broad,SP500-EURHEDGED
+IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,ETF,US,broad,US-LARGE
+JMLP.DE,Alerian Midstream Energy Dividend UCITS ETF,ETF,US,sector,ALERIAN-MIDSTREAM
+NADQ.DE,Amundi Core Nasdaq-100 Swap UCITS ETF Dist,ETF,US,broad,NASDAQ100
+P500.DE,Invesco S&P 500 UCITS ETF,ETF,US,broad,US-LARGE
+PANX.PA,Amundi PEA US Tech Screened UCITS ETF - Acc,ETF,US,sector,US-IT
+PE500.PA,Amundi PEA S&P 500 Screened UCITS ETF - Acc,ETF,US,broad,US-LARGE
+QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),ETF,US,factor,MSCI-USA-MOMENTUM
+QDVB.DE,iShares Edge MSCI USA Quality Factor UCITS ETF USD (Acc),ETF,US,factor,MSCI-USA-QUALITY
+QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),ETF,US,factor,MSCI-USA-QUALITY-DIV
+QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),ETF,US,sector,US-IT
+QDVE.F,iShares S&P 500 Information Technology Sector UCITS ETF (Acc),ETF,US,sector,US-IT
+QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),ETF,US,sector,US-ENERGY
+QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),ETF,US,sector,US-HEALTHCARE
+QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),ETF,US,sector,US-FINANCIALS
+QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),ETF,US,factor,MSCI-USA-VALUE
+S5SD.DE,UBS S&P 500 Scored & Screened UCITS ETF USD dis,ETF,US,broad,US-LARGE
+SGAS.DE,iShares MSCI USA Screened UCITS ETF USD (Acc),ETF,US,broad,US-LARGE
+SPPY.DE,State Street SPDR S&P 500 Leaders UCITS ETF,ETF,US,broad,US-LARGE
+SPY5.DE,State Street SPDR S&P 500 UCITS ETF,ETF,US,broad,US-LARGE
+SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),ETF,US,broad,US-LARGE
+SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),ETF,US,broad,NASDAQ100
+UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,ETF,US,broad,US-LARGE
+UBUT.DE,UBS Factor MSCI USA Quality Screened UCITS ETF USD dis,ETF,US,factor,MSCI-USA-QUALITY
+USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),ETF,US,factor,SHILLER-CAPE-US
+VUAA.DE,Vanguard S&P 500 UCITS ETF USD Accumulation,ETF,US,broad,US-LARGE
+VUAA.MI,Vanguard S&P 500 UCITS ETF (Acc),ETF,US,broad,US-LARGE
+VUSA.DE,Vanguard S&P 500 UCITS ETF,ETF,US,broad,US-LARGE
+VVSM.DE,VanEck Semiconductor UCITS ETF,ETF,US,sector,SEMICONDUCTOR
+WTD9.DE,WisdomTree US High Dividend UCITS ETF - Acc,ETF,US,factor,WT-US-HIGH-DIV
+WTDM.DE,WisdomTree US Quality Dividend Growth UCITS ETF - USD Acc,ETF,US,factor,WT-US-QUALITY-DIV-GROWTH
+XNAS.DE,Xtrackers NASDAQ 100 UCITS ETF 1C,ETF,US,broad,NASDAQ100
+XUEN.DE,Xtrackers MSCI USA Energy UCITS ETF 1D,ETF,US,sector,US-ENERGY
+XUHC.DE,Xtrackers MSCI USA Health Care UCITS ETF (Dist),ETF,US,sector,US-HEALTHCARE
+XUTC.DE,Xtrackers MSCI USA Information Technology UCITS ETF 1D,ETF,US,sector,US-IT
+ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,ETF,US,sector,US-ENERGY
+ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,ETF,US,sector,US-HEALTHCARE
+ZPDI.DE,State Street SPDR S&P U.S. Industrials Select Sector UCITS ETF,ETF,US,sector,US-INDUSTRIALS
+ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,ETF,US,sector,US-IT
+ZPRU.DE,State Street SPDR MSCI USA Value UCITS ETF USD Acc,ETF,US,factor,MSCI-USA-VALUE
+ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,ETF,US,factor,MSCI-USA-SMALLCAP-VALUE
+1YD.DE,Broadcom Inc.,STOCK,US,Technology,
+9UV.F,"UiPath, Inc.",STOCK,US,Technology,
+ABEA.DE,Alphabet Inc.,STOCK,US,Communication,
+ALD0.DE,HONEYWELL INTL NEW O.N.,STOCK,US,Industrials,
+AMD.DE,"Advanced Micro Devices, Inc.",STOCK,US,Technology,
+AMZ.DE,Amazon.com Inc.,STOCK,US,Consumer discretionary,
+APC.DE,Apple Inc.,STOCK,US,Technology,
+BAC.DE,Verizon Communications Inc.,STOCK,US,Communication,
+BRYN.DE,Berkshire Hathaway B,STOCK,US,Financials,
+CAT1.DE,Caterpillar Inc.,STOCK,US,Industrials,
+CCC3.DE,The Coca-Cola Company,STOCK,US,Consumer staples,
+CMC.DE,JPMorgan Chase & Co.,STOCK,US,Financials,
+CTO.DE,Costco Wholesale Corp.,STOCK,US,Consumer staples,
+D2MN.DE,Duke Energy Corporation,STOCK,US,Utilities,
+FB2A.DE,"Meta Platforms, Inc.",STOCK,US,Communication,
+FP3.F,NextEra Energy Inc.,STOCK,US,Utilities,
+FPMB.DE,Freeport-McMoRan Inc.,STOCK,US,Materials,
+GCP.DE,General Electric Company,STOCK,US,Industrials,
+HDI.DE,"The Home Depot, Inc.",STOCK,US,Consumer discretionary,
+INL.DE,Intel Corporation,STOCK,US,Technology,
+JNJ.DE,Johnson & Johnson,STOCK,US,Health care,
+LLY.DE,Eli Lilly and Company,STOCK,US,Health care,
+MSF.DE,Microsoft Corporation,STOCK,US,Technology,
+NKE.DE,Nike Inc.,STOCK,US,Consumer discretionary,
+NMM.DE,Newmont Mining Corp.,STOCK,US,Materials,
+NVD.DE,NVIDIA Corporation,STOCK,US,Technology,
+ORC.DE,Oracle Corporation,STOCK,US,Technology,
+PEP.DE,"PepsiCo, Inc.",STOCK,US,Consumer staples,
+PFE.DE,Pfizer Inc.,STOCK,US,Health care,
+POJN.F,Prologis Inc.,STOCK,US,Real estate,
+PRG.DE,The Procter & Gamble Company,STOCK,US,Consumer staples,
+RY6.F,Realty Income Corporation,STOCK,US,Real estate,
+SRB.DE,Starbucks Corporation,STOCK,US,Consumer discretionary,
+TL0.DE,"Tesla, Inc.",STOCK,US,Consumer discretionary,
+UNH.DE,UnitedHealth Group Inc.,STOCK,US,Health care,
+UNP.DE,Union Pacific Corporation,STOCK,US,Industrials,
+VX1.DE,Vertex Pharmaceuticals Incorporated,STOCK,US,Health care,
+WDP.DE,The Walt Disney Company,STOCK,US,Communication,

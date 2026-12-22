@@ -128,6 +128,31 @@ A result is only meaningful once every instrument has finished its warm-up and t
 
 The halves split the original 64 by daily-close volatility, which is hindsight. The strategy adds value on stocks and on volatile instruments, mostly by avoiding big losers (NKE, UNH, 9MD); on ETFs and calm instruments it gives back trend by selling winners on small dips. On a low-volatility mix of 5 ETFs and 5–20 stocks, trading the stocks and simply holding the ETFs did better than trading both; with 20 low-volatility stocks and nothing else, 70/1500 made +27.6% in 2026 against +17.1% for buy & hold.
 
+### Region portfolios
+
+Four EUR portfolios on the page: US and EU solid ETFs and stocks. A first version took the 10 least volatile by 2022–2024 closes from names already on the page; volatility alone let UnitedHealth in, and on D1 from 2025 a single ramp lot of it (two-thirds of the account) took the US stocks to −44%. They now come from `tools/solid_filter.mjs`, which picks from the 185 EUR names in the local databases (`tools/universes/solid-pool.csv`) using only closes before the selection date:
+
+- **Eligible:** 3–10 years of history before the date, no gap over 30 days, under 10% repeated closes (illiquid or badly fed listings read as calm), first 20 bars dropped (listings often open with misprints). EU stocks are EU-domiciled; pan-European ETFs count as EU.
+- **Gates:** drop the worst quarter of each pool by Ulcer index and by longest time under water as a share of the window. Both are length-neutral, so a 3-year and a 10-year history compete fairly.
+- **Score:** mean rank of Ulcer index, share of rising 12-month windows, downside volatility and time under water; volatility breaks ties. Past return is left out.
+- **Picks:** up to 10, one ETF per index family (an index with its screened and ESG variants; same-stock listings caught by weekly correlation above 0.97), at most 2 sector and 3 single-country ETFs, at most 3 stocks per sector (labels in the pool file). Index membership is not used: today's lists would leak survivors into earlier selections.
+
+Walk-forward on D1, a new selection before each start (2017, 2020, 2022, 2025), to 2026-12-03, default settings. Compared with volatility-only picks under the same rules and with every eligible name in the pool. Averages over the 16 runs (4 pools × 4 starts) with €20,000, XIRR / max drawdown:
+
+| Selection | Strategy | Buy & hold | Strategy beats volatility-only | Profit, all 16 (strategy / buy & hold) |
+|---|---|---|---|---|
+| Score | 10.3% / −23.9% | 11.6% / −25.3% | 13 of 16 | €218k / €314k |
+| Volatility only | 7.6% / −21.6% | 10.1% / −24.5% | | €158k / €255k |
+| Whole pool | 12.0% / −24.2% | 14.5% / −27.0% | 16 of 16 | €344k / €397k |
+
+With €500 a month the order is the same (strategy 13.0 / 9.8 / 13.1%, buy & hold 15.1 / 13.3 / 17.1%).
+
+- **The score picks better solid names than volatility.** It beats volatility-only in 13 of 16 runs for both the strategy and buy & hold, by 2.7 and 1.5 points a year, at average drawdowns 2.3 and 0.8 points deeper. In the 2025 US stock lists, volatility-only takes Verizon and Pfizer where the score takes Alphabet and Apple; the other eight are the same.
+- **"Solid" costs return against the whole pool.** Holding every eligible name returns 2.9 points a year more than the score picks and 4.4 more than volatility-only, for average drawdowns 1.7–2.5 points deeper; the strategy on the whole pool also earns more, but its worst run is −59% (US stocks from 2017). The filter buys a slightly calmer ride, not a better one.
+- **Still trails holding.** The strategy beats buy & hold of its own picks in 5 of 16 runs (score), 1 (volatility), 3 (pool).
+- **Runs from 2025 with the current lists (as on the page):** US ETFs 10.2% / −17.0%, EU ETFs 20.9% / −14.4%, US stocks 19.4% / −16.2%, EU stocks 16.8% / −9.4% (buy & hold 13.9%, 15.4%, 8.5%, 16.5%). UnitedHealth is no longer picked.
+- **Limits.** The pool holds only instruments still listed in 2026, so names that collapsed and were delisted are missing, flattering every selection about equally. US ETFs had only 3 distinct index families before 2017, so that portfolio holds 3; most US stocks' D1 data starts in 2014 and their 1500-day MAs warm up only in 2018–2019, so the 2017 US stock runs start later. Of the new instruments, 8 have H1 data (from Aug–Oct 2024 to 2026-12-03), so on H1 the US and EU ETF portfolios hold 6 and 4.
+
 ### D1 checks
 
 A daily version is a different, slower strategy, not a cheaper copy. On All 96 with daily closes:
