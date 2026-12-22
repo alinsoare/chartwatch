@@ -93,6 +93,50 @@ A daily version is a different, slower strategy, not a cheaper copy. On All 96 w
 - Requiring one rise instead of two (MA[t] > MA[t−1]) improved D1 8/167 to +39.2% from 2025 and +14.1% in 2026.
 - Year by year 2022–2026 on Yahoo daily data, one-rise D1 8/167 had a shallower drawdown than buy & hold in 14 of 15 group-years and lost 2–8 points less in 2022. It beat buy & hold on stocks in 4 of 5 years, on ETFs only in 2022, and lagged after the 2025 V-shaped recovery. The volatile half beat buy & hold over the five years (+84.1% vs +80.4%) and the calm half did not (+43.7% vs +45.7%).
 
+### Entry timing on H1
+
+The entry needs SMA 70 rising twice (MA[t] > MA[t−1] > MA[t−2]). Faster entries were tested on H1 with SMA 1500 still rising twice and the sell rule unchanged:
+
+- **One rise:** enter when SMA 70 has risen for one bar (MA[t] > MA[t−1]).
+- **Arming (B):** the first signal in a trend only arms; later signals enter until SMA 1500 stops rising or SMA 70 drops below it.
+- **Arming with a timeout (Tn):** the first signal arms for n H1 bars; signals within that window enter, after it the next signal re-arms.
+
+70/1500 from 2025, 88-instrument universe, €20k, return after tax:
+
+| Entry | All | ETFs | Stocks | Half stocks | Vol. half | Vol. half stocks | Beats two rises (of 10) |
+|---|---|---|---|---|---|---|---|
+| Two rises | +34.8% | +36.7% | +35.4% | +24.6% | +40.0% | +41.6% | – |
+| One rise | +31.1% | +33.4% | +29.1% | +25.3% | +32.7% | +16.5% | 2 |
+| One rise, B | +30.7% | +35.2% | +27.7% | +31.3% | +31.1% | +6.4% | 3 |
+| Two rises, B | +35.5% | +39.3% | +32.2% | +32.6% | +38.8% | +24.3% | 5 |
+| One rise, T7 | +42.8% | +38.8% | +33.7% | +43.9% | +45.7% | +17.8% | 6 |
+| Two rises, T7 | +39.4% | +28.6% | +33.8% | +30.1% | +56.6% | +18.6% | 6 |
+| One rise, T14 | +34.4% | +36.3% | +29.1% | +40.0% | +35.0% | +22.5% | 1 |
+| Two rises, T14 | +39.9% | +34.5% | +31.4% | +35.7% | +42.8% | −0.3% | 3 |
+| One rise, T21 | +36.2% | +37.6% | +33.4% | +31.4% | +39.4% | +37.9% | 4 |
+| Two rises, T21 | +37.4% | +34.3% | +37.2% | +24.7% | +37.1% | +10.4% | 3 |
+| One rise, T28 | +33.0% | +36.6% | +34.4% | +33.3% | +33.6% | +35.4% | 2 |
+| Two rises, T28 | +34.3% | +36.0% | +33.7% | +32.6% | +37.5% | +13.6% | 1 |
+| Buy & hold | +36.4% | +43.0% | +29.7% | +28.9% | +45.3% | +25.9% | |
+
+The last column counts wins over the 10 non-metal portfolios on the page (the six shown plus the half, half ETFs, volatile-half ETFs and the original four).
+
+- **One rise alone** adds about a thousand entries, mostly false starts that stall, and the losing ones stay open.
+- **Arming without a timeout** skips the first entry of each trend, which is often the best one.
+- **Timeouts help on All only through lot size.** The winning variants take 375–1,000 entries instead of 3,253, so the median open-lot count falls from 249 to 31–74 and each lot is 3–8× larger. All then beats both its ETF and stock halves, which a genuinely better entry would not do. Neighbouring timeouts differ by 5–10 points.
+- **Every variant loses the volatile-stock edge**, the main place the strategy beats buy & hold.
+
+T7 across MA lengths (fast 50–145 × slow 300–1500 from 2025, and fast 70/145 × slow 1500–3000 from 2026; 26 settings, after tax), compared with two rises:
+
+| Portfolio | One rise, T7: wins / median | Two rises, T7: wins / median |
+|---|---|---|
+| All | 11/26, −1.0 pts | 7/26, −2.1 pts |
+| ETFs | 5/26, −4.0 pts | 4/26, −4.5 pts |
+| Stocks | 12/26, −0.2 pts | 9/26, −1.1 pts |
+| Volatile half stocks | 17/26, +11.9 pts | 16/26, +3.4 pts |
+
+70/1500 is one of T7's best settings; at fast 117–145 it trails by up to 18 points on All, and two rises with T7 lost about 60% on the volatile-half stocks at 117/300, 117/1000 and 117/1500. The volatile-half stocks gain is on 13 instruments, where two rises itself ranges from −5% to +42% across settings. Two rises stays the entry.
+
 ### After costs
 
 70/1500 from 2025, 88-instrument universe, no top-ups, €20k (return / buy & hold). "Tax" is income tax plus CASS. Under "tax, closed at end" both sides sell everything at the last close and pay tax on it; buy & hold otherwise pays none:
