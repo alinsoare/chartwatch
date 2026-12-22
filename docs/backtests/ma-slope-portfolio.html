@@ -88,6 +88,7 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
   <div class="legend">
     <span style="--c:var(--s3)">Open lots</span>
     <span style="--c:var(--text-secondary)">p50 (lot slots)</span>
+    <span style="--c:var(--s2)">Lots opened that day</span>
   </div>
   <div class="chartWrap"><canvas id="cvLots"></canvas><div class="tip" id="tipLots"></div></div>
   <p class="hint">Daily closing values. Hover for details.</p>
@@ -185,7 +186,7 @@ function compute() {
     for (let i = slow + 2; i < M.length; i++) ev.push([M[i], k, s, i, fall[i], both[i] && !both[i - 1], D[i]]);
   });
   ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  let lastm = null, started = false, X = 0, lastX = 0, interest = 0, taken = 0, skipped = 0, startDay = null, nextTop = null, deposits = 0, xeU = 0, fees = 0, taxes = 0, cassPaid = 0, curY = null;
+  let lastm = null, started = false, X = 0, lastX = 0, interest = 0, taken = 0, opened = 0, skipped = 0, startDay = null, nextTop = null, deposits = 0, xeU = 0, fees = 0, taxes = 0, cassPaid = 0, curY = null;
   // Income tax is 6% of a sale's gain, 3% once the lot is held more than 365 days. CASS is a flat yearly charge banded on that year's net realised gains.
   const held = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5, itax = (g, a, b) => Math.max(0, g) * (held(a, b) > 365 ? 0.03 : 0.06);
   const cass = inc => inc <= 4500 ? 0 : inc <= 9000 ? 450 : inc <= 18000 ? 900 : 1800, incY = {};
@@ -255,14 +256,14 @@ function compute() {
         const eq = eqOf(G);
         let lot = eq / q, d = false;
         if (G.ramp) { if (G.xu * X >= 2 * lot + sb.peek(2 * lot, day) - 1e-9) { lot *= 2; d = true; } else { G.ramp = false; G.rampEnd = day; } }
-        if (G.xu * X >= lot + sb.peek(lot, day) - 1e-9) { const bf = sb.pay(lot, day); G.xu -= (lot + bf) / X; fees += bf; G.real.push({ s, e: i, u: lot / C[i], lot, bf, q, d }); taken++; } else skipped++;
+        if (G.xu * X >= lot + sb.peek(lot, day) - 1e-9) { const bf = sb.pay(lot, day); G.xu -= (lot + bf) / X; fees += bf; G.real.push({ s, e: i, u: lot / C[i], lot, bf, q, d }); taken++; opened++; } else skipped++;
       }
     }
     if (started && (j === ev.length - 1 || ev[j + 1][6] !== day)) {
       const sw = SL.map(eqOf), inv = SL.reduce((a, g) => a + posOf(g), 0), eq = sw.reduce((a, b) => a + b, 0);
       let bh = 0; for (const [b, u] of Object.entries(bhU)) bh += u * last[b];
       for (const v of Object.values(bhCash)) bh += v;
-      days.push({ day, eq, bh, xe: xeU * X, lots: SL.reduce((a, g) => a + g.real.filter(t => !t.hold).length, 0), inv, dep, sw }); dep = 0;
+      days.push({ day, eq, bh, xe: xeU * X, lots: SL.reduce((a, g) => a + g.real.filter(t => !t.hold).length, 0), opened, inv, dep, sw }); dep = 0; opened = 0;
     }
   }
   if (days.length) {
@@ -380,6 +381,7 @@ function drawAll() {
     let hi = 1; for (const d of days) hi = Math.max(hi, d.lots, d.q || 0); hi += 1;
     gLots = axes(ctx, W, H, 0, hi, n, v => v.toFixed(0));
     line(ctx, n, gLots.X, gLots.Y, k => days[k].q, css("--text-secondary"), 1.5, true);
+    line(ctx, n, gLots.X, gLots.Y, k => days[k].opened, css("--s2"), 1.2, true);
     line(ctx, n, gLots.X, gLots.Y, k => days[k].lots, css("--s3"), 2, true);
     if (hover !== null) { ctx.strokeStyle = css("--axis"); ctx.beginPath(); ctx.moveTo(gLots.X(hover), M.t); ctx.lineTo(gLots.X(hover), M.t + gLots.ph); ctx.stroke(); } }
 }
@@ -388,7 +390,7 @@ function bindHover(cv, tip) {
     const { days } = state, n = days.length, pw = cv.clientWidth - M.l - M.r;
     hover = Math.max(0, Math.min(n - 1, Math.round((e.offsetX - M.l) / pw * (n - 1))));
     const d = days[hover];
-    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (state.tw[hover] - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Open lots ${d.lots} · p50 ${d.q ?? "–"} · in trades ${(100 * d.inv / d.eq).toFixed(0)}%`;
+    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (state.tw[hover] - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Open lots ${d.lots} · opened ${d.opened} · p50 ${d.q ?? "–"} · in trades ${(100 * d.inv / d.eq).toFixed(0)}%`;
     tip.style.display = "block"; const x = M.l + hover / Math.max(1, n - 1) * pw, w = tip.offsetWidth;
     tip.style.left = (x + 12 + w > cv.clientWidth ? x - 12 - w : x + 12) + "px"; tip.style.top = "8px";
     drawAll();
