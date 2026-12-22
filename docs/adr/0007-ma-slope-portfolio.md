@@ -167,6 +167,24 @@ Started on 2026-01-01 at 70/1500, one rise with T7 trails two rises on 9 of 11 p
 
 Above about €35k the account needs a minimum lot size, fewer instruments or a second broker to stay under the tier.
 
+### Against the reports-page ladder
+
+The strategy main runs on the reports page (openspec ADR 0001) is a D1 ladder: entry on screener score ≥ 2, rungs of 8/13/21% of equity at −23.6/−38.2%, net TP 8/5/3%, then an ATR trailing exit (highest close − 2.5 × ATR14). It was run with `tools/ladder_portfolio_backtest.mjs` on the same 88 instruments, D1 bars merged from the local databases since none holds all 88. Both sides use €20k, no top-ups, a flat 10% tax on gains (the ladder tool's model) and end on 2026-12-03, where the D1 data stops:
+
+| Portfolio | From | MA slope | Ladder | Buy & hold |
+|---|---|---|---|---|
+| All (88) | 2025 | +37.0% / −18.5% | +35.8% / −20.0% | +38.7% |
+| ETFs (44) | 2025 | +38.6% / −18.3% | +34.0% / −15.2% | +44.8% |
+| Stocks (44) | 2025 | +38.2% / −16.8% | +11.8% / −19.6% | +32.5% |
+| All (88) | 2026 | +23.2% / −6.5% | +28.0% / −8.1% | +17.4% |
+| ETFs (44) | 2026 | +20.0% / −9.7% | +15.9% / −12.5% | +20.6% |
+| Stocks (44) | 2026 | +22.0% / −5.6% | +7.1% / −14.3% | +14.1% |
+
+- **Stocks decide it.** The ladder makes +11.8% on stocks from 2025 against +38.2%, and ends with about €3.5k of open losses there; it also holds losers.
+- **The ladder is a few large bets.** It is almost always fully deployed, skips about 6,700 entries in two years, closes about 48 ladders, and a single ladder reached 24–43% of the account. Its one win on return, All from 2026, is not backed by either half (ETFs +15.9%, stocks +7.1%).
+- **Drawdowns are shallower for MA slope** everywhere except ETFs from 2025.
+- With the page's own tax (6%/3% and CASS) MA slope moves by under a point. The ladder tool earns nothing on idle cash where MA slope earns XEON, worth about a point at 88–95% invested.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
