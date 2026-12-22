@@ -201,6 +201,13 @@ Calendar years on a €40,000 account (one run from 2025-01-02 to 2026-12-03, no
 - **The timeframes alternate.** D1 on All, ETFs and Mix led in the 2025 crash-and-recovery year; H1 lagged it and then beat holding in 2026's steady rise.
 - **Two years is too short to choose between them.** From 2017, daily drawdowns reached 28–35% against 15–22% for holding.
 
+D1 is the calmer way to run the strategy, not a safer one:
+
+- **Less to manage.** About 2 entries a week against 6 a day on All, no broker fees (H1 on ETFs paid €1,290), far fewer signals skipped for cash (308 against 1,135), and signals form at the daily close, so nothing needs watching intraday.
+- **Shallower drawdowns only in 2025–26.** 3–7 points better than H1 in 6 of 7 portfolios, but from 2017 the daily runs fell 28–35% against 15–22% for holding, and 43% on the volatile half from 2020. H1 data starts in 2024, so H1 cannot be compared over those periods.
+- **Concentrated.** Few, long-held lots make each instrument matter more, and which signals get funded is partly chance.
+- **Best on ETFs.** They are the only portfolio that holds up over the longer daily runs (7 of 8 plus a tie) and lead 2025–26; stocks trail holding in both years.
+
 ### Entry timing on H1
 
 The entry needs SMA 70 rising twice (MA[t] > MA[t−1] > MA[t−2]). Faster entries were tested on H1 with SMA 1500 still rising twice and the sell rule unchanged:
