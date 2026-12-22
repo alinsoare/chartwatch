@@ -1,0 +1,96 @@
+# ADR 0008: Weighted sleeve portfolio for the MA slope strategy
+
+**Status:** added as two options on `docs/backtests/ma-slope-portfolio.html` ("weighted mix", metals traded or held). It cuts drawdown against the All portfolio but costs 2–6 points of return, and it trails buy & hold of the same mix in every lump-sum run unless both are sold at the end. All stays the reference portfolio.
+
+## Context
+
+The All portfolio (ADR 0007) gives every signal the same lot, so its exposure follows whichever instruments signal most. The question was whether a fixed allocation — mostly solid ETFs and large-cap stocks, a smaller volatile part and a little metal — keeps the MA slope edge with less risk.
+
+## Decision
+
+- **Sleeves, not counts.** Each group is a sleeve with a target share of equity, its own XEON, its own p50 and its own double-lot ramp-up. Equal lots in one pool can't hold a weight: volatile instruments signal more and would take over. A single portfolio is one sleeve with weight 1, so the page runs one code path and the existing portfolios give identical results.
+- **Targets:** solid ETFs 38%, solid stocks 22%, volatile ETFs 20%, volatile stocks 15%, metals 5%. Metals started at 10%, but with two instruments each would have weighed 5% of the account, three to five times any other instrument; at 5% each metal weighs about as much as a solid ETF.
+- **Staying on target:** a top-up goes to the sleeve furthest below target; on the first bar of each year free XEON moves from overweight to underweight sleeves. Positions are never sold to rebalance, so rebalancing never realises a gain.
+- **Groups from data before the test.** Volatility is the annualised daily volatility of D1 closes in 2022–2024, split at the median within ETFs (19.1%) and within stocks (26.5%). The ADR 0007 halves were split on the backtest period itself. Solid stocks must also be large caps (judged by name, roughly €45bn and up).
+- **Removals, also on 2022–2024:** a return under −40% or a drawdown past −60% removes S0LR, LI7U, NESTE, NMM, NKE, VODI, 9MD and VNA. EUNH is dropped because it is a bond fund. Judgement calls that would use later knowledge were left alone: ASWC stays solid though defence became volatile in 2025, and ETLX (gold miners) stays despite overlapping metals.
+- **Metals:** gold (SGLD) and silver (PHAG); the other five WisdomTree metals have no data before 2024 to screen them. "Metals held" buys the two in equal parts and never sells them.
+- **Buy & hold of the mix** uses the same targets, equal parts within a sleeve, with each top-up going to its most underweight sleeve and nothing sold.
+
+81 instruments: 21 solid ETFs, 21 solid stocks, 20 volatile ETFs, 17 volatile stocks, 2 metals.
+
+## Findings
+
+70/1500, €20k, no top-ups, page tax (6%/3% income tax and CASS), to 2026-12-18 (return / max drawdown). "Closed" sells everything at the last close, buy & hold included:
+
+| Portfolio | From 2025 | Closed | From 2026 | Closed |
+|---|---|---|---|---|
+| All (88) | +34.8% / −18.3% | +37.0% | +20.3% / −6.4% | +20.3% |
+| Mix, metals traded | +31.6% / −15.5% | +33.8% | +14.8% / −6.1% | +17.0% |
+| Mix, metals held | +33.0% / −15.6% | +32.9% | +15.4% / −6.3% | +17.6% |
+| Buy & hold of the mix | +36.9% / −15.7% | +33.5% | +16.3% / −6.7% | +15.2% |
+| Buy & hold of All | +36.4% / −16.8% | +32.9% | +15.7% / −6.8% | +14.6% |
+
+Each sleeve run on its own (return / max drawdown, against its own buy & hold):
+
+| Sleeve | From 2025 | Buy & hold | From 2026 | Buy & hold |
+|---|---|---|---|---|
+| Solid ETFs | +27.9% / −16.3% | +32.9% | +16.3% / −4.9% | +17.3% |
+| Solid stocks | +33.3% / −9.4% | +25.4% | +22.4% / −4.4% | +19.2% |
+| Volatile ETFs | +45.0% / −20.5% | +58.3% | +21.4% / −16.1% | +26.2% |
+| Volatile stocks | +33.8% / −25.5% | +35.4% | +13.9% / −9.4% | +9.8% |
+| Metals (traded) | −12.3% / −52.4% | +36.9% | −34.3% / −45.6% | −23.1% |
+
+- **The mix lowers risk but not enough to pay for the return.** Drawdown falls by about 3 points from 2025, and the mix trails All by 3.2 points from 2025 and 5.5 in 2026. Before closing out it trails its own buy & hold every time.
+- **Only solid stocks clearly beat holding**, in both periods and with half the drawdown. Solid and volatile ETFs give back trend, as in ADR 0007.
+- **The volatile-stock edge in ADR 0007 depended on instruments the rules now remove.** NMM (+179% in 2025–2026) and NESTE (+98%) failed the 2022–2024 screen; without them volatile stocks trail holding slightly from 2025.
+- **Metals should not be traded.** MA slope bought silver near its highs and held it through a −63% fall. Holding them is 1.4 points better from 2025.
+- **Hindsight is worth about 3.5 points.** Also dropping the instruments that lost money in the All run (SAP, SHL, FLXC, HBC1, SRB, MC.PA, PHAG) lifts the mix to +35.1% (metals traded) and +36.8% (held) from 2025, and +17.7% / +17.9% in 2026, still below its own buy & hold (+39.2%, +18.4%). This is not a valid selection; it only sizes the bias.
+
+### Without metals
+
+The metals' 5% spread pro rata over the other sleeves (40.0 / 23.2 / 21.1 / 15.8%). Same settings as above:
+
+| Portfolio | From 2025 | Closed | From 2026 | Closed |
+|---|---|---|---|---|
+| Mix, no metals | +33.1% / −16.1% | +35.3% | +17.5% / −5.8% | +19.7% |
+| Buy & hold of it | +36.9% / −16.3% | +33.5% | +18.4% / −6.3% | +17.2% |
+
+With €500 a month from €0 to 2026-12-03 it makes €2,490 / 21.0% XIRR / −10.3% / €753 from 2025 and €513 / 19.4% / −5.4% / €324 from 2026, against €2,641 / 22.3% / −15.8% / €883 and €585 / 22.2% / −6.2% / €375 for its DCA.
+
+- **It is the best mix variant in 2026** (+2.7 points over metals traded, +2.1 over held) because gold and silver fell; from 2025, when they rose, it matches holding them.
+- **Closed at the end it comes within 1.7 points of All from 2025 and 0.6 in 2026**, and beats its own buy & hold, with about 2 points less drawdown than All from 2025.
+- **With monthly deposits from 2025 it has the smallest euro drawdown of every strategy tested.** The DCA of the same instruments still makes more, with a 5.5-point deeper drawdown.
+
+### Against All, the ladder and DCA
+
+To 2026-12-03, where the D1 data ends. MA slope and buy & hold use the page tax; the reports-page ladder (ADR 0007, "Against the reports-page ladder") uses its tool's flat 10% and runs as one pool on the mix's instruments without PHAG, which has no D1 data.
+
+€20k lump sum (return / max drawdown):
+
+| Strategy | From 2025 | From 2026 |
+|---|---|---|
+| All (88) | +37.0% / −18.3% | +22.3% / −6.4% |
+| Mix, metals traded | +33.5% / −15.5% | +16.6% / −6.1% |
+| Mix, metals held | +35.1% / −15.6% | +17.2% / −6.3% |
+| Buy & hold of the mix | +39.3% / −15.7% | +18.1% / −6.7% |
+| Ladder on the mix's instruments | +59.6% / −22.8% | +28.8% / −8.3% |
+
+€0 start, €500 on the first Monday of each month (profit / XIRR / time-weighted max drawdown / largest fall in euros of equity minus deposits):
+
+| Strategy | From 2025 (€11,500 in) | From 2026 (€5,500 in) |
+|---|---|---|
+| All (88) | €2,747 / 23.1% / −14.8% / €864 | €523 / 19.8% / −6.4% / €386 |
+| Mix, metals traded | €2,404 / 20.3% / −10.3% / €781 | €525 / 19.8% / −4.9% / €292 |
+| Mix, metals held | €2,445 / 20.7% / −10.3% / €839 | €440 / 16.5% / −6.0% / €358 |
+| Buy & hold of the mix (DCA) | €2,520 / 21.3% / −15.8% / €933 | €524 / 19.8% / −6.8% / €409 |
+| Ladder on the mix's instruments | €2,038 / 17.3% / −17.9% / €1,255 | €601 / 22.8% / −8.3% / €505 |
+
+- **With monthly deposits the mix with metals traded has the smallest drawdowns of all five**, in percent and in euros, at roughly the DCA's profit. That is its best case.
+- **The ladder's lump-sum lead is concentration.** On these instruments one ladder reached 35% of the account; with deposits it falls behind the mix from 2025 and has the deepest drawdowns.
+
+## Risks and open questions
+
+- **Groups are fixed.** Volatility was measured once on 2022–2024; instruments that changed character since (defence, gold miners) stay where they were. Re-grouping each year on the trailing three years is untested.
+- **Large cap is judged by name.** There is no market-cap data in the repo.
+- **Five WisdomTree metals and every 2024 listing can't be screened** on pre-2025 data, so the metals sleeve is gold and silver by choice.
+- **The weights were not tuned**, and tuning them on 2025–2026 would repeat the hindsight the grouping rules avoid.

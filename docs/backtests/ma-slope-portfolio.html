@@ -106,6 +106,7 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
 <p><b>Ramp-up.</b> From the start, each buy takes two lots while XEON can fund them. The first time it can’t, that signal falls back to one lot and every later buy is a single lot.</p>
 <p><b>Benchmarks.</b> Buy &amp; hold puts the starting capital into the selected instruments in equal parts at their first close on the start date, and splits each top-up equally across them at their latest close. All in XEON holds the capital and top-ups in XEON. Both returns are time-weighted.</p>
 <p><b>Instruments.</b> S0LR, NESTE, SXR8 and EUNK plus the deduplicated 91-name diversified list (tools/universes/diversified-unique.csv), except ALD0 and UNV0, which lack two years of data, BYD (BY6.F), whose longer Frankfurt session gives it MA warm-up months before the XETRA stocks, and listings with fewer than five H1 bars a day, where the MAs would span several times more calendar time than on the main listings. Also tools/universes/my-lists.csv, except QDVE.F, VWCE.F, XDWH.F and XDWT.F, which have no Yahoo H1 data, HPRD.MI and WFIN.MI, which have fewer than five H1 bars a day, and VUAA.MI, QDVF.DE, XUHC.DE and IS0E.DE, which track the same index or the same sector and country as SXR8, XUEN, QDVG and ETLX. The metal ETCs from tools/universes/metals-crypto.csv and SGLD form a separate metals portfolio and are left out of all the others: in both 2025 and 2026 they lowered the full portfolio's return. Its crypto ETNs are left out: their lots bought near the highs are held through deep falls, since lots at a loss are never sold. Yahoo H1 closes from Feb 2024. The half portfolio is the less volatile half of the 38 ETFs (19) and 26 stocks (13) from before my-lists was added, by daily-close volatility over the whole data period, so it is picked with hindsight. The volatile half is the other half of those 64.</p>
+<p><b>Weighted mix.</b> Five sleeves with target shares of equity: solid ETFs 38%, solid stocks 22%, volatile ETFs 20%, volatile stocks 15%, metals 5% (gold and silver). Each sleeve has its own XEON, p50 and ramp-up and buys only its own instruments. A top-up goes to the sleeve furthest below target; on the first bar of each year, free XEON moves from overweight to underweight sleeves without selling positions. In “metals held” the metals sleeve buys its two instruments in equal parts and never sells. Buy &amp; hold uses the same targets, equal parts within a sleeve. Grouping rules: docs/adr/0008.</p>
 <p><b>XEON</b> is valued at its daily close (last close on or before the bar’s date).</p>
 <p><b>Costs.</b> Every buy and sale of an instrument pays the fee per side, except that once a calendar month's turnover (buys plus sales) passes €100,000, later orders that month pay 0.2% with a €10 minimum; the strategy and buy &amp; hold each count their own turnover; buy fees come out of XEON on top of the lot. Each sale pays income tax on its gain net of both fees, at the sale: 6%, or 3% if the lot was held more than 365 days. CASS is charged once a year on that year's net realised gains: nothing up to €4,500, €450 up to €9,000, €900 up to €18,000 and €1,800 above; it comes out of XEON on the first trading day of the next year, and the final year's at the end of the period even if the year is incomplete. So the strategy pays tax as it goes while buy &amp; hold defers it. Taxed gains are the sales' gains after both fees; the CASS tile lists each year's net realised gains. Unrealised P&amp;L is open lots at the last close less their cost with buy fee, before sale fee and tax. With <i>Close all positions at the end</i> off, open lots and buy &amp; hold are valued at the last close before sale fee and tax; with it on, both are sold at the last close, paying sale fee, income tax and CASS on that year's gains, buy &amp; hold per purchase, so each top-up has its own holding period. Moving cash in and out of XEON, spreads and minimum fees are not modelled. P&amp;L in the trades table is net of fees and tax.</p>
 <p><b>D1 check.</b> A daily version (SMA 8/167, the same window in days) is not a substitute: on all instruments it made +35.4% from 2025 and +12.8% in 2026 against +37.6% and +19.4% for H1 70/1500, with about 60% fewer trades. Year by year 2022–2026 it had shallower drawdowns than buy &amp; hold and beat it on stocks in 4 of 5 years, but not on ETFs. Rationale and figures: docs/adr/0007-ma-slope-portfolio.md.</p>
@@ -123,6 +124,14 @@ const HALF = ["SXR8.DE","EUNK.DE","JNJ.DE","VODI.DE","FP3.F","BAC.DE","CTO.DE","
 const MC = ["SGLD.MI","PHAG.MI","PHPT.MI","PHPD.MI","COPA.MI","NICK.MI","ALUM.MI","AIGI.MI"];
 const CORE = SYMS.filter(s => !MC.includes(s));
 const VHALF = ["S0LR.DE","NESTE.HE","MSF.DE","UNH.DE","NMM.DE","NKE.DE","BSP.DE","CAT1.DE","9MD.F","APC.DE","LLY.DE","SRB.DE","2RR.F","8GC.F","ETLX.DE","JMLP.DE","ASWC.DE","FLXK.DE","URNU.DE","IBCJ.DE","LI7U.DE","EXH1.DE","CBRS.DE","V9N.DE","XUEN.DE","2B76.DE","VVSM.DE","IS3N.DE","LYBK.DE","FLXC.DE","XUTC.DE","QDVA.DE"];
+// Weighted mix: groups split at the median 2022–2024 D1 volatility within ETFs and stocks, solid stocks limited to large caps, and instruments with a 2022–2024 return under −40% or drawdown past −60% removed; w is each sleeve's target share of equity (docs/adr/0008).
+const MIX = [
+  { name: "Solid ETFs", w: 0.38, syms: ["VWCE.DE","WTDM.DE","QDVG.DE","IWDA.AS","EUNK.DE","SXR8.DE","CEMS.DE","ESIH.DE","IS3N.DE","ASWC.DE","SXR2.DE","ZPDI.DE","QDVI.DE","QDV5.DE","EXH9.DE","IQQA.DE","SXRS.DE","LDAX.DE","QDVH.DE","QDVA.DE","DBXI.DE"] },
+  { name: "Solid stocks", w: 0.22, syms: ["JNJ.DE","BRYN.DE","IBE.MC","ALV.DE","AI.PA","BMT.DE","GUI.DE","BAC.DE","ENEL.MI","GS71.DE","CTO.DE","SAP.DE","SAN.PA","NNGF.DE","MSF.DE","OR.PA","APC.DE","UNH.DE","TTE.PA","BSP.DE","SHL.DE"] },
+  { name: "Volatile ETFs", w: 0.20, syms: ["V9N.DE","JMLP.DE","XB4A.DE","2B70.DE","EQQQ.MI","ZPRV.DE","2B79.DE","FLXK.DE","2B76.DE","EXH1.DE","XUTC.DE","CBRS.DE","LYBK.DE","WTAI.MI","XUEN.DE","IBCJ.DE","FLXC.DE","VVSM.DE","ETLX.DE","URNU.DE"] },
+  { name: "Volatile stocks", w: 0.15, syms: ["HBC1.DE","SU.PA","AIR.DE","SRB.DE","CAT1.DE","SIE.DE","BNP.PA","MC.PA","WDP.DE","FP3.F","SAN.MC","LLY.DE","POJN.F","8GC.F","ASML.AS","ARGX.BR","2RR.F"] },
+  { name: "Metals", w: 0.05, syms: ["SGLD.MI","PHAG.MI"], metals: true },
+];
 const XD = DATA.xeon.map(x => x[0]), XP = DATA.xeon.map(x => x[1]);
 const firstMonday = (y, mo) => { const d = new Date(Date.UTC(y, mo, 1)); d.setUTCDate(1 + (8 - d.getUTCDay()) % 7); return d.toISOString().slice(0, 10); };
 const nextTopup = day => { const y = +day.slice(0, 4), mo = +day.slice(5, 7) - 1, f = firstMonday(y, mo); return f >= day ? f : firstMonday(mo === 11 ? y + 1 : y, (mo + 1) % 12); };
@@ -162,7 +171,13 @@ let state;
 function compute() {
   const fast = Math.max(2, +$("fast").value || 70), slow = Math.max(fast + 1, +$("slow").value || 1500);
   const CAP = +$("cap").value || 20000, TOPUP = Math.max(0, +$("topup").value || 0), FEE = Math.max(0, +$("fee").value || 0) / 100, START = $("start").value || "2025-01-01", every = $("every").checked, closeEnd = $("closeEnd").checked;
-  const v = $("sym").value, sel = v === "All" ? CORE : v === "MC" ? MC : v === "Half" ? HALF : v === "HalfETF" || v === "HalfSTOCK" ? HALF.filter(s => DATA.types[s] === v.slice(4)) : v === "VHalf" ? VHALF : v === "VHalfETF" || v === "VHalfSTOCK" ? VHALF.filter(s => DATA.types[s] === v.slice(5)) : v === "Orig4" ? SYMS.slice(0, 4) : v === "ETF" || v === "STOCK" ? CORE.filter(s => DATA.types[s] === v) : [v];
+  const v = $("sym").value, mix = v === "Mix" || v === "MixHold";
+  // A single portfolio is one sleeve with weight 1, so every sleeve rule reduces to the one-pool rules.
+  const SL = (mix ? MIX.map(g => ({ ...g, hold: v === "MixHold" && g.metals }))
+    : [{ name: "All", w: 1, syms: v === "All" ? CORE : v === "MC" ? MC : v === "Half" ? HALF : v === "HalfETF" || v === "HalfSTOCK" ? HALF.filter(s => DATA.types[s] === v.slice(4)) : v === "VHalf" ? VHALF : v === "VHalfETF" || v === "VHalfSTOCK" ? VHALF.filter(s => DATA.types[s] === v.slice(5)) : v === "Orig4" ? SYMS.slice(0, 4) : v === "ETF" || v === "STOCK" ? CORE.filter(s => DATA.types[s] === v) : [v], hold: false }])
+    .map(g => ({ ...g, xu: 0, hist: [], sh: {}, shn: 0, real: [], ramp: true, rampEnd: null, pend: {} }));
+  const sel = SL.flatMap(g => g.syms), SOF = {};
+  SL.forEach(g => g.syms.forEach(s => { SOF[s] = g; g.sh[s] = []; g.pend[s] = 0; g.HF = Math.min(...g.syms.map(s => INST[s].M[slow + 2] ?? Infinity)) + 30 * 1440; }));
   const ev = [];
   sel.forEach((s, k) => {
     const { both, fall } = signals(s, fast, slow), M = INST[s].M;
@@ -170,9 +185,7 @@ function compute() {
     for (let i = slow + 2; i < M.length; i++) ev.push([M[i], k, s, i, fall[i], both[i] && !both[i - 1], D[i]]);
   });
   ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const HIST_FROM = ev[0][0] + 30 * 1440;
-  const hist = []; const sh = {}; sel.forEach(s => sh[s] = []);
-  let shn = 0, lastm = null, real = [], xu = 0, ramp = true, rampEnd = null, started = false, X = 0, lastX = 0, interest = 0, taken = 0, skipped = 0, curQ = 1, startDay = null, nextTop = null, deposits = 0, xeU = 0, fees = 0, taxes = 0, cassPaid = 0, curY = null;
+  let lastm = null, started = false, X = 0, lastX = 0, interest = 0, taken = 0, skipped = 0, startDay = null, nextTop = null, deposits = 0, xeU = 0, fees = 0, taxes = 0, cassPaid = 0, curY = null;
   // Income tax is 6% of a sale's gain, 3% once the lot is held more than 365 days. CASS is a flat yearly charge banded on that year's net realised gains.
   const held = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5, itax = (g, a, b) => Math.max(0, g) * (held(a, b) > 365 ? 0.03 : 0.06);
   const cass = inc => inc <= 4500 ? 0 : inc <= 9000 ? 450 : inc <= 18000 ? 900 : 1800, incY = {};
@@ -180,91 +193,119 @@ function compute() {
   const broker = () => { let mo = "", to = 0; const f = (v, day) => day.slice(0, 7) === mo && to > 100000 ? Math.max(0.002 * v, 10) : v * FEE;
     const o = { hi: 0, months: new Set(), peek: f, pay: (v, day) => { const x = f(v, day); if (day.slice(0, 7) !== mo) { mo = day.slice(0, 7); to = 0; } if (to > 100000) { o.hi++; o.months.add(mo); } to += v; return x; } }; return o; };
   const sb = broker(), bb = broker();
-  const flows = [], bhCash = {}; sel.forEach(s => bhCash[s] = CAP / sel.length);
+  const flows = [], bhCash = {}; SL.forEach(g => g.syms.forEach(s => bhCash[s] = CAP * g.w / g.syms.length));
   const last = {}, lastI = {}, bhU = {}, bhLots = {}, trades = [], days = [];
-  const p50 = () => {
-    let tot = 0; for (const v of hist) tot += v || 0; if (!tot) return 1;
-    let acc = 0; for (let k = 0; k < hist.length; k++) { acc += hist[k] || 0; if (acc / tot >= 0.5) return Math.max(1, k); } return 1;
+  const p50 = g => {
+    let tot = 0; for (const v of g.hist) tot += v || 0; if (!tot) return 1;
+    let acc = 0; for (let k = 0; k < g.hist.length; k++) { acc += g.hist[k] || 0; if (acc / tot >= 0.5) return Math.max(1, k); } return 1;
   };
+  const posOf = g => g.real.reduce((a, t) => a + t.u * last[t.s], 0), eqOf = g => g.xu * X + posOf(g);
+  const freeOf = g => g.xu * X - g.syms.reduce((a, s) => a + g.pend[s], 0);
+  const allXu = () => SL.reduce((a, g) => a + g.xu, 0);
+  // Money reaching a held sleeve is earmarked equally per instrument and bought at that instrument's next bar.
+  const fund = (g, eur) => { g.xu += eur / X; if (g.hold) for (const s of g.syms) g.pend[s] += eur / g.syms.length; };
+  const charge = c => { const g = SL.reduce((b, g) => freeOf(g) > freeOf(b) ? g : b); g.xu -= c / X; cassPaid += c; };
+  const bhVal = s => s in bhU ? bhU[s] * last[s] : bhCash[s];
+  const under = (val, add) => { const tot = SL.reduce((a, g) => a + val(g), 0) + add; return SL.reduce((b, g) => g.w * tot - val(g) > b.w * tot - val(b) ? g : b); };
   let X0 = 0, dep = 0;
   for (let j = 0; j < ev.length; j++) {
     const [m, k, s, i, fl, sig] = ev[j];
-    const { C, D } = INST[s], day = D[i];
-    if (lastm !== null && m > HIST_FROM) hist[shn] = (hist[shn] || 0) + (m - Math.max(lastm, HIST_FROM));
+    const { C, D } = INST[s], day = D[i], G = SOF[s];
+    if (lastm !== null) for (const g of SL) if (m > g.HF) g.hist[g.shn] = (g.hist[g.shn] || 0) + (m - Math.max(lastm, g.HF));
     lastm = m; last[s] = C[i]; lastI[s] = i;
-    if (!started && day >= START) { started = true; startDay = day; X0 = lastX = xp(day); xu = xeU = CAP / X0; nextTop = nextTopup(day); flows.push([day, -CAP]); }
+    if (!started && day >= START) { started = true; startDay = day; X0 = lastX = X = xp(day); xeU = CAP / X0; for (const g of SL) fund(g, CAP * g.w); nextTop = nextTopup(day); flows.push([day, -CAP]); }
     if (started) {
-      X = xp(day); interest += xu * (X - lastX); lastX = X;
-      if (curY !== day.slice(0, 4)) { if (curY) { const c = cass(incY[curY] || 0); xu -= c / X; cassPaid += c; } curY = day.slice(0, 4); }
+      X = xp(day); interest += allXu() * (X - lastX); lastX = X;
+      if (curY !== day.slice(0, 4)) {
+        if (curY) {
+          charge(cass(incY[curY] || 0));
+          // Yearly rebalance moves only free XEON from overweight to underweight sleeves, so it never realises a gain.
+          if (SL.length > 1) {
+            const E = SL.map(eqOf), T = E.reduce((a, b) => a + b, 0), need = SL.map((g, n) => Math.max(0, g.w * T - E[n])), totNeed = need.reduce((a, b) => a + b, 0);
+            let pool = 0; SL.forEach((g, n) => { const give = Math.min(Math.max(0, E[n] - g.w * T), Math.max(0, freeOf(g))); g.xu -= give / X; pool += give; });
+            if (totNeed > 0) SL.forEach((g, n) => need[n] > 0 && fund(g, pool * need[n] / totNeed)); else SL.forEach(g => fund(g, pool * g.w));
+          }
+        }
+        curY = day.slice(0, 4);
+      }
       // Top-up lands before this day's first event so it can fund that day's signals; a holiday Monday rolls to the next trading day.
       if (TOPUP > 0 && day >= nextTop) {
-        xu += TOPUP / X; xeU += TOPUP / X; deposits += TOPUP; dep += TOPUP; flows.push([day, -TOPUP]); nextTop = nextTopup(day.slice(0, 8) + "28");
-        for (const b of sel) if (b in bhU) { const a = TOPUP / sel.length, u = (a - bb.pay(a, day)) / last[b]; bhU[b] += u; bhLots[b].push({ u, cost: a, day }); } else bhCash[b] += TOPUP / sel.length;
+        fund(under(eqOf, TOPUP), TOPUP); xeU += TOPUP / X; deposits += TOPUP; dep += TOPUP; flows.push([day, -TOPUP]); nextTop = nextTopup(day.slice(0, 8) + "28");
+        const bg = under(g => g.syms.reduce((a, b) => a + bhVal(b), 0), TOPUP);
+        for (const b of bg.syms) if (b in bhU) { const a = TOPUP / bg.syms.length, u = (a - bb.pay(a, day)) / last[b]; bhU[b] += u; bhLots[b].push({ u, cost: a, day }); } else bhCash[b] += TOPUP / bg.syms.length;
       }
       if (!(s in bhU)) { bhU[s] = (bhCash[s] - bb.pay(bhCash[s], day)) / C[i]; bhLots[s] = [{ u: bhU[s], cost: bhCash[s], day }]; delete bhCash[s]; }
+      if (G.hold && G.pend[s] > 0) { const a = G.pend[s], bf = sb.pay(a, day); G.xu -= a / X; G.pend[s] = 0; G.real.push({ s, e: i, u: (a - bf) / C[i], lot: a - bf, bf, q: "hold", d: false, hold: true }); fees += bf; }
     }
-    if (fl) {
-      const n0 = sh[s].length; sh[s] = sh[s].filter(e => C[i] <= C[e]); shn += sh[s].length - n0;
-      if (started) real = real.filter(t => {
+    if (fl && !G.hold) {
+      const n0 = G.sh[s].length; G.sh[s] = G.sh[s].filter(e => C[i] <= C[e]); G.shn += G.sh[s].length - n0;
+      if (started) G.real = G.real.filter(t => {
         if (t.s === s && C[i] > C[t.e]) {
           // Tax is due on the gain net of both fees, settled at the sale; a gain that fees turn negative owes nothing.
           const v = t.u * C[i], sf = sb.pay(v, day), g = v - sf - t.lot - t.bf, tx = itax(g, D[t.e], day);
-          xu += (v - sf - tx) / X; fees += sf; taxes += tx; incY[curY] = (incY[curY] || 0) + g; t.x = i; t.g = g; t.pnl = g - tx; trades.push(t); return false;
+          G.xu += (v - sf - tx) / X; fees += sf; taxes += tx; incY[curY] = (incY[curY] || 0) + g; t.x = i; t.g = g; t.pnl = g - tx; trades.push(t); return false;
         }
         return true;
       });
     }
-    if (sig) {
-      if (every || !sh[s].length) { sh[s].push(i); shn++; }
-      if (started && (every || !real.some(t => t.s === s))) {
-        const q = p50(); curQ = q;
-        const eq = xu * X + real.reduce((a, t) => a + t.u * last[t.s], 0);
+    if (sig && !G.hold) {
+      if (every || !G.sh[s].length) { G.sh[s].push(i); G.shn++; }
+      if (started && (every || !G.real.some(t => t.s === s))) {
+        const q = p50(G);
+        const eq = eqOf(G);
         let lot = eq / q, d = false;
-        if (ramp) { if (xu * X >= 2 * lot + sb.peek(2 * lot, day) - 1e-9) { lot *= 2; d = true; } else { ramp = false; rampEnd = day; } }
-        if (xu * X >= lot + sb.peek(lot, day) - 1e-9) { const bf = sb.pay(lot, day); xu -= (lot + bf) / X; fees += bf; real.push({ s, e: i, u: lot / C[i], lot, bf, q, d }); taken++; } else skipped++;
+        if (G.ramp) { if (G.xu * X >= 2 * lot + sb.peek(2 * lot, day) - 1e-9) { lot *= 2; d = true; } else { G.ramp = false; G.rampEnd = day; } }
+        if (G.xu * X >= lot + sb.peek(lot, day) - 1e-9) { const bf = sb.pay(lot, day); G.xu -= (lot + bf) / X; fees += bf; G.real.push({ s, e: i, u: lot / C[i], lot, bf, q, d }); taken++; } else skipped++;
       }
     }
     if (started && (j === ev.length - 1 || ev[j + 1][6] !== day)) {
-      const inv = real.reduce((a, t) => a + t.u * last[t.s], 0), eq = xu * X + inv;
+      const sw = SL.map(eqOf), inv = SL.reduce((a, g) => a + posOf(g), 0), eq = sw.reduce((a, b) => a + b, 0);
       let bh = 0; for (const [b, u] of Object.entries(bhU)) bh += u * last[b];
       for (const v of Object.values(bhCash)) bh += v;
-      days.push({ day, eq, bh, xe: xeU * X, lots: real.length, inv, dep }); dep = 0;
+      days.push({ day, eq, bh, xe: xeU * X, lots: SL.reduce((a, g) => a + g.real.filter(t => !t.hold).length, 0), inv, dep, sw }); dep = 0;
     }
   }
   if (days.length) {
     const endDay = days[days.length - 1].day, row = days[days.length - 1];
     if (closeEnd) {
-      for (const t of real) {
-        const v = t.u * last[t.s], sf = sb.pay(v, endDay), g = v - sf - t.lot - t.bf, tx = itax(g, INST[t.s].D[t.e], endDay);
-        xu += (v - sf - tx) / X; fees += sf; taxes += tx; incY[curY] = (incY[curY] || 0) + g; t.x = lastI[t.s]; t.g = g; t.pnl = g - tx; trades.push(t);
+      for (const g of SL) {
+        for (const t of g.real) {
+          const v = t.u * last[t.s], sf = sb.pay(v, endDay), gn = v - sf - t.lot - t.bf, tx = itax(gn, INST[t.s].D[t.e], endDay);
+          g.xu += (v - sf - tx) / X; fees += sf; taxes += tx; incY[curY] = (incY[curY] || 0) + gn; t.x = lastI[t.s]; t.g = gn; t.pnl = gn - tx; trades.push(t);
+        }
+        g.real = [];
       }
-      real = [];
       let bh = 0, bhInc = 0; for (const v of Object.values(bhCash)) bh += v;
       for (const [b, L] of Object.entries(bhLots)) for (const l of L) { const v = l.u * last[b], sf = bb.pay(v, endDay), g = v - sf - l.cost; bh += v - sf - itax(g, l.day, endDay); bhInc += g; }
       Object.assign(row, { bh: bh - cass(bhInc), lots: 0, inv: 0 });
     }
     // The final year's CASS is charged at the end even when the year is incomplete, so the last row is net of it.
-    const c = cass(incY[curY] || 0); xu -= c / X; cassPaid += c;
-    row.eq = xu * X + real.reduce((a, t) => a + t.u * last[t.s], 0);
+    charge(cass(incY[curY] || 0));
+    row.sw = SL.map(eqOf); row.eq = row.sw.reduce((a, b) => a + b, 0);
   }
+  const real = SL.flatMap(g => g.real);
   const realised = trades.reduce((a, t) => a + Math.max(0, t.g), 0), unrealised = real.reduce((a, t) => a + t.u * last[t.s] - t.lot - t.bf, 0);
-  state = { CAP, sel, hiOrders: sb.hi, hiMonths: sb.months.size, realised, unrealised, cassPaid, incY, trades: trades.concat(real.map(t => ({ ...t, x: null, pnl: t.u * last[t.s] - t.lot - t.bf }))), fees, taxes, days, taken, skipped, interest, rampEnd, real, startDay, every, endP50: p50(), deposits, flows };
-  dailyP50(ev, every, sel);
+  const rampEnd = SL.some(g => g.ramp && !g.hold) ? null : SL.filter(g => !g.hold).map(g => g.rampEnd).sort().at(-1);
+  state = { CAP, sel, SL, hiOrders: sb.hi, hiMonths: sb.months.size, realised, unrealised, cassPaid, incY, trades: trades.concat(real.map(t => ({ ...t, x: null, pnl: t.u * last[t.s] - t.lot - t.bf }))), fees, taxes, days, taken, skipped, interest, rampEnd, real, startDay, every, endP50: SL.reduce((a, g) => a + (g.hold ? 0 : p50(g)), 0), deposits, flows };
+  dailyP50(ev, every, SL, SOF);
   render();
 }
 
-function dailyP50(ev, every, sel) {
+function dailyP50(ev, every, SL, SOF) {
   const { days } = state, idx = new Map(days.map((d, k) => [d.day, k]));
-  const HIST_FROM = ev[0][0] + 30 * 1440, hist = [], sh = {}; sel.forEach(s => sh[s] = []);
-  let shn = 0, lastm = null, tot = 0;
-  const q = () => { if (!tot) return 1; let acc = 0; for (let k = 0; k < hist.length; k++) { acc += hist[k] || 0; if (acc / tot >= 0.5) return Math.max(1, k); } return 1; };
+  const R = SL.map(g => ({ hold: g.hold, HF: g.HF, hist: [], sh: Object.fromEntries(g.syms.map(s => [s, []])), shn: 0, tot: 0 })), RO = {};
+  SL.forEach((g, n) => g.syms.forEach(s => RO[s] = R[n]));
+  let lastm = null;
+  const q = r => { if (!r.tot) return 1; let acc = 0; for (let k = 0; k < r.hist.length; k++) { acc += r.hist[k] || 0; if (acc / r.tot >= 0.5) return Math.max(1, k); } return 1; };
   for (const [m, , s, i, fl, sig, day] of ev) {
-    const { C } = INST[s];
-    if (lastm !== null && m > HIST_FROM) { const dt = m - Math.max(lastm, HIST_FROM); hist[shn] = (hist[shn] || 0) + dt; tot += dt; }
+    const { C } = INST[s], r = RO[s];
+    if (lastm !== null) for (const x of R) if (m > x.HF) { const dt = m - Math.max(lastm, x.HF); x.hist[x.shn] = (x.hist[x.shn] || 0) + dt; x.tot += dt; }
     lastm = m;
-    if (fl) { const n0 = sh[s].length; sh[s] = sh[s].filter(e => C[i] <= C[e]); shn += sh[s].length - n0; }
-    if (sig && (every || !sh[s].length)) { sh[s].push(i); shn++; }
-    const k = idx.get(day); if (k !== undefined) days[k].q = q();
+    if (!r.hold) {
+      if (fl) { const n0 = r.sh[s].length; r.sh[s] = r.sh[s].filter(e => C[i] <= C[e]); r.shn += r.sh[s].length - n0; }
+      if (sig && (every || !r.sh[s].length)) { r.sh[s].push(i); r.shn++; }
+    }
+    const k = idx.get(day); if (k !== undefined) days[k].q = R.reduce((a, x) => a + (x.hold ? 0 : q(x)), 0);
   }
 }
 
@@ -279,7 +320,7 @@ function xirr(flows) {
 function twr(days, key, cap) { const out = [days[0][key] / (cap + days[0].dep)]; for (let k = 1; k < days.length; k++) out.push(out[k - 1] * (days[k][key] - days[k].dep) / days[k - 1][key]); return out; }
 
 function render() {
-  const { CAP, days, trades, taken, skipped, interest, rampEnd, endP50, deposits, flows, fees, taxes, realised, unrealised, cassPaid, incY, hiOrders, hiMonths } = state;
+  const { CAP, SL, days, trades, taken, skipped, interest, rampEnd, endP50, deposits, flows, fees, taxes, realised, unrealised, cassPaid, incY, hiOrders, hiMonths } = state;
   if (!days.length) { $("tiles").innerHTML = "<div class='tile'>No data after the start date.</div>"; return; }
   const end = days[days.length - 1], tw = twr(days, "eq", CAP), ret = 100 * (tw[tw.length - 1] - 1);
   state.tw = tw;
@@ -293,7 +334,7 @@ function render() {
     tile("Return (time-weighted)", pct(ret), cls(ret)) + tile("Annualised (XIRR)", pct(irr), cls(irr)) +
     tile("Max drawdown", pct(100 * mdd), "bad") + tile("Buy & hold", pct(bhr), cls(bhr)) + tile("All in XEON", pct(xr), cls(xr)) +
     tile("Signals taken / skipped", `${taken} / ${skipped}`) + tile("Avg capital in trades", util.toFixed(0) + "%") +
-    tile("Fees paid", eur0(fees)) + tile("Orders at 0.2% / €10 min", `${hiOrders} in ${hiMonths} months`) + tile("Taxed gains", eur0(realised)) + tile("Income tax (6% / 3%)", eur0(taxes)) + tile("CASS", eur0(cassPaid) + " (" + Object.entries(incY).map(([y, v]) => `${y}: ${eur0(v)}`).join(", ") + ")") + tile("Unrealised P&L", eur0(unrealised), cls(unrealised)) + tile("XEON interest", eur(interest), cls(interest)) + tile("p50 now", endP50) + tile("Double lots until", rampEnd ?? "end");
+    tile("Fees paid", eur0(fees)) + tile("Orders at 0.2% / €10 min", `${hiOrders} in ${hiMonths} months`) + tile("Taxed gains", eur0(realised)) + tile("Income tax (6% / 3%)", eur0(taxes)) + tile("CASS", eur0(cassPaid) + " (" + Object.entries(incY).map(([y, v]) => `${y}: ${eur0(v)}`).join(", ") + ")") + tile("Unrealised P&L", eur0(unrealised), cls(unrealised)) + tile("XEON interest", eur(interest), cls(interest)) + tile("p50 now", endP50) + tile("Double lots until", rampEnd ?? "end") + (SL.length > 1 ? tile("Sleeves now vs target", SL.map((g, n) => `${g.name} ${(100 * end.sw[n] / end.eq).toFixed(0)}% (${(100 * g.w).toFixed(0)}%)`).join("<br>")) : "");
   const rows = trades.slice().sort((a, b) => INST[a.s].M[a.e] - INST[b.s].M[b.e]);
   let h = `<thead><tr><th class="l">Instrument</th><th class="l">Entry</th><th>Entry €</th><th>p50</th><th>Lot €</th><th class="l">Exit</th><th>Exit €</th><th>Days</th><th>P&L</th><th>P&L %</th></tr></thead><tbody>`;
   for (const t of rows) {
@@ -357,6 +398,8 @@ function bindHover(cv, tip) {
 bindHover($("cvEq"), $("tipEq")); bindHover($("cvLots"), $("tipLots"));
 $("sym").add(new Option(`Portfolio (all ${CORE.length})`, "All"));
 for (const [ty, nm] of [["ETF", "ETFs"], ["STOCK", "stocks"]]) $("sym").add(new Option(`Portfolio (${nm} only, ${CORE.filter(s => DATA.types[s] === ty).length})`, ty)); $("sym").add(new Option(`Portfolio (metals, ${MC.length})`, "MC"));
+$("sym").add(new Option(`Portfolio (weighted mix, ${MIX.reduce((a, g) => a + g.syms.length, 0)}, metals traded)`, "Mix"));
+$("sym").add(new Option(`Portfolio (weighted mix, ${MIX.reduce((a, g) => a + g.syms.length, 0)}, metals held)`, "MixHold"));
 $("sym").add(new Option(`Portfolio (half, ${HALF.length})`, "Half"));
 for (const [ty, nm] of [["ETF", "ETFs"], ["STOCK", "stocks"]]) $("sym").add(new Option(`Portfolio (half ${nm}, ${HALF.filter(s => DATA.types[s] === ty).length})`, "Half" + ty));
 $("sym").add(new Option(`Portfolio (volatile half, ${VHALF.length})`, "VHalf"));
