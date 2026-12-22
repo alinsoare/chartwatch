@@ -185,6 +185,21 @@ The strategy main runs on the reports page (openspec ADR 0001) is a D1 ladder: e
 - **Drawdowns are shallower for MA slope** everywhere except ETFs from 2025.
 - With the page's own tax (6%/3% and CASS) MA slope moves by under a point. The ladder tool earns nothing on idle cash where MA slope earns XEON, worth about a point at 88–95% invested.
 
+**Monthly deposits.** Starting from €0 with €500 on the first Monday of each month (€11,500 from 2025-01-06, €5,500 from 2026-01-05, to 2026-12-03), buy & hold becomes an equal-weight DCA that never sells and so pays no tax. Profit / XIRR / time-weighted max drawdown, flat 10% tax:
+
+| Portfolio | From | MA slope | Ladder | DCA buy & hold |
+|---|---|---|---|---|
+| All (88) | 2025 | €2,626 / 22.1% / −14.9% | €2,322 / 19.6% / −17.7% | €2,422 / 20.5% / −17.8% |
+| ETFs (44) | 2025 | €2,174 / 18.4% / −15.3% | €2,924 / 24.6% / −17.7% | €2,734 / 23.0% / −19.8% |
+| Stocks (44) | 2025 | €2,557 / 21.6% / −15.9% | €1,074 / 9.2% / −15.7% | €2,112 / 17.9% / −17.2% |
+| All (88) | 2026 | €495 / 18.6% / −6.5% | €626 / 23.8% / −8.2% | €438 / 16.5% / −6.5% |
+| ETFs (44) | 2026 | €442 / 16.6% / −8.5% | €608 / 23.1% / −11.2% | €433 / 16.3% / −9.7% |
+| Stocks (44) | 2026 | €493 / 18.6% / −5.1% | €394 / 14.8% / −8.8% | €443 / 16.7% / −7.4% |
+
+- **MA slope beats the DCA** in 5 of 6 rows by 1–4 XIRR points, with the lowest drawdown in every row; the exception is ETFs from 2025.
+- **Deposits suit the ladder better than a lump sum**, since each one is cash it can deploy at once: it leads on ETFs in both periods and on All in 2026. On stocks it still trails the DCA from 2025 (9.2% vs 17.9%).
+- With the page's own tax MA slope gains about a point of XIRR (All from 2025: €2,747, 23.1%). Early lots are tens of euros; both backtests assume fractional shares with no minimum order. The ladder tool fails when it starts before the first deposit, so both runs start on the first deposit day.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
