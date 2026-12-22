@@ -165,6 +165,42 @@ Other lengths on D1 from 2025, same setup (XIRR; max drawdown on All). The last 
 - **Short lengths do worst.** 10/50, 35/300 and 35/750 trail holding everywhere.
 - **Stocks favour H1.** H1 70/1500 makes 18.2% on stocks against at most 14.9% for any daily setting, while daily 70/1500 leads on ETFs, the volatile half and the mix.
 
+Entries per trading day for 70/1500, from 2025 to 2026-12-03, €20,000 start (about 490 trading days):
+
+| Portfolio | H1 lots | H1 per day | H1 days with entries | D1 lots | D1 per day | D1 days with entries |
+|---|---|---|---|---|---|---|
+| All | 3,242 | 6.6 | 453 | 212 | 0.43 | 145 |
+| ETFs | 1,718 | 3.5 | 395 | 104 | 0.21 | 79 |
+| Stocks | 1,537 | 3.1 | 426 | 198 | 0.40 | 152 |
+| Half | 1,055 | 2.2 | 322 | 65 | 0.13 | 55 |
+| Volatile half | 1,158 | 2.4 | 388 | 39 | 0.08 | 38 |
+| Original 4 | 134 | 0.27 | 111 | 18 | 0.04 | 17 |
+| Weighted mix | 2,682 | 5.5 | 466 | 274 | 0.56 | 182 |
+
+- **H1 trades almost daily, D1 occasionally.** On All, H1 opens lots on 92% of trading days (median 6, peak 29), D1 on 29% (median 1, peak 6), 8–30× fewer lots across portfolios.
+- **D1 entries come in bursts.** On All its busiest months took 23–26 lots and April 2025 took none, while H1 never opened fewer than 46 in a month. Most of H1's extra lots are small re-entries into the same trends, which is why it runs out of cash so often.
+
+Calendar years on a €40,000 account (one run from 2025-01-02 to 2026-12-03, no top-ups; return / max drawdown within the year). Buy & hold is the H1 page's, which holds every instrument from the first day:
+
+| | 2025 | 2026 (to Dec 3) | Total | Lots |
+|---|---|---|---|---|
+| Buy & hold All | 17.4% / −16.6% | 18.0% / −8.5% | 38.6% | |
+| Buy & hold ETFs | 20.2% / −18.8% | 20.5% / −11.7% | 44.8% | |
+| Buy & hold Stocks | 14.7% / −15.5% | 15.5% / −7.6% | 32.5% | |
+| Buy & hold Half | 10.0% / −15.1% | 18.9% / −6.1% | 30.7% | |
+| Buy & hold Volatile half | 25.6% / −19.2% | 18.6% / −16.8% | 49.0% | |
+| Buy & hold Mix | 17.0% / −15.4% | 18.7% / −7.2% | 38.9% | |
+| H1 Half | 1.9% / −19.8% | 22.9% / −5.0% | 25.3% | 1,041 |
+| H1 Volatile half | 18.1% / −15.8% | 19.8% / −13.5% | 41.6% | 1,158 |
+| D1 All | 21.2% / −13.6% | 15.1% / −11.0% | 39.5% | 212 |
+| D1 ETFs | 29.2% / −13.2% | 19.4% / −12.0% | 54.3% | 104 |
+| D1 Stocks | 4.4% / −13.2% | 14.7% / −5.6% | 19.7% | 198 |
+| D1 Mix | 19.7% / −11.5% | 15.4% / −8.7% | 38.1% | 274 |
+
+- **Only D1 on ETFs beats holding over the two years.** D1 All and Mix match it with drawdowns 3–4 points shallower; H1 on the volatile half trails it by 7 points with a shallower drawdown; H1 Half and D1 Stocks trail on both.
+- **The timeframes alternate.** D1 on All, ETFs and Mix led in the 2025 crash-and-recovery year; H1 lagged it and then beat holding in 2026's steady rise.
+- **Two years is too short to choose between them.** From 2017, daily drawdowns reached 28–35% against 15–22% for holding.
+
 ### Entry timing on H1
 
 The entry needs SMA 70 rising twice (MA[t] > MA[t−1] > MA[t−2]). Faster entries were tested on H1 with SMA 1500 still rising twice and the sell rule unchanged:
