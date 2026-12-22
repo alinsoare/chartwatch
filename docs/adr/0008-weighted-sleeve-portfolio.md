@@ -124,6 +124,38 @@ The ADR 0007 halves give the same result (profit / XIRR / time-weighted max draw
 
 Filtering wins 3 of 24: half ETFs from 2025 by 0.2 points, and volatile-half stocks in 2026, a 13-instrument portfolio where "trend on" lost 10 points from 2025, its worst result anywhere. Across all 40 cases filtering beats plain DCA 3 times.
 
+### Capped at five buys a month
+
+The same comparison with each €500 deposit split into at most five €100 buys. Among the qualifying instruments the five with the smallest holdings are bought first, so capped plain DCA cycles through the whole list; for the filters, qualifying means flagged. Cash not spent waits in XEON and later buys stay at €100, so a backlog is never spent faster. All of the page's portfolios include Tesla; €0 start to 2026-12-18 (XIRR / time-weighted max drawdown):
+
+| Portfolio | From | Plain DCA, all | Plain DCA, 5 | Trend on, 5 | Fresh signal, 5 |
+|---|---|---|---|---|---|
+| All (89) | 2025 | 18.2% / −16.5% | 19.3% / −17.7% | 18.4% / −18.7% | 20.6% / −17.4% |
+| ETFs (44) | 2025 | 21.3% / −18.0% | 22.1% / −13.2% | 23.4% / −15.8% | 22.1% / −16.6% |
+| Stocks (45) | 2025 | 15.2% / −16.1% | 15.1% / −16.0% | 14.6% / −19.6% | 17.1% / −10.7% |
+| Mix, no metals (79) | 2025 | 19.8% / −16.1% | 18.6% / −14.7% | 18.9% / −16.4% | 18.9% / −18.0% |
+| Half (32) | 2025 | 18.0% / −14.5% | 18.5% / −15.8% | 18.3% / −16.3% | 17.5% / −13.6% |
+| Half ETFs (19) | 2025 | 17.3% / −14.4% | 17.7% / −13.7% | 17.1% / −17.5% | 15.5% / −13.5% |
+| Half stocks (13) | 2025 | 19.1% / −15.5% | 20.2% / −15.4% | 18.1% / −15.1% | 19.0% / −9.9% |
+| Volatile half (32) | 2025 | 19.5% / −19.2% | 19.5% / −19.2% | 17.5% / −20.7% | 18.8% / −18.2% |
+| Volatile half ETFs (19) | 2025 | 23.9% / −20.0% | 25.7% / −19.6% | 23.9% / −19.8% | 23.0% / −17.9% |
+| Volatile half stocks (13) | 2025 | 12.7% / −20.2% | 11.6% / −18.6% | 6.8% / −23.9% | 12.3% / −12.9% |
+| All (89) | 2026 | 12.0% / −6.5% | 8.4% / −6.9% | 10.2% / −6.9% | 6.1% / −6.2% |
+| ETFs (44) | 2026 | 12.9% / −9.6% | 10.1% / −9.5% | 11.9% / −10.0% | 6.5% / −9.0% |
+| Stocks (45) | 2026 | 11.2% / −7.1% | 11.0% / −7.0% | 15.8% / −5.7% | 12.7% / −5.2% |
+| Mix, no metals (79) | 2026 | 15.4% / −6.3% | 19.8% / −6.7% | 14.6% / −6.2% | 13.3% / −7.2% |
+| Half (32) | 2026 | 17.8% / −5.5% | 18.7% / −5.8% | 17.3% / −6.7% | 15.6% / −4.2% |
+| Half ETFs (19) | 2026 | 14.5% / −5.5% | 13.8% / −7.1% | 14.8% / −6.1% | 11.2% / −5.3% |
+| Half stocks (13) | 2026 | 22.7% / −6.3% | 23.4% / −7.1% | 14.7% / −7.8% | 17.1% / −6.2% |
+| Volatile half (32) | 2026 | 3.2% / −14.0% | −1.2% / −15.1% | 4.2% / −13.4% | 2.3% / −13.8% |
+| Volatile half ETFs (19) | 2026 | 6.5% / −18.2% | 9.9% / −17.9% | 10.6% / −17.8% | 5.0% / −16.3% |
+| Volatile half stocks (13) | 2026 | −1.6% / −10.6% | −0.5% / −11.3% | 2.2% / −10.4% | 3.2% / −9.4% |
+
+- **The filter still adds nothing.** Against capped plain DCA, "trend on" wins 9 of 20 and "fresh signal" 7 of 20. Its wins (ETFs from 2025, stocks and volatile-half stocks in 2026) are matched by losses as large: half stocks in 2026 by 8.7 points with "trend on", volatile-half stocks from 2025 by 4.8.
+- **Capping alone is noise.** Five buys a month against buying everything moves XIRR by −4.4 to +4.4 points with no consistent sign (11 of 20 higher), which is what concentrating each month in a few names does.
+- **Cash stays invested.** "Trend on" averaged 4.6–5 buys a month and ended with at most €1,034 unspent, on the volatile-half stocks from 2025; "fresh signal" also averaged 4.6–5, with at most €1,037 unspent.
+- **Drawdowns are similar.** "Fresh signal" was shallower on stocks from 2025 (−10.7% against −16.0%), not a pattern across portfolios.
+
 ## Risks and open questions
 
 - **Groups are fixed.** Volatility was measured once on 2022–2024; instruments that changed character since (defence, gold miners) stay where they were. Re-grouping each year on the trailing three years is untested.
