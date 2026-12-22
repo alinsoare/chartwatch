@@ -34,6 +34,32 @@ The median was chosen: it keeps the account about 90–95% invested. The double-
 
 Before costs, results don't depend on account size: lots are a share of equity and shares are fractional, so €20k and €40k give identical percentages. The broker's turnover tier changes that (see After costs).
 
+**Signal rungs.** Borrowing the ladder's 8/13/21% rung ratios, a buy on an instrument that already has open lots can be scaled by how many are open: 1× for the first, 1.625× for the second, 2.625× for the third and later, resetting once all its lots are sold. Rungs come from repeat buy signals, not price drops; signals and exits are unchanged. H1 70/1500 from 2025, XIRR / max drawdown:
+
+| Portfolio | Funding | Equal lots | Signal rungs | Rungs, max 3 open | Buy & hold |
+|---|---|---|---|---|---|
+| All | €20,000 | 16.5% / −18.3% | 17.4% / −18.0% | 16.0% / −18.0% | 17.1% |
+| All | €500 a month | 20.4% / −14.8% | 24.7% / −17.3% | 18.9% / −17.0% | 17.9% |
+| ETFs | €20,000 | 17.3% / −18.1% | 20.0% / −19.6% | 17.9% / −18.2% | 20.0% |
+| ETFs | €500 a month | 16.9% / −15.1% | 24.9% / −16.1% | 19.6% / −17.1% | 20.9% |
+| Stocks | €20,000 | 16.6% / −16.6% | 16.0% / −18.6% | 11.7% / −18.1% | 14.1% |
+| Original 4 | €20,000 | 18.2% / −18.2% | 14.3% / −19.9% | 14.3% / −19.9% | 16.5% |
+| Mix | €500 a month | 17.9% / −10.3% | 21.1% / −10.1% | 19.4% / −10.2% | 18.6% |
+
+Across all 14 H1 runs (7 portfolios, both funding modes) and D1 over the 56 runs from 2017–2025 starts:
+
+| | Beats equal lots | XIRR change | Drawdown change | Beats buy & hold |
+|---|---|---|---|---|
+| H1, signal rungs (14 runs) | 10 | +1.6 | 1.0 deeper | 10 (equal lots 6) |
+| H1, max 3 open | 5 | −1.3 | 0.8 deeper | 4 |
+| D1, signal rungs (56 runs) | 37 | +0.4 | 0.6 deeper | 28 (equal lots 24) |
+| D1, max 3 open | 36 | +0.3 | 0.4 deeper | 29 |
+
+- **Repeat signals mark persistent trends.** An instrument whose MA70 keeps turning up while lots are open is trending, so bigger later lots there beat a fresh entry elsewhere.
+- **Deposits gain most** (3–8 points on H1), since each one funds the larger rungs. With a lump sum about twice as many signals are skipped for cash and results are mixed: ETFs +2.7, the original four −3.9.
+- **On H1 the gain is in the fourth and later lots**, so capping at three open loses it; on D1, where few instruments hold more than three, the cap barely matters.
+- **The evidence is thin.** H1 covers two years; D1, back to 2017, confirms the direction at +0.4 points.
+
 ### MA lengths
 
 The surface is noisy: neighbouring settings often differ by a point or more, so a single best cell means little.
@@ -203,10 +229,54 @@ Calendar years on a €40,000 account (one run from 2025-01-02 to 2026-12-03, no
 
 D1 is the calmer way to run the strategy, not a safer one:
 
-- **Less to manage.** About 2 entries a week against 6 a day on All, no broker fees (H1 on ETFs paid €1,290), far fewer signals skipped for cash (308 against 1,135), and signals form at the daily close, so nothing needs watching intraday.
+- **Less to manage.** About 2 entries a week against 6 a day on All, no broker fees (on the €40,000 account H1 on ETFs crossed €100,000 monthly turnover in 7 months and paid €1,290; at €20,000 neither timeframe pays any), far fewer signals skipped for cash (308 against 1,135 on the €40,000 account), and signals form at the daily close, so nothing needs watching intraday.
 - **Shallower drawdowns only in 2025–26.** 3–7 points better than H1 in 6 of 7 portfolios, but from 2017 the daily runs fell 28–35% against 15–22% for holding, and 43% on the volatile half from 2020. H1 data starts in 2024, so H1 cannot be compared over those periods.
 - **Concentrated.** Few, long-held lots make each instrument matter more, and which signals get funded is partly chance.
 - **Best on ETFs.** They are the only portfolio that holds up over the longer daily runs (7 of 8 plus a tie) and lead 2025–26; stocks trail holding in both years.
+
+A faster exit, selling when MA30 rather than MA70 falls two days running (entry and the above-entry condition unchanged), is worse. Over the 56 runs below it averages 10.7% XIRR against 12.4% and a −17.2% drawdown against −19.4%, beats the current exit in 12 and buy & hold in 11 (against 24). It loses most where the current exit is strongest: −4.4 points a year on the volatile half and −2.8 on ETFs (from 2025, 26.1% → 11.5% and 25.4% → 15.2%). Only the original four (5 of 8 wins) and the mix (3 of 8) gain, mostly through drawdowns 7–12 points shallower from 2017; All and ETFs from 2017 still fall about a third.
+
+Selling on momentum loss rather than on a falling MA70 does not help. A simple MA's daily change is (P[t] − P[t−n]) / n, so the slope S and its change A = S[t] − S[t−1] are known each day; momentum loss here is S > 0 with A < 0 for three days running. Lots still sell only above their entry, and the two-falling-days rule stays as a backstop. Over the same 56 runs (7 portfolios, from 2025, 2022, 2020 and 2017, €20,000 lump sum and €0 plus €500 a month, to 2026-12-03):
+
+| | Current exit | Sell half on momentum loss | Sell all on momentum loss |
+|---|---|---|---|
+| Average XIRR | 12.4% | 11.2% | 9.6% |
+| Average max drawdown | −19.4% | −18.5% | −17.7% |
+| Beats the current exit | | 14 of 56 | 7 of 56 |
+| Beats buy & hold | 24 of 56 | 16 of 56 | 7 of 56 |
+| Lots per run | 330 | 431 | 566 |
+
+- **Selling half is close only on ETFs.** It wins 5 of 8 ETF runs at −0.4 points a year with drawdowns 2 points shallower; on All and the mix it costs 0.1–0.2 points but wins only 3 of 8, and it loses every stock and Half run.
+- **Selling everything trades return for drawdown.** From 2017 it cuts the drawdown on All from −34% to −21% and on stocks from −32% to −16%, but costs 2–3 points a year, and from 2025 the volatile half falls from 26.1% to 4.6%.
+- **Early sales cut good trends.** The freed cash funds 30–70% more lots, and those re-entries do worse than the trends they replace. The volatile half's 43% drawdown from 2020 is unchanged under all three exits.
+
+A loss cut does help on D1. On top of the normal exit, every lot of an instrument is sold, at a gain or a loss, once MA70 closes below a longer MA. Same 56 D1 runs and the 14 H1 runs from 2025, equal lots:
+
+| Cut when MA70 < | H1 beats current | H1 XIRR / drawdown change | D1 beats current | D1 XIRR change | D1 drawdown change | D1 beats buy & hold |
+|---|---|---|---|---|---|---|
+| no cut | | | | | | 24 |
+| MA1500 | 1 of 14 | −6.6 / 4.2 shallower | 19 of 56 | −0.3 | 1.6 shallower | 23 |
+| MA1000 | 1 of 14 | −8.5 / 6.1 shallower | 21 of 56 | −0.1 | 1.9 shallower | 32 |
+| MA750 | 0 of 14 | −8.3 / 7.1 shallower | 25 of 56 | +0.1 | 2.3 shallower | 32 |
+| MA500 | 0 of 14 | −11.6 / 9.7 shallower | 18 of 56 | −0.6 | 2.6 shallower | 26 |
+| MA400 | 0 of 14 | −12.6 / 10.4 shallower | 16 of 56 | −0.9 | 1.3 shallower | 23 |
+| MA300 | 0 of 14 | −12.5 / 11.1 shallower | 17 of 56 | −1.2 | 2.4 shallower | 21 |
+
+D1, €20,000 start (XIRR / max drawdown):
+
+| Run | No cut | MA1000 | MA750 | MA500 |
+|---|---|---|---|---|
+| All from 2025 | 19.0% / −13.6% | 20.4% / −12.2% | 20.4% / −11.7% | 21.2% / −11.6% |
+| All from 2022 | 8.6% / −16.6% | 10.7% / −14.1% | 11.9% / −15.0% | 9.4% / −15.1% |
+| All from 2020 | 9.9% / −19.5% | 11.9% / −17.2% | 12.4% / −16.9% | 12.2% / −15.9% |
+| All from 2017 | 10.0% / −34.4% | 10.3% / −23.9% | 10.5% / −24.7% | 9.6% / −24.5% |
+| ETFs from 2025 | 25.4% / −13.2% | 23.7% / −13.2% | 22.4% / −12.8% | 22.8% / −12.6% |
+| ETFs from 2017 | 6.6% / −35.2% | 7.4% / −19.6% | 7.1% / −23.7% | 6.3% / −25.0% |
+
+- **MA750 is the best D1 cut.** Return is unchanged on average, drawdowns are 2.3 points shallower, and it beats buy & hold in 32 runs against 24. MA1000 is close.
+- **The gain is on All and the volatile half.** At MA750 All with a lump sum improves in every start year (+1.6 points on average across both funding modes) and its 2017 drawdown falls from −34% to about −24%; ETFs, stocks and the mix lose 0.8–1.3 points, though ETFs from 2017 still see their drawdown cut from −35% to −24% (cheaper with MA1500 or MA1000).
+- **Shorter cuts hurt stocks** (−3 to −4 points at MA300–500), where ordinary pullbacks trigger them.
+- **On H1 every cut fires too often:** about 310 lots a run at MA1500 and 600–1,200 at the shorter lengths. Entry only needs MA70 above MA1500, so with a shorter cut MA a lot can be cut right after it is bought.
 
 ### Entry timing on H1
 
