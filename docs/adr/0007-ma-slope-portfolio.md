@@ -93,6 +93,78 @@ A daily version is a different, slower strategy, not a cheaper copy. On All 96 w
 - Requiring one rise instead of two (MA[t] > MA[t−1]) improved D1 8/167 to +39.2% from 2025 and +14.1% in 2026.
 - Year by year 2022–2026 on Yahoo daily data, one-rise D1 8/167 had a shallower drawdown than buy & hold in 14 of 15 group-years and lost 2–8 points less in 2022. It beat buy & hold on stocks in 4 of 5 years, on ETFs only in 2022, and lagged after the 2025 V-shaped recovery. The volatile half beat buy & hold over the five years (+84.1% vs +80.4%) and the calm half did not (+43.7% vs +45.7%).
 
+### SMA 70/1500 on daily closes
+
+The same lengths in days rather than hours, run through the page's own engine (rules, XEON parking, p50 sizing, tax and fees unchanged) with the H1 bars replaced by split-adjusted daily closes, so the slow MA spans about six years. Daily data ends 2026-12-03, and the H1 comparison is cut there too. Six of the seven metal ETCs have no daily history, so the mix runs without silver on both timeframes. An instrument joins once it has 1,502 daily closes, and buy & hold buys it at that point, so the longer runs start with the instruments that have the longest history.
+
+From 2025, €20,000 start (XIRR / time-weighted max drawdown; buy & hold XIRR):
+
+| Portfolio | D1 strategy | D1 B&H | H1 strategy | H1 B&H |
+|---|---|---|---|---|
+| All (89) | 19.0% / −13.6% | 16.4% | 18.1% / −18.3% | 18.6% |
+| ETFs | 25.4% / −13.2% | 17.9% | 18.5% / −18.1% | 21.3% |
+| Stocks | 10.4% / −13.2% | 14.9% | 18.2% / −16.6% | 15.8% |
+| Half | 13.5% / −14.9% | 15.2% | 13.3% / −19.8% | 15.0% |
+| Volatile half | 26.1% / −17.8% | 17.8% | 20.6% / −16.8% | 23.1% |
+| Original 4 | 11.2% / −11.2% | 18.6% | 19.3% / −18.2% | 20.1% |
+| Weighted mix | 18.3% / −11.5% | 16.8% | 16.2% / −15.3% | 18.7% |
+
+Longer D1 runs, €20,000 start (strategy XIRR vs buy & hold XIRR; max drawdown on All):
+
+| From | All | ETFs | Stocks | Volatile half | Mix | All drawdown, strategy vs B&H |
+|---|---|---|---|---|---|---|
+| 2022 | 8.6 vs 9.9 | 11.1 vs 9.8 | 9.1 vs 9.9 | 13.9 vs 10.9 | 9.6 vs 11.0 | −16.6% vs −14.6% |
+| 2020 | 9.9 vs 11.3 | 10.4 vs 8.3 | 8.7 vs 13.8 | 10.1 vs 11.3 | 9.7 vs 10.5 | −19.5% vs −20.3% |
+| 2017 | 10.0 vs 10.9 | 6.6 vs 6.6 | 10.7 vs 14.0 | 13.8 vs 11.4 | 8.1 vs 9.5 | −34.4% vs −22.3% |
+
+- **2025–26 favours D1.** It beats its buy & hold in 4 of 7 portfolios against 1 of 7 for H1, with shallower drawdowns in 6 of 7 (by 3–7 points), while taking a fraction of the trades (212 lots on All against 3,242).
+- **Over longer periods it does not hold up.** Across 7 portfolios, 4 start years and both funding modes (€20,000 lump sum, €0 plus €500 a month), D1 beats buy & hold in 24 of 56 runs, with one tie. ETFs win 7 of their 8 runs plus the tie; stocks lose all 8 and the mix 7 of 8.
+- **Drawdowns grow with the history.** From 2017 All, ETFs and both halves fell 28–35% against 15–22% for buy & hold, and the volatile half from 2020 fell 43% against 15%.
+- **Cash limits it.** Often more than half the signals are skipped for lack of cash (1,319 skipped against 749 taken on All from 2017), so results depend on which signals happen to be funded.
+
+Halving both lengths to 35/750 days, same setup (strategy XIRR vs its buy & hold XIRR, €20,000 start):
+
+| From | Portfolio | 35/750 | B&H | 70/1500 | B&H |
+|---|---|---|---|---|---|
+| 2025 | All | 15.9% | 18.1% | 19.0% | 16.4% |
+| 2025 | ETFs | 12.6% | 20.8% | 25.4% | 17.9% |
+| 2025 | Volatile half | 15.8% | 22.1% | 26.1% | 17.8% |
+| 2022 | All | 10.1% | 11.0% | 8.6% | 9.9% |
+| 2020 | All | 10.0% | 12.7% | 9.9% | 11.3% |
+| 2017 | All | 10.4% | 14.3% | 10.0% | 10.9% |
+| 2017 | Stocks | 10.4% | 17.9% | 10.7% | 14.0% |
+| 2017 | Volatile half | 8.8% | 13.7% | 13.8% | 11.4% |
+
+- **It almost never beats holding.** 35/750 beats its buy & hold in 2 of 56 runs, both on the original four (from 2017 and 2022) where holding made only 8.4% and 3.7% a year.
+- **Against 70/1500 it wins 16 of 56.** It is slightly ahead on All from 2017, 2020 and 2022, but well behind on ETFs, the volatile half and the original four, and from 2025 with a lump sum it trails everywhere except stocks.
+- **Drawdowns are shallower than holding from 2022 and 2025, deeper from 2020:** All fell 34% against 25% and the volatile half 40% against 20%.
+- **The buy & hold baselines differ between the two settings.** The slow MA warms up after about three years of daily data instead of six, so instruments join, and are bought for buy & hold, earlier; comparing the two strategies' own returns avoids that.
+
+Other lengths on D1 from 2025, same setup (XIRR; max drawdown on All). The last row holds every instrument from the first day, so it is the same baseline for every setting:
+
+| D1 fast/slow | All | ETFs | Stocks | Half | Volatile half | Mix | All drawdown |
+|---|---|---|---|---|---|---|---|
+| 8/167 | 17.8 | 18.3 | 13.7 | 13.7 | 18.0 | 14.7 | −15.8% |
+| 10/50 | 13.5 | 14.8 | 7.9 | 11.0 | 9.1 | 12.6 | −15.0% |
+| 20/100 | 15.9 | 15.8 | 12.9 | 13.1 | 21.8 | 15.2 | −16.1% |
+| 20/200 | 18.9 | 17.1 | 14.9 | 13.7 | 22.2 | 15.6 | −15.2% |
+| 50/200 | 14.3 | 15.5 | 9.6 | 11.8 | 24.3 | 15.7 | −18.4% |
+| 20/300 | 17.8 | 15.5 | 13.1 | 14.0 | 20.0 | 15.0 | −14.7% |
+| 35/300 | 14.5 | 11.9 | 10.0 | 9.1 | 19.1 | 11.2 | −16.7% |
+| 50/500 | 15.8 | 17.1 | 11.9 | 13.0 | 20.9 | 14.8 | −16.6% |
+| 35/750 | 15.9 | 12.6 | 10.7 | 9.1 | 15.8 | 12.4 | −13.4% |
+| 70/750 | 18.3 | 23.6 | 6.0 | 13.3 | 21.2 | 16.8 | −14.6% |
+| 100/1000 | 16.4 | 18.9 | 12.4 | 13.1 | 18.1 | 13.8 | −17.7% |
+| 70/1500 | 19.0 | 25.4 | 10.4 | 13.5 | 26.1 | 18.3 | −13.6% |
+| 100/1500 | 15.4 | 19.1 | 14.4 | 14.0 | 23.4 | 14.9 | −17.0% |
+| H1 70/1500 | 18.1 | 18.5 | 18.2 | 13.3 | 20.6 | 16.2 | −18.3% |
+| Buy & hold, all from day one | 18.2 | 21.0 | 15.3 | 15.5 | 22.5 | 18.5 | |
+
+- **70/1500 is the best daily setting, but not robustly.** Against the common baseline it wins on All, ETFs and the volatile half and loses on the other three; no other daily setting wins more than 2 of 6. Its own buy & hold is lower (16.4% on All) because 14 of the 89 instruments lack six years of history and join late.
+- **Next best are 20/200 and 70/750.** 20/200 roughly ties holding on All with a shallower drawdown; 70/750 is strong on ETFs and weak on stocks.
+- **Short lengths do worst.** 10/50, 35/300 and 35/750 trail holding everywhere.
+- **Stocks favour H1.** H1 70/1500 makes 18.2% on stocks against at most 14.9% for any daily setting, while daily 70/1500 leads on ETFs, the volatile half and the mix.
+
 ### Entry timing on H1
 
 The entry needs SMA 70 rising twice (MA[t] > MA[t−1] > MA[t−2]). Faster entries were tested on H1 with SMA 1500 still rising twice and the sell rule unchanged:
