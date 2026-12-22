@@ -1,12 +1,12 @@
 # ADR 0007: MA slope portfolio on H1 with XEON parking and median lot sizing
 
-**Status:** accepted for the backtest page `docs/backtests/ma-slope-portfolio.html` — SMA 70/1500 on H1 closes, lots of equity ÷ median open-lot count, idle cash in XEON. Before costs it beats buy & hold on stocks and on volatile instruments; on ETFs and calm instruments it does no better than holding. After a 10% tax on gains only the stock portfolios still clearly beat holding. The main open risk is that losing lots are never sold.
+**Status:** accepted for the backtest page `docs/backtests/ma-slope-portfolio.html` — SMA 70/1500 on H1 closes, lots of equity ÷ median open-lot count, idle cash in XEON. Before costs it beats buy & hold on stocks and on volatile instruments; on ETFs and calm instruments it does no better than holding. After income tax and CASS the stock portfolios still clearly beat holding, and the full portfolio beats it only when both are sold at the end. The main open risk is that losing lots are never sold.
 
 ## Context
 
 The page backtests one account trading many instruments with the MA slope signal on Yahoo H1 closes (730 days, Feb 2024 – Dec 2026). The questions were how to size lots across many instruments sharing one pot of cash, which MA lengths to use, which instruments to include, and whether the result holds outside the period it was tuned on.
 
-All figures below come from the page's own script run headless in node, so they match the browser. Unless stated, results start on 2025-01-01, buy on every signal, and use no top-ups. The universe grew during the work (65 → 64 → 89 → 96 instruments), so each figure names the universe it was measured on.
+All figures below come from the page's own script run headless in node, so they match the browser. Unless stated, results start on 2025-01-01, buy on every signal, and use no top-ups. The universe grew during the work (65 → 64 → 89 → 96 → 88 instruments), so each figure names the universe it was measured on.
 
 ## Decision
 
@@ -14,9 +14,9 @@ All figures below come from the page's own script run headless in node, so they 
 - **Cash:** the account starts fully in XEON. Each buy sells XEON; each sale goes back to XEON. A signal is skipped when XEON can't fund a lot.
 - **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money.
 - **Ramp-up:** double lots from the start while XEON can fund two; after the first time it can't, single lots for good.
-- **Top-up:** a configurable amount (default €200) goes into XEON on the first Monday of each month. Return and drawdown are time-weighted; XIRR counts each top-up as a flow.
-- **Costs:** a fee per side (default 0) and tax on each sale's gain net of fees (default 10%), plus the broker rule that orders after a calendar month's turnover passes €100,000 pay 0.2% with a €10 minimum. An option sells everything at the last close so both the strategy and buy & hold pay their tax.
-- **Universe:** S0LR, NESTE, SXR8, EUNK, the deduplicated 91 list, my-lists and the metal ETCs, minus instruments without full H1 history, with fewer than five H1 bars a day, or tracking an index or sector already present. 96 instruments: 45 ETFs, 44 stocks, 7 metal ETCs (plus SGLD, typed ETF).
+- **Top-up:** a configurable amount (default 0) goes into XEON on the first Monday of each month. Return and drawdown are time-weighted; XIRR counts each top-up as a flow.
+- **Costs:** a fee per side (default 0), plus the broker rule that orders after a calendar month's turnover passes €100,000 pay 0.2% with a €10 minimum. Income tax of 6% on each sale's gain net of fees, 3% if the lot was held more than 365 days. CASS once a year on that year's net realised gains: nothing up to €4,500, then €450, €900 or €1,800 above €9,000 and €18,000. An option sells everything at the last close so both the strategy and buy & hold pay their tax.
+- **Universe:** S0LR, NESTE, SXR8, EUNK, the deduplicated 91 list and my-lists, minus instruments without full H1 history, with fewer than five H1 bars a day, or tracking an index or sector already present. 88 instruments: 44 ETFs and 44 stocks. The 8 metals (SGLD and 7 metal ETCs) are a separate portfolio only.
 
 ## Findings
 
@@ -67,7 +67,7 @@ A result is only meaningful once every instrument has finished its warm-up and t
 
 - ETFs on the same base or index (WTEH vs SXRS, 6PSA vs QDVI, VUAA vs SXR8, QDVF vs XUEN, XUHC vs QDVG, IS0E vs ETLX) are kept once, so overlapping exposure doesn't get double lot slots. IWDA stays next to VWCE, as SXR8 does, because All-World adds emerging markets.
 - Thin listings (fewer than five H1 bars a day) were dropped: a 1500-bar MA there spans years, not months.
-- **Crypto ETNs were tested and excluded.** Metals & crypto alone returned −18.6% (−38.3% drawdown, buy & hold −11.7%); Ethereum, Solana, Bitcoin and XRP lots bought near the highs were held through the falls, and the full portfolio dropped from +39.6% to +27.3%. The metal ETCs stay: alone they trail buy & hold (+11.4% vs +18.7%) and cost the full portfolio about 2 points.
+- **Crypto ETNs were tested and excluded.** Metals & crypto alone returned −18.6% (−38.3% drawdown, buy & hold −11.7%); Ethereum, Solana, Bitcoin and XRP lots bought near the highs were held through the falls, and the full portfolio dropped from +39.6% to +27.3%. **Metals were moved out of the main universe.** Alone they trail buy & hold (+7.4% vs +18.3% from 2025 after a flat 10% tax). Removing them from All 96 lifted 70/1500 from +31.8% to +34.7% from 2025 and from +15.9% to +21.1% in 2026 (10% tax), more than it lifted buy & hold (+1.5 and +2.5 points). A metals-only MA grid from 2026 had no stable best region: the top cell (300/900, +11.3%) sat among losing neighbours and half the settings trailed buy & hold.
 
 ### Where it works
 
@@ -95,28 +95,29 @@ A daily version is a different, slower strategy, not a cheaper copy. On All 96 w
 
 ### After costs
 
-70/1500 from 2025, All 96 universe, no top-ups, €20k (return / buy & hold). Under "tax, closed at end" both sides sell everything at the last close and pay tax on it:
+70/1500 from 2025, 88-instrument universe, no top-ups, €20k (return / buy & hold). "Tax" is income tax plus CASS. Under "tax, closed at end" both sides sell everything at the last close and pay tax on it; buy & hold otherwise pays none:
 
-| Portfolio | No costs | 10% tax | 10% tax, closed at end | 0.1% fee + 10% tax |
+| Portfolio | No costs | Tax | Tax, closed at end | 0.1% fee + tax |
 |---|---|---|---|---|
-| All (96) | +37.6% / +34.9% | +31.8% / +34.9% | +31.8% / +31.0% | +27.7% / +34.7% |
-| ETFs (45) | +42.3% / +42.8% | +36.9% / +42.8% | +36.9% / +38.5% | +32.4% / +42.7% |
-| Stocks (44) | +39.5% / +29.7% | +35.8% / +29.7% | +35.8% / +26.0% | +31.6% / +29.5% |
-| Calm half (32) | +27.5% / +29.8% | +24.4% / +29.8% | +24.3% / +26.7% | +21.3% / +29.6% |
-| Volatile half (32) | +50.5% / +45.3% | +41.3% / +45.3% | +41.3% / +40.2% | +36.9% / +45.2% |
-| Volatile half stocks (13) | +53.5% / +25.9% | +40.1% / +25.9% | +40.1% / +22.0% | +36.5% / +25.8% |
+| All (88) | +40.5% / +36.4% | +34.8% / +36.4% | +37.0% / +32.9% | +29.9% / +36.2% |
+| ETFs (44) | +42.7% / +43.0% | +36.7% / +43.0% | +36.6% / +39.5% | +32.4% / +42.9% |
+| Stocks (44) | +39.5% / +29.7% | +35.4% / +29.7% | +37.6% / +26.3% | +31.3% / +29.5% |
+| Calm half (32) | +27.5% / +29.8% | +25.9% / +29.8% | +25.9% / +26.6% | +22.3% / +29.6% |
+| Volatile half (32) | +50.5% / +45.3% | +40.0% / +45.3% | +42.2% / +39.3% | +35.3% / +45.2% |
+| Volatile half stocks (13) | +53.5% / +25.9% | +41.6% / +25.9% | +41.6% / +22.5% | +34.5% / +25.8% |
 
-- **Tax is the large cost.** The strategy realises gains on about 3,300 sales and pays tax as it goes, while buy & hold defers it. Losing lots stay open, so their paper loss (about €2.7k on All) never offsets the tax on the winners: tax falls on gross gains, not net profit.
-- **Comparing like for like narrows the gap.** If buy & hold is also sold at the end, the strategy is level with it on All and the volatile half, still behind on ETFs and the calm half, and well ahead on stocks.
-- **A per-side fee costs about 4 points at 0.1%.** Turnover is about 40× the account in two years with a median lot of about €115.
-- **The turnover tier caps the account size.** Lots are a share of equity, so turnover grows with the account. The busiest month (January 2025) turns over about 3× the account:
+- **Tax is the large cost.** The strategy realises gains on about 3,000 sales and pays tax as it goes, while buy & hold defers it. Almost every lot is sold within a year, so income tax runs at about 6%. Losing lots stay open, so their paper loss (about €2.2k on All) never offsets the tax on the winners.
+- **CASS is a step, not a rate.** On All at €20k, 2025's net gains were €3.5k (no CASS) and 2026's €6.7k (€450, about 2 points of return). Closing the losing lots at the end cut 2026 to €4.4k, under the €4,500 threshold, which is why closing raises the return on All, stocks and the volatile half. Harvesting losses before year end to stay under a band is a real lever the backtest doesn't otherwise use.
+- **Comparing like for like narrows the gap.** If buy & hold is also sold at the end, the strategy is ahead on All (+4.1 points), stocks and the volatile half, and still behind on ETFs and the calm half.
+- **A per-side fee costs about 5 points at 0.1%.** Turnover is about 40× the account in two years with a median lot of about €115.
+- **The turnover tier caps the account size.** Lots are a share of equity, so turnover grows with the account. The busiest month (January 2025) turns over about 3× the account. CASS also takes a bigger bite at €40k, where both years cross a band:
 
-| Account | Months over €100k | Orders at 0.2% / €10 min | Return (fee 0, 10% tax) | Buy & hold |
-|---|---|---|---|---|
-| €20k | 0 | 0 | +31.8% | +34.9% |
-| €40k | 1 | 54 | +29.9% | +34.9% |
-| €60k | 11 | 714 | +18.3% | +34.9% |
-| €100k | 18 | 2,274 | +6.6% | +34.9% |
+| Account | Months over €100k | Orders at 0.2% / €10 min | CASS | Return (fee 0, tax) | Buy & hold |
+|---|---|---|---|---|---|
+| €20k | 0 | 0 | €450 | +34.8% | +36.4% |
+| €40k | 1 | 46 | €1,350 | +31.1% | +36.4% |
+| €60k | 10 | 658 | €1,350 | +21.2% | +36.4% |
+| €100k | 17 | 2,192 | €1,350 | +9.6% | +36.4% |
 
 Above about €35k the account needs a minimum lot size, fewer instruments or a second broker to stay under the tier.
 
@@ -125,4 +126,4 @@ Above about €35k the account needs a minimum lot size, fewer instruments or a 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
 - **Lot sizing drifts with history.** The median open-lot count runs from the start of the data, so a crowded period keeps lots small later; on D1 from 2021 only 62–78% of the account was invested in 2024–2026. A rolling window for the median is untested.
 - **One out-of-sample year.** The 2026 checks are a single trending year. Yahoo's 730-day H1 limit prevents testing H1 on earlier years.
-- **Costs are simplified.** Spreads, FX and moving cash in and out of XEON are not modelled; the tax is a flat rate per sale with no allowance or loss carry-forward.
+- **Costs are simplified.** Spreads, FX and moving cash in and out of XEON are not modelled; income tax is charged per sale with no loss carry-forward, and the final year's CASS is charged on an incomplete year.
