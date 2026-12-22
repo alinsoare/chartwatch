@@ -200,6 +200,19 @@ The strategy main runs on the reports page (openspec ADR 0001) is a D1 ladder: e
 - **Deposits suit the ladder better than a lump sum**, since each one is cash it can deploy at once: it leads on ETFs in both periods and on All in 2026. On stocks it still trails the DCA from 2025 (9.2% vs 17.9%).
 - With the page's own tax MA slope gains about a point of XIRR (All from 2025: €2,747, 23.1%). Early lots are tens of euros; both backtests assume fractional shares with no minimum order. The ladder tool fails when it starts before the first deposit, so both runs start on the first deposit day.
 
+The drawdowns above are time-weighted, so a fall on a small early balance counts as much as one late on. In euros (largest fall in equity minus deposits to date, and that fall as a share of deposits at the trough):
+
+| Portfolio | From | MA slope | Ladder | DCA buy & hold |
+|---|---|---|---|---|
+| All (88) | 2025 | €863 (7.5%) | €1,358 (11.8%) | €979 (8.5%) |
+| ETFs (44) | 2025 | €1,173 (10.2%) | €1,640 (14.3%) | €1,549 (13.5%) |
+| Stocks (44) | 2025 | €733 (6.4%) | €1,094 (9.5%) | €834 (7.3%) |
+| All (88) | 2026 | €388 (7.1%) | €497 (9.0%) | €387 (7.0%) |
+| ETFs (44) | 2026 | €498 (9.1%) | €672 (12.2%) | €571 (10.4%) |
+| Stocks (44) | 2026 | €309 (5.6%) | €436 (7.9%) | €346 (6.3%) |
+
+Every worst fall is in October–November 2026, when the balance is largest. The ladder loses the most in every row (about 40% more than MA slope on All from 2025), since it is nearly always fully deployed in a few large positions; MA slope loses less than the DCA everywhere except All from 2026, where they are level.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
