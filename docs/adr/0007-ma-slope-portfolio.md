@@ -320,6 +320,20 @@ D1, €20,000 start (XIRR / max drawdown):
 - **Shorter cuts hurt stocks** (−3 to −4 points at MA300–500), where ordinary pullbacks trigger them.
 - **On H1 every cut fires too often:** about 310 lots a run at MA1500 and 600–1,200 at the shorter lengths. Entry only needs MA70 above MA1500, so with a shorter cut MA a lot can be cut right after it is bought.
 
+A trailing stop does not help either. On top of the normal exit, once a lot's best close is a target gain above entry, it is sold when its gain falls back by a given share of that best gain (target 10%, giveback 50%: a lot that peaked at +18% is sold at +9%). Average XIRR, H1 / D1, same grids, equal lots (current 18.0% / 12.4%):
+
+| Target \ giveback | 20% | 30% | 40% | 50% | 60% | 70% | 80% | 90% |
+|---|---|---|---|---|---|---|---|---|
+| 5% | 15.1 / 9.7 | 16.2 / 10.2 | 16.4 / 9.9 | 16.5 / 10.9 | 16.8 / 10.3 | 17.4 / 11.2 | 17.4 / 11.1 | 17.4 / 10.9 |
+| 8% | 16.6 / 11.1 | 17.1 / 10.7 | 17.9 / 10.0 | 17.8 / 10.9 | 17.7 / 10.6 | 17.7 / 11.1 | 17.8 / 11.0 | 17.7 / 11.3 |
+| 10% | 17.3 / 11.2 | 17.6 / 11.0 | 18.5 / 10.4 | 18.0 / 10.9 | 18.0 / 10.6 | 18.0 / 11.4 | 18.0 / 11.5 | 17.9 / 11.8 |
+| 14% | 17.8 / 12.1 | 18.0 / 11.6 | 18.4 / 10.8 | 18.3 / 11.2 | 18.3 / 11.1 | 18.1 / 11.8 | 18.0 / 12.0 | 18.0 / 12.2 |
+| 20% | 18.2 / 11.6 | 18.4 / 11.5 | 18.3 / 11.4 | 18.2 / 11.4 | 18.2 / 11.1 | 18.0 / 12.0 | 18.0 / 12.3 | 18.0 / 12.3 |
+
+- **H1 barely moves.** Most lots leave through the normal exit before reaching the target. The best cell (10% / 40%, 9 of 14 wins) sits between 17.6 and 18.0, so it is likely noise; 14% with 40–60% giveback gains 0.3–0.4 points. Drawdowns do not change.
+- **D1 loses in every cell.** D1 lots are held for months, and the stop sells winners during pullbacks the normal exit rides out, leaving the money in XEON until the next signal. Low targets cut average drawdown by up to 2.6 points (5% / 50–70%: −16.8% against −19.4%) at a cost of 1.2–2.1 points a year. The volatile half loses most (10% / 50%: from 2025 with €20,000, 26.1% → 10.1%). The worst run stays at −43.1% (volatile half from 2020), whose lots fell without ever reaching a target.
+- The looser the stop, the closer to the current result: profits come from the few long winners the stop cuts short.
+
 About 28% of buy signals come with the close below MA70 (1,231 of 4,421 on H1 from 2025, 829 of 2,873 on D1 from 2000): the MA turns up because the close dropping out of the window is lower still, typically on a bounce. Skipping them does not help. They are weaker but safer lots, closing at +1.5% (H1) and +4.8% (D1) against +3.1% and +9.2% for buys above MA70, and about half as often still open (H1 from 2025, D1 from 2000). On the same grids, equal lots:
 
 | | Beats current | XIRR change | Drawdown change | Beats buy & hold | Lots kept |
