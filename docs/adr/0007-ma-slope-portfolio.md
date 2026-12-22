@@ -135,7 +135,9 @@ T7 across MA lengths (fast 50–145 × slow 300–1500 from 2025, and fast 70/14
 | Stocks | 12/26, −0.2 pts | 9/26, −1.1 pts |
 | Volatile half stocks | 17/26, +11.9 pts | 16/26, +3.4 pts |
 
-70/1500 is one of T7's best settings; at fast 117–145 it trails by up to 18 points on All, and two rises with T7 lost about 60% on the volatile-half stocks at 117/300, 117/1000 and 117/1500. The volatile-half stocks gain is on 13 instruments, where two rises itself ranges from −5% to +42% across settings. Two rises stays the entry.
+70/1500 is one of T7's best settings; at fast 117–145 it trails by up to 18 points on All, and two rises with T7 lost about 60% on the volatile-half stocks at 117/300, 117/1000 and 117/1500. The volatile-half stocks gain is on 13 instruments, where two rises itself ranges from −5% to +42% across settings.
+
+Started on 2026-01-01 at 70/1500, one rise with T7 trails two rises on 9 of 11 portfolios after tax: All +17.4% vs +20.3%, stocks +15.6% vs +18.9%, ETFs +16.4% vs +17.1%, with deeper drawdowns on 8. Its 2025 lead on All came from 2025 trades. Two rises stays the entry.
 
 ### After costs
 
