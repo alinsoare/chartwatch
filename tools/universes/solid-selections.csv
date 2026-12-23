@@ -1,298 +1,222 @@
 asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_pct,vol,maxdd
-2017-01-01,USETF,score,1,P500.DE,Invesco S&P 500 UCITS ETF,broad,4.1,4.73,88,11.2,15,16.3,-19.2
-2017-01-01,USETF,score,2,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,2.9,3.60,73,9.6,30,13.2,-14.0
-2017-01-01,USETF,score,3,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,8.9,10.54,86,15.1,17,21.2,-37.9
-2017-01-01,USETF,vol,1,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,2.9,3.60,73,9.6,30,13.2,-14.0
-2017-01-01,USETF,vol,2,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,4.7,4.85,87,10.8,34,15.5,-19.6
-2017-01-01,USETF,vol,3,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,8.9,10.54,86,15.1,17,21.2,-37.9
+2017-01-01,USETF,score,1,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,8.9,10.54,86,15.1,17,21.2,-37.9
+2017-01-01,USETF,score,2,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
+2017-01-01,USETF,vol,1,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
+2017-01-01,USETF,vol,2,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,8.9,10.54,86,15.1,17,21.2,-37.9
 2017-01-01,USETF,pool,1,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,6.7,13.49,90,16.1,42,20.8,-34.1
 2017-01-01,USETF,pool,2,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,8.9,10.54,86,15.1,17,21.2,-37.9
-2017-01-01,USETF,pool,3,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,2.9,3.60,73,9.6,30,13.2,-14.0
-2017-01-01,USETF,pool,4,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,8.9,12.43,81,14.5,32,19.9,-43.4
-2017-01-01,USETF,pool,5,P500.DE,Invesco S&P 500 UCITS ETF,broad,4.1,4.73,88,11.2,15,16.3,-19.2
-2017-01-01,USETF,pool,6,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,4.7,4.85,87,10.8,34,15.5,-19.6
-2017-01-01,USETF,pool,7,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
-2017-01-01,USETF,pool,8,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,6.6,10.56,86,18.1,26,22.4,-32.8
-2017-01-01,USETF,pool,9,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,4.6,9.53,85,18.5,33,24.4,-24.9
-2017-01-01,EUETF,score,1,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,5.6,10.97,74,13.3,30,18.1,-28.2
-2017-01-01,EUETF,score,2,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,2.9,6.68,68,12.2,49,16.7,-19.6
-2017-01-01,EUETF,score,3,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,2.9,6.65,71,12.7,58,17.8,-19.5
-2017-01-01,EUETF,score,4,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,5.1,10.37,66,13.7,31,19.2,-26.9
-2017-01-01,EUETF,score,5,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
-2017-01-01,EUETF,score,6,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
-2017-01-01,EUETF,score,7,CG1G.DE,Amundi Dax UCITS ETF,single-country,2.9,12.89,62,14.5,59,20.1,-29.1
-2017-01-01,EUETF,score,8,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,2.9,21.39,42,21.0,50,27.7,-47.1
-2017-01-01,EUETF,vol,1,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,2.9,6.68,68,12.2,49,16.7,-19.6
-2017-01-01,EUETF,vol,2,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,2.9,6.65,71,12.7,58,17.8,-19.5
-2017-01-01,EUETF,vol,3,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,5.6,10.97,74,13.3,30,18.1,-28.2
-2017-01-01,EUETF,vol,4,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,5.1,10.37,66,13.7,31,19.2,-26.9
-2017-01-01,EUETF,vol,5,CG1G.DE,Amundi Dax UCITS ETF,single-country,2.9,12.89,62,14.5,59,20.1,-29.1
-2017-01-01,EUETF,vol,6,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
-2017-01-01,EUETF,vol,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
-2017-01-01,EUETF,vol,8,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,8.9,40.83,40,15.7,100,21.5,-52.6
-2017-01-01,EUETF,vol,9,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
-2017-01-01,EUETF,pool,1,BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,sector,3.0,22.88,30,24.0,49,31.6,-49.7
-2017-01-01,EUETF,pool,2,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,8.2,12.40,71,17.2,27,24.2,-33.9
-2017-01-01,EUETF,pool,3,CG1G.DE,Amundi Dax UCITS ETF,single-country,2.9,12.89,62,14.5,59,20.1,-29.1
-2017-01-01,EUETF,pool,4,DBXD.DE,Xtrackers DAX UCITS ETF 1C,single-country,2.9,13.01,62,15.0,59,20.7,-29.5
-2017-01-01,EUETF,pool,5,DBXI.DE,Xtrackers FTSE MIB,single-country,2.9,17.85,49,19.3,50,26.1,-37.1
-2017-01-01,EUETF,pool,6,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
-2017-01-01,EUETF,pool,7,EL4A.DE,Deka DAX UCITS ETF,single-country,2.9,13.14,60,15.0,59,20.6,-29.9
-2017-01-01,EUETF,pool,8,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,7.1,14.80,62,15.9,38,22.1,-35.0
-2017-01-01,EUETF,pool,9,EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),broad,2.9,10.51,56,13.5,59,18.5,-26.2
-2017-01-01,EUETF,pool,10,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
-2017-01-01,EUETF,pool,11,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,8.9,40.83,40,15.7,100,21.5,-52.6
-2017-01-01,EUETF,pool,12,EXS1.DE,iShares Core DAX UCITS ETF (DE) EUR (Acc),single-country,2.9,13.44,60,15.0,59,20.7,-29.8
-2017-01-01,EUETF,pool,13,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,2.9,6.65,71,12.7,58,17.8,-19.5
-2017-01-01,EUETF,pool,14,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,8.9,51.55,49,24.5,97,34.0,-76.0
-2017-01-01,EUETF,pool,15,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,5.6,10.97,74,13.3,30,18.1,-28.2
-2017-01-01,EUETF,pool,16,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,5.9,42.89,51,22.3,97,27.2,-56.8
-2017-01-01,EUETF,pool,17,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
-2017-01-01,EUETF,pool,18,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,2.9,11.17,55,13.5,59,18.4,-27.0
-2017-01-01,EUETF,pool,19,LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,2.9,14.96,44,15.8,59,21.2,-30.7
-2017-01-01,EUETF,pool,20,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
-2017-01-01,EUETF,pool,21,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,8.9,28.87,57,18.4,97,25.2,-54.2
-2017-01-01,EUETF,pool,22,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,2.9,21.39,42,21.0,50,27.7,-47.1
-2017-01-01,EUETF,pool,23,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,8.9,35.55,59,22.1,97,31.0,-73.1
-2017-01-01,EUETF,pool,24,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,2.9,6.68,68,12.2,49,16.7,-19.6
-2017-01-01,EUETF,pool,25,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,6.7,12.56,66,16.3,33,22.5,-34.2
-2017-01-01,EUETF,pool,26,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,6.7,20.80,60,20.5,46,27.8,-43.6
-2017-01-01,EUETF,pool,27,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,5.1,10.37,66,13.7,31,19.2,-26.9
-2017-01-01,EUETF,pool,28,XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,broad,2.9,11.91,53,15.3,59,20.9,-27.9
-2017-01-01,EUETF,pool,29,XESD.DE,Xtrackers Spain UCITS ETF 1D,single-country,2.9,15.02,39,16.7,58,22.2,-33.1
-2017-01-01,EUETF,pool,30,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,5.6,16.38,63,17.7,40,24.3,-39.1
-2017-01-01,EUETF,pool,31,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,8.9,43.48,50,20.5,97,27.8,-64.2
-2017-01-01,EUETF,pool,32,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,2.9,9.96,56,13.5,59,18.4,-25.3
-2017-01-01,USSTOCK,score,1,CCC3.DE,The Coca-Cola Company,Consumer staples,2.9,4.89,92,13.0,18,18.0,-15.0
-2017-01-01,USSTOCK,score,2,JNJ.DE,Johnson & Johnson,Health care,2.9,5.17,96,12.7,21,18.1,-17.4
-2017-01-01,USSTOCK,score,3,FP3.F,NextEra Energy Inc.,Utilities,2.9,5.44,99,15.3,15,21.8,-15.7
-2017-01-01,USSTOCK,score,4,GCP.DE,General Electric Company,Industrials,2.9,6.64,97,14.3,21,21.9,-21.7
-2017-01-01,USSTOCK,score,5,RY6.F,Realty Income Corporation,Real estate,2.9,9.12,100,15.7,29,22.1,-22.5
-2017-01-01,USSTOCK,score,6,SRB.DE,Starbucks Corporation,Consumer discretionary,2.9,8.96,82,16.8,38,24.7,-20.4
-2017-01-01,USSTOCK,score,7,FB2A.DE,"Meta Platforms, Inc.",Communication,4.5,15.14,97,24.9,23,38.3,-47.0
-2017-01-01,USSTOCK,score,8,PFE.DE,Pfizer Inc.,Health care,2.9,9.37,72,15.1,43,21.9,-23.7
-2017-01-01,USSTOCK,score,9,INL.DE,Intel Corporation,Technology,2.9,10.65,70,17.9,28,25.8,-30.4
-2017-01-01,USSTOCK,score,10,NKE.DE,Nike Inc.,Consumer discretionary,2.9,12.74,78,17.4,38,26.2,-30.2
-2017-01-01,USSTOCK,vol,1,CCC3.DE,The Coca-Cola Company,Consumer staples,2.9,4.89,92,13.0,18,18.0,-15.0
-2017-01-01,USSTOCK,vol,2,JNJ.DE,Johnson & Johnson,Health care,2.9,5.17,96,12.7,21,18.1,-17.4
-2017-01-01,USSTOCK,vol,3,BRYN.DE,Berkshire Hathaway B,Financials,2.9,7.03,75,12.5,57,18.3,-20.2
-2017-01-01,USSTOCK,vol,4,POJN.F,Prologis Inc.,Real estate,2.9,8.18,87,15.6,44,21.5,-24.2
-2017-01-01,USSTOCK,vol,5,FP3.F,NextEra Energy Inc.,Utilities,2.9,5.44,99,15.3,15,21.8,-15.7
-2017-01-01,USSTOCK,vol,6,GCP.DE,General Electric Company,Industrials,2.9,6.64,97,14.3,21,21.9,-21.7
-2017-01-01,USSTOCK,vol,7,PFE.DE,Pfizer Inc.,Health care,2.9,9.37,72,15.1,43,21.9,-23.7
-2017-01-01,USSTOCK,vol,8,RY6.F,Realty Income Corporation,Real estate,2.9,9.12,100,15.7,29,22.1,-22.5
-2017-01-01,USSTOCK,vol,9,SRB.DE,Starbucks Corporation,Consumer discretionary,2.9,8.96,82,16.8,38,24.7,-20.4
-2017-01-01,USSTOCK,vol,10,APC.DE,Apple Inc.,Technology,2.9,15.16,58,17.7,58,25.5,-35.0
-2017-01-01,USSTOCK,pool,1,APC.DE,Apple Inc.,Technology,2.9,15.16,58,17.7,58,25.5,-35.0
-2017-01-01,USSTOCK,pool,2,BRYN.DE,Berkshire Hathaway B,Financials,2.9,7.03,75,12.5,57,18.3,-20.2
-2017-01-01,USSTOCK,pool,3,CAT1.DE,Caterpillar Inc.,Industrials,2.9,16.23,41,19.1,67,27.2,-38.8
-2017-01-01,USSTOCK,pool,4,CCC3.DE,The Coca-Cola Company,Consumer staples,2.9,4.89,92,13.0,18,18.0,-15.0
-2017-01-01,USSTOCK,pool,5,FB2A.DE,"Meta Platforms, Inc.",Communication,4.5,15.14,97,24.9,23,38.3,-47.0
-2017-01-01,USSTOCK,pool,6,FP3.F,NextEra Energy Inc.,Utilities,2.9,5.44,99,15.3,15,21.8,-15.7
-2017-01-01,USSTOCK,pool,7,GCP.DE,General Electric Company,Industrials,2.9,6.64,97,14.3,21,21.9,-21.7
-2017-01-01,USSTOCK,pool,8,INL.DE,Intel Corporation,Technology,2.9,10.65,70,17.9,28,25.8,-30.4
-2017-01-01,USSTOCK,pool,9,JNJ.DE,Johnson & Johnson,Health care,2.9,5.17,96,12.7,21,18.1,-17.4
-2017-01-01,USSTOCK,pool,10,NKE.DE,Nike Inc.,Consumer discretionary,2.9,12.74,78,17.4,38,26.2,-30.2
-2017-01-01,USSTOCK,pool,11,NMM.DE,Newmont Mining Corp.,Materials,2.9,19.17,80,28.8,27,41.2,-44.6
-2017-01-01,USSTOCK,pool,12,PFE.DE,Pfizer Inc.,Health care,2.9,9.37,72,15.1,43,21.9,-23.7
-2017-01-01,USSTOCK,pool,13,POJN.F,Prologis Inc.,Real estate,2.9,8.18,87,15.6,44,21.5,-24.2
-2017-01-01,USSTOCK,pool,14,RY6.F,Realty Income Corporation,Real estate,2.9,9.12,100,15.7,29,22.1,-22.5
-2017-01-01,USSTOCK,pool,15,SRB.DE,Starbucks Corporation,Consumer discretionary,2.9,8.96,82,16.8,38,24.7,-20.4
-2017-01-01,USSTOCK,pool,16,TL0.DE,"Tesla, Inc.",Consumer discretionary,6.4,20.53,82,35.6,23,52.5,-49.4
-2017-01-01,USSTOCK,pool,17,WDP.DE,The Walt Disney Company,Communication,2.9,14.14,55,16.4,38,43.9,-31.0
+2017-01-01,USETF,pool,3,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,8.9,12.43,81,14.5,32,19.9,-43.4
+2017-01-01,USETF,pool,4,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
+2017-01-01,USETF,pool,5,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,6.6,10.56,86,18.1,26,22.4,-32.8
+2017-01-01,EUETF,score,1,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
+2017-01-01,EUETF,score,2,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
+2017-01-01,EUETF,score,3,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,6.7,20.80,60,20.5,46,27.8,-43.6
+2017-01-01,EUETF,score,4,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
+2017-01-01,EUETF,score,5,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
+2017-01-01,EUETF,vol,1,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
+2017-01-01,EUETF,vol,2,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
+2017-01-01,EUETF,vol,3,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,8.9,40.83,40,15.7,100,21.5,-52.6
+2017-01-01,EUETF,vol,4,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
+2017-01-01,EUETF,vol,5,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
+2017-01-01,EUETF,vol,6,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,8.9,43.48,50,20.5,97,27.8,-64.2
+2017-01-01,EUETF,pool,1,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,8.2,12.40,71,17.2,27,24.2,-33.9
+2017-01-01,EUETF,pool,2,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
+2017-01-01,EUETF,pool,3,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,7.1,14.80,62,15.9,38,22.1,-35.0
+2017-01-01,EUETF,pool,4,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
+2017-01-01,EUETF,pool,5,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,8.9,40.83,40,15.7,100,21.5,-52.6
+2017-01-01,EUETF,pool,6,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,8.9,51.55,49,24.5,97,34.0,-76.0
+2017-01-01,EUETF,pool,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
+2017-01-01,EUETF,pool,8,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
+2017-01-01,EUETF,pool,9,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,8.9,28.87,57,18.4,97,25.2,-54.2
+2017-01-01,EUETF,pool,10,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,8.9,35.55,59,22.1,97,31.0,-73.1
+2017-01-01,EUETF,pool,11,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,6.7,12.56,66,16.3,33,22.5,-34.2
+2017-01-01,EUETF,pool,12,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,6.7,20.80,60,20.5,46,27.8,-43.6
+2017-01-01,EUETF,pool,13,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,8.9,43.48,50,20.5,97,27.8,-64.2
+2017-01-01,USSTOCK,score,1,TL0.DE,"Tesla, Inc.",Consumer discretionary,6.4,20.53,82,35.6,23,52.5,-49.4
+2017-01-01,USSTOCK,vol,1,TL0.DE,"Tesla, Inc.",Consumer discretionary,6.4,20.53,82,35.6,23,52.5,-49.4
+2017-01-01,USSTOCK,pool,1,TL0.DE,"Tesla, Inc.",Consumer discretionary,6.4,20.53,82,35.6,23,52.5,-49.4
 2017-01-01,EUSTOCK,score,1,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
-2017-01-01,EUSTOCK,score,2,VNA.DE,Vonovia SE,Real estate,3.4,7.50,98,16.8,13,24.6,-24.9
-2017-01-01,EUSTOCK,score,3,AI.PA,Air Liquide,Materials,10.0,13.80,71,17.4,26,24.5,-41.2
-2017-01-01,EUSTOCK,score,4,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
-2017-01-01,EUSTOCK,score,5,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
-2017-01-01,EUSTOCK,score,6,OR.PA,L'Oréal,Consumer staples,10.0,18.69,65,16.9,46,24.5,-52.7
-2017-01-01,EUSTOCK,score,7,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
-2017-01-01,EUSTOCK,score,8,ASML.AS,ASML Holding N.V.,Technology,10.0,21.28,75,23.4,25,33.4,-59.4
-2017-01-01,EUSTOCK,score,9,NZM2.F,Novozymes,Materials,2.9,14.66,59,22.5,50,29.5,-38.2
-2017-01-01,EUSTOCK,score,10,BAKA.F,Bankinter,Financials,2.9,10.95,53,20.7,68,29.6,-24.9
+2017-01-01,EUSTOCK,score,2,AI.PA,Air Liquide,Materials,10.0,13.80,71,17.4,26,24.5,-41.2
+2017-01-01,EUSTOCK,score,3,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
+2017-01-01,EUSTOCK,score,4,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
+2017-01-01,EUSTOCK,score,5,OR.PA,L'Oréal,Consumer staples,10.0,18.69,65,16.9,46,24.5,-52.7
+2017-01-01,EUSTOCK,score,6,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
+2017-01-01,EUSTOCK,score,7,ASML.AS,ASML Holding N.V.,Technology,10.0,21.28,75,23.4,25,33.4,-59.4
+2017-01-01,EUSTOCK,score,8,SAN.PA,Sanofi,Health care,10.0,23.75,55,19.0,55,26.2,-47.1
+2017-01-01,EUSTOCK,score,9,SU.PA,Schneider Electric S.E.,Industrials,10.0,25.25,55,25.2,34,35.7,-63.4
+2017-01-01,EUSTOCK,score,10,AIR.DE,Airbus SE,Industrials,10.0,27.94,68,25.7,51,36.7,-68.1
 2017-01-01,EUSTOCK,vol,1,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
 2017-01-01,EUSTOCK,vol,2,OR.PA,L'Oréal,Consumer staples,10.0,18.69,65,16.9,46,24.5,-52.7
 2017-01-01,EUSTOCK,vol,3,AI.PA,Air Liquide,Materials,10.0,13.80,71,17.4,26,24.5,-41.2
-2017-01-01,EUSTOCK,vol,4,VNA.DE,Vonovia SE,Real estate,3.4,7.50,98,16.8,13,24.6,-24.9
-2017-01-01,EUSTOCK,vol,5,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
-2017-01-01,EUSTOCK,vol,6,SAN.PA,Sanofi,Health care,10.0,23.75,55,19.0,55,26.2,-47.1
-2017-01-01,EUSTOCK,vol,7,TTE.PA,TotalEnergies,Energy,10.0,32.22,41,19.5,95,27.4,-51.8
-2017-01-01,EUSTOCK,vol,8,ENI.DE,ENI,Energy,2.9,25.98,4,20.6,86,28.6,-46.7
-2017-01-01,EUSTOCK,vol,9,NZM2.F,Novozymes,Materials,2.9,14.66,59,22.5,50,29.5,-38.2
-2017-01-01,EUSTOCK,vol,10,BAKA.F,Bankinter,Financials,2.9,10.95,53,20.7,68,29.6,-24.9
+2017-01-01,EUSTOCK,vol,4,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
+2017-01-01,EUSTOCK,vol,5,SAN.PA,Sanofi,Health care,10.0,23.75,55,19.0,55,26.2,-47.1
+2017-01-01,EUSTOCK,vol,6,TTE.PA,TotalEnergies,Energy,10.0,32.22,41,19.5,95,27.4,-51.8
+2017-01-01,EUSTOCK,vol,7,ENEL.MI,Enel,Utilities,10.0,46.81,42,21.8,96,29.8,-72.4
+2017-01-01,EUSTOCK,vol,8,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
+2017-01-01,EUSTOCK,vol,9,IBE.MC,Iberdrola,Utilities,10.0,50.92,47,21.9,92,30.3,-77.7
+2017-01-01,EUSTOCK,vol,10,CA.PA,Carrefour SA,Consumer staples,10.0,51.23,46,22.6,97,31.5,-77.5
 2017-01-01,EUSTOCK,pool,1,AI.PA,Air Liquide,Materials,10.0,13.80,71,17.4,26,24.5,-41.2
 2017-01-01,EUSTOCK,pool,2,AIR.DE,Airbus SE,Industrials,10.0,27.94,68,25.7,51,36.7,-68.1
 2017-01-01,EUSTOCK,pool,3,ALV.DE,Allianz,Financials,10.0,40.57,58,24.4,95,34.8,-73.9
 2017-01-01,EUSTOCK,pool,4,ASML.AS,ASML Holding N.V.,Technology,10.0,21.28,75,23.4,25,33.4,-59.4
-2017-01-01,EUSTOCK,pool,5,BAKA.F,Bankinter,Financials,2.9,10.95,53,20.7,68,29.6,-24.9
-2017-01-01,EUSTOCK,pool,6,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,51.02,57,23.6,92,31.7,-75.1
-2017-01-01,EUSTOCK,pool,7,BNP.PA,BNP Paribas,Financials,10.0,47.40,44,30.9,96,43.6,-77.3
-2017-01-01,EUSTOCK,pool,8,CA.PA,Carrefour SA,Consumer staples,10.0,51.23,46,22.6,97,31.5,-77.5
-2017-01-01,EUSTOCK,pool,9,ENEL.MI,Enel,Utilities,10.0,46.81,42,21.8,96,29.8,-72.4
-2017-01-01,EUSTOCK,pool,10,ENI.DE,ENI,Energy,2.9,25.98,4,20.6,86,28.6,-46.7
-2017-01-01,EUSTOCK,pool,11,IBE.MC,Iberdrola,Utilities,10.0,50.92,47,21.9,92,30.3,-77.7
-2017-01-01,EUSTOCK,pool,12,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,41.08,35,22.3,92,31.8,-70.6
-2017-01-01,EUSTOCK,pool,13,IES.DE,Intesa Sanpaolo,Financials,2.9,24.28,51,30.2,50,41.4,-56.8
-2017-01-01,EUSTOCK,pool,14,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
-2017-01-01,EUSTOCK,pool,15,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
-2017-01-01,EUSTOCK,pool,16,MPI0.F,Banca Monte dei Paschi,Financials,2.9,79.51,0,67.9,87,92.1,-98.6
-2017-01-01,EUSTOCK,pool,17,NDX1.DE,Nordex SE,Industrials,10.0,66.04,46,38.7,92,55.1,-93.1
-2017-01-01,EUSTOCK,pool,18,NESTE.HE,Neste Oyj,Energy,10.0,50.04,62,26.1,87,36.6,-79.2
-2017-01-01,EUSTOCK,pool,19,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
-2017-01-01,EUSTOCK,pool,20,NZM2.F,Novozymes,Materials,2.9,14.66,59,22.5,50,29.5,-38.2
-2017-01-01,EUSTOCK,pool,21,OR.PA,L'Oréal,Consumer staples,10.0,18.69,65,16.9,46,24.5,-52.7
-2017-01-01,EUSTOCK,pool,22,RHM.DE,Rheinmetall AG,Industrials,10.0,39.58,53,28.6,97,39.7,-77.3
-2017-01-01,EUSTOCK,pool,23,SAN.MC,Banco Santander,Financials,10.0,48.68,34,27.7,91,38.4,-76.0
-2017-01-01,EUSTOCK,pool,24,SAN.PA,Sanofi,Health care,10.0,23.75,55,19.0,55,26.2,-47.1
-2017-01-01,EUSTOCK,pool,25,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
-2017-01-01,EUSTOCK,pool,26,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,28.87,59,22.6,91,31.7,-68.0
-2017-01-01,EUSTOCK,pool,27,SU.PA,Schneider Electric S.E.,Industrials,10.0,25.25,55,25.2,34,35.7,-63.4
-2017-01-01,EUSTOCK,pool,28,TTE.PA,TotalEnergies,Energy,10.0,32.22,41,19.5,95,27.4,-51.8
-2017-01-01,EUSTOCK,pool,29,VNA.DE,Vonovia SE,Real estate,3.4,7.50,98,16.8,13,24.6,-24.9
+2017-01-01,EUSTOCK,pool,5,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,51.02,57,23.6,92,31.7,-75.1
+2017-01-01,EUSTOCK,pool,6,BNP.PA,BNP Paribas,Financials,10.0,47.40,44,30.9,96,43.6,-77.3
+2017-01-01,EUSTOCK,pool,7,CA.PA,Carrefour SA,Consumer staples,10.0,51.23,46,22.6,97,31.5,-77.5
+2017-01-01,EUSTOCK,pool,8,ENEL.MI,Enel,Utilities,10.0,46.81,42,21.8,96,29.8,-72.4
+2017-01-01,EUSTOCK,pool,9,IBE.MC,Iberdrola,Utilities,10.0,50.92,47,21.9,92,30.3,-77.7
+2017-01-01,EUSTOCK,pool,10,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,41.08,35,22.3,92,31.8,-70.6
+2017-01-01,EUSTOCK,pool,11,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
+2017-01-01,EUSTOCK,pool,12,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
+2017-01-01,EUSTOCK,pool,13,NDX1.DE,Nordex SE,Industrials,10.0,66.04,46,38.7,92,55.1,-93.1
+2017-01-01,EUSTOCK,pool,14,NESTE.HE,Neste Oyj,Energy,10.0,50.04,62,26.1,87,36.6,-79.2
+2017-01-01,EUSTOCK,pool,15,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
+2017-01-01,EUSTOCK,pool,16,OR.PA,L'Oréal,Consumer staples,10.0,18.69,65,16.9,46,24.5,-52.7
+2017-01-01,EUSTOCK,pool,17,RHM.DE,Rheinmetall AG,Industrials,10.0,39.58,53,28.6,97,39.7,-77.3
+2017-01-01,EUSTOCK,pool,18,SAN.MC,Banco Santander,Financials,10.0,48.68,34,27.7,91,38.4,-76.0
+2017-01-01,EUSTOCK,pool,19,SAN.PA,Sanofi,Health care,10.0,23.75,55,19.0,55,26.2,-47.1
+2017-01-01,EUSTOCK,pool,20,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
+2017-01-01,EUSTOCK,pool,21,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,28.87,59,22.6,91,31.7,-68.0
+2017-01-01,EUSTOCK,pool,22,SU.PA,Schneider Electric S.E.,Industrials,10.0,25.25,55,25.2,34,35.7,-63.4
+2017-01-01,EUSTOCK,pool,23,TTE.PA,TotalEnergies,Energy,10.0,32.22,41,19.5,95,27.4,-51.8
+2017-01-01,MIX,score,1,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
+2017-01-01,MIX,score,2,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
+2017-01-01,MIX,score,3,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,6.6,10.56,86,18.1,26,22.4,-32.8
+2017-01-01,MIX,score,4,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
+2017-01-01,MIX,score,5,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
+2017-01-01,MIX,score,6,TL0.DE,"Tesla, Inc.",Consumer discretionary,6.4,20.53,82,35.6,23,52.5,-49.4
+2017-01-01,MIX,score,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
+2017-01-01,MIX,score,8,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
+2017-01-01,MIX,score,9,ASML.AS,ASML Holding N.V.,Technology,10.0,21.28,75,23.4,25,33.4,-59.4
+2017-01-01,MIX,score,10,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
+2017-01-01,MIX,score,11,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,6.7,20.80,60,20.5,46,27.8,-43.6
+2017-01-01,MIX,score,12,SU.PA,Schneider Electric S.E.,Industrials,10.0,25.25,55,25.2,34,35.7,-63.4
+2017-01-01,MIX,score,13,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
+2017-01-01,MIX,score,14,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,28.87,59,22.6,91,31.7,-68.0
+2017-01-01,MIX,score,15,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
+2017-01-01,MIX,vol,1,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
+2017-01-01,MIX,vol,2,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
+2017-01-01,MIX,vol,3,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
+2017-01-01,MIX,vol,4,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,8.9,40.83,40,15.7,100,21.5,-52.6
+2017-01-01,MIX,vol,5,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,6.6,10.56,86,18.1,26,22.4,-32.8
+2017-01-01,MIX,vol,6,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
+2017-01-01,MIX,vol,7,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
+2017-01-01,MIX,vol,8,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
+2017-01-01,MIX,vol,9,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
+2017-01-01,MIX,vol,10,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,8.9,43.48,50,20.5,97,27.8,-64.2
+2017-01-01,MIX,vol,11,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
+2017-01-01,MIX,vol,12,CA.PA,Carrefour SA,Consumer staples,10.0,51.23,46,22.6,97,31.5,-77.5
+2017-01-01,MIX,vol,13,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,28.87,59,22.6,91,31.7,-68.0
+2017-01-01,MIX,vol,14,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,51.02,57,23.6,92,31.7,-75.1
+2017-01-01,MIX,vol,15,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
+2017-01-01,MIX,vol,16,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,41.08,35,22.3,92,31.8,-70.6
+2017-01-01,MIX,vol,17,ASML.AS,ASML Holding N.V.,Technology,10.0,21.28,75,23.4,25,33.4,-59.4
+2017-01-01,MIX,vol,18,SU.PA,Schneider Electric S.E.,Industrials,10.0,25.25,55,25.2,34,35.7,-63.4
+2017-01-01,MIX,vol,19,NESTE.HE,Neste Oyj,Energy,10.0,50.04,62,26.1,87,36.6,-79.2
+2017-01-01,MIX,vol,20,RHM.DE,Rheinmetall AG,Industrials,10.0,39.58,53,28.6,97,39.7,-77.3
+2017-01-01,MIX,pool,1,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,8.2,12.40,71,17.2,27,24.2,-33.9
+2017-01-01,MIX,pool,2,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,6.0,11.81,71,14.3,37,20.1,-30.7
+2017-01-01,MIX,pool,3,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,7.1,14.80,62,15.9,38,22.1,-35.0
+2017-01-01,MIX,pool,4,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,8.9,31.52,43,19.0,97,26.4,-51.2
+2017-01-01,MIX,pool,5,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,8.9,40.83,40,15.7,100,21.5,-52.6
+2017-01-01,MIX,pool,6,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,8.9,51.55,49,24.5,97,34.0,-76.0
+2017-01-01,MIX,pool,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,7.6,14.40,61,14.6,42,20.2,-31.8
+2017-01-01,MIX,pool,8,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,8.9,33.78,44,19.4,97,26.9,-58.8
+2017-01-01,MIX,pool,9,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,8.9,28.87,57,18.4,97,25.2,-54.2
+2017-01-01,MIX,pool,10,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,8.9,35.55,59,22.1,97,31.0,-73.1
+2017-01-01,MIX,pool,11,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,6.7,12.56,66,16.3,33,22.5,-34.2
+2017-01-01,MIX,pool,12,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,6.7,20.80,60,20.5,46,27.8,-43.6
+2017-01-01,MIX,pool,13,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,8.9,43.48,50,20.5,97,27.8,-64.2
+2017-01-01,MIX,pool,14,ASML.AS,ASML Holding N.V.,Technology,10.0,21.28,75,23.4,25,33.4,-59.4
+2017-01-01,MIX,pool,15,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,51.02,57,23.6,92,31.7,-75.1
+2017-01-01,MIX,pool,16,CA.PA,Carrefour SA,Consumer staples,10.0,51.23,46,22.6,97,31.5,-77.5
+2017-01-01,MIX,pool,17,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,41.08,35,22.3,92,31.8,-70.6
+2017-01-01,MIX,pool,18,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,6.49,95,15.1,10,23.5,-29.3
+2017-01-01,MIX,pool,19,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,16.79,63,20.9,25,30.1,-55.9
+2017-01-01,MIX,pool,20,NDX1.DE,Nordex SE,Industrials,10.0,66.04,46,38.7,92,55.1,-93.1
+2017-01-01,MIX,pool,21,NESTE.HE,Neste Oyj,Energy,10.0,50.04,62,26.1,87,36.6,-79.2
+2017-01-01,MIX,pool,22,NOV.DE,Novo Nordisk A/S,Health care,10.0,11.68,79,22.6,18,31.7,-46.1
+2017-01-01,MIX,pool,23,RHM.DE,Rheinmetall AG,Industrials,10.0,39.58,53,28.6,97,39.7,-77.3
+2017-01-01,MIX,pool,24,SAP.DE,SAP SE,Technology,10.0,15.62,69,18.1,41,25.0,-44.5
+2017-01-01,MIX,pool,25,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,28.87,59,22.6,91,31.7,-68.0
+2017-01-01,MIX,pool,26,SU.PA,Schneider Electric S.E.,Industrials,10.0,25.25,55,25.2,34,35.7,-63.4
+2017-01-01,MIX,pool,27,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,6.7,13.49,90,16.1,42,20.8,-34.1
+2017-01-01,MIX,pool,28,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,8.9,12.43,81,14.5,32,19.9,-43.4
+2017-01-01,MIX,pool,29,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,6.5,9.79,86,15.5,28,19.1,-31.1
+2017-01-01,MIX,pool,30,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,6.6,10.56,86,18.1,26,22.4,-32.8
+2017-01-01,MIX,pool,31,TL0.DE,"Tesla, Inc.",Consumer discretionary,6.4,20.53,82,35.6,23,52.5,-49.4
 2020-01-01,USETF,score,1,P500.DE,Invesco S&P 500 UCITS ETF,broad,7.1,4.48,92,10.6,11,15.1,-19.2
-2020-01-01,USETF,score,2,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,4.0,4.57,100,12.7,12,18.0,-20.0
-2020-01-01,USETF,score,3,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,5.9,4.03,83,9.2,15,12.7,-17.5
-2020-01-01,USETF,score,4,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,4.0,4.92,93,11.0,14,15.5,-15.4
-2020-01-01,USETF,score,5,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.85,95,12.2,9,17.3,-23.1
-2020-01-01,USETF,score,6,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,5.5,5.06,87,10.3,26,14.5,-17.9
-2020-01-01,USETF,score,7,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,3.1,5.72,79,10.7,26,15.2,-18.7
-2020-01-01,USETF,vol,1,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,5.9,4.03,83,9.2,15,12.7,-17.5
-2020-01-01,USETF,vol,2,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,5.5,5.06,87,10.3,26,14.5,-17.9
-2020-01-01,USETF,vol,3,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,7.7,4.69,89,10.4,21,14.7,-19.6
-2020-01-01,USETF,vol,4,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,3.1,5.72,79,10.7,26,15.2,-18.7
-2020-01-01,USETF,vol,5,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,4.0,4.92,93,11.0,14,15.5,-15.4
-2020-01-01,USETF,vol,6,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.85,95,12.2,9,17.3,-23.1
-2020-01-01,USETF,vol,7,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,4.0,4.57,100,12.7,12,18.0,-20.0
-2020-01-01,USETF,vol,8,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,4.8,10.58,63,14.2,33,19.8,-31.1
-2020-01-01,USETF,pool,1,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,4.0,6.90,91,19.3,26,27.0,-18.0
-2020-01-01,USETF,pool,2,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,9.7,11.44,92,14.4,29,18.9,-34.1
-2020-01-01,USETF,pool,3,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.85,95,12.2,9,17.3,-23.1
-2020-01-01,USETF,pool,4,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,5.9,4.03,83,9.2,15,12.7,-17.5
-2020-01-01,USETF,pool,5,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,5.43,89,10.7,16,15.0,-20.7
-2020-01-01,USETF,pool,6,P500.DE,Invesco S&P 500 UCITS ETF,broad,7.1,4.48,92,10.6,11,15.1,-19.2
-2020-01-01,USETF,pool,7,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,5.5,5.06,87,10.3,26,14.5,-17.9
-2020-01-01,USETF,pool,8,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,4.0,4.57,100,12.7,12,18.0,-20.0
-2020-01-01,USETF,pool,9,QDVE.F,iShares S&P 500 Information Technology Sector UCITS ETF (Acc),sector,4.0,8.04,99,16.8,23,23.9,-24.8
-2020-01-01,USETF,pool,10,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,4.0,15.49,43,14.8,76,20.8,-29.4
-2020-01-01,USETF,pool,11,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,4.0,4.92,93,11.0,14,15.5,-15.4
-2020-01-01,USETF,pool,12,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,4.0,5.99,90,13.3,19,18.9,-19.9
-2020-01-01,USETF,pool,13,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,3.1,5.72,79,10.7,26,15.2,-18.7
-2020-01-01,USETF,pool,14,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,7.7,4.69,89,10.4,21,14.7,-19.6
-2020-01-01,USETF,pool,15,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,9.5,8.44,89,13.9,19,17.5,-31.1
-2020-01-01,USETF,pool,16,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,9.6,9.11,91,16.3,18,20.8,-32.8
-2020-01-01,USETF,pool,17,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,7.6,7.92,88,15.6,20,20.7,-24.9
-2020-01-01,USETF,pool,18,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,4.4,15.76,50,17.5,69,24.6,-29.4
-2020-01-01,USETF,pool,19,ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,sector,4.4,7.94,89,14.0,35,19.2,-20.9
-2020-01-01,USETF,pool,20,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,4.4,6.89,99,14.9,17,21.0,-19.8
-2020-01-01,USETF,pool,21,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,4.8,10.58,63,14.2,33,19.8,-31.1
-2020-01-01,EUETF,score,1,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,5.2,7.11,71,12.1,30,16.7,-23.2
-2020-01-01,EUETF,score,2,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,5.9,7.26,67,10.5,32,14.4,-23.6
-2020-01-01,EUETF,score,3,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,5.9,7.79,73,11.0,34,15.1,-25.3
-2020-01-01,EUETF,score,4,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,5.9,7.04,68,11.2,32,15.6,-22.9
-2020-01-01,EUETF,score,5,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,4.4,8.00,71,11.8,38,16.4,-23.3
-2020-01-01,EUETF,score,6,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
-2020-01-01,EUETF,score,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
-2020-01-01,EUETF,score,8,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,16.03,60,15.8,25,22.1,-41.8
-2020-01-01,EUETF,score,9,IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,4.9,11.89,55,12.6,56,17.0,-31.3
-2020-01-01,EUETF,vol,1,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,5.9,7.26,67,10.5,32,14.4,-23.6
-2020-01-01,EUETF,vol,2,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,5.9,8.58,76,10.9,46,15.0,-27.0
-2020-01-01,EUETF,vol,3,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,5.9,7.04,68,11.2,32,15.6,-22.9
-2020-01-01,EUETF,vol,4,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,4.4,8.00,71,11.8,38,16.4,-23.3
-2020-01-01,EUETF,vol,5,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,16.76,49,12.1,99,16.6,-29.9
-2020-01-01,EUETF,vol,6,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,5.2,7.11,71,12.1,30,16.7,-23.2
-2020-01-01,EUETF,vol,7,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,4.9,11.87,56,12.4,56,16.8,-31.5
-2020-01-01,EUETF,vol,8,CG1G.DE,Amundi Dax UCITS ETF,single-country,5.9,11.29,62,12.3,35,17.0,-29.1
-2020-01-01,EUETF,vol,9,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
-2020-01-01,EUETF,vol,10,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
+2020-01-01,USETF,score,2,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.85,95,12.2,9,17.3,-23.1
+2020-01-01,USETF,vol,1,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,7.7,4.69,89,10.4,21,14.7,-19.6
+2020-01-01,USETF,vol,2,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.85,95,12.2,9,17.3,-23.1
+2020-01-01,USETF,pool,1,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,9.7,11.44,92,14.4,29,18.9,-34.1
+2020-01-01,USETF,pool,2,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.85,95,12.2,9,17.3,-23.1
+2020-01-01,USETF,pool,3,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,5.43,89,10.7,16,15.0,-20.7
+2020-01-01,USETF,pool,4,P500.DE,Invesco S&P 500 UCITS ETF,broad,7.1,4.48,92,10.6,11,15.1,-19.2
+2020-01-01,USETF,pool,5,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,7.7,4.69,89,10.4,21,14.7,-19.6
+2020-01-01,USETF,pool,6,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,9.5,8.44,89,13.9,19,17.5,-31.1
+2020-01-01,USETF,pool,7,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,9.6,9.11,91,16.3,18,20.8,-32.8
+2020-01-01,USETF,pool,8,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,7.6,7.92,88,15.6,20,20.7,-24.9
+2020-01-01,EUETF,score,1,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
+2020-01-01,EUETF,score,2,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
+2020-01-01,EUETF,score,3,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,8.6,10.55,72,11.8,55,16.0,-28.2
+2020-01-01,EUETF,score,4,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
+2020-01-01,EUETF,score,5,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
+2020-01-01,EUETF,score,6,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,16.03,60,15.8,25,22.1,-41.8
+2020-01-01,EUETF,score,7,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,9.7,18.30,63,18.0,32,24.5,-43.6
+2020-01-01,EUETF,score,8,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
+2020-01-01,EUETF,vol,1,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,8.6,10.55,72,11.8,55,16.0,-28.2
+2020-01-01,EUETF,vol,2,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,16.76,49,12.1,99,16.6,-29.9
+2020-01-01,EUETF,vol,3,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
+2020-01-01,EUETF,vol,4,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
+2020-01-01,EUETF,vol,5,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
+2020-01-01,EUETF,vol,6,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
+2020-01-01,EUETF,vol,7,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
+2020-01-01,EUETF,vol,8,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,21.97,58,16.9,55,23.1,-49.2
 2020-01-01,EUETF,pool,1,BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,sector,6.0,24.53,42,19.6,75,26.6,-49.7
 2020-01-01,EUETF,pool,2,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,10.0,10.85,70,14.0,22,19.6,-33.0
-2020-01-01,EUETF,pool,3,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,4.9,11.87,56,12.4,56,16.8,-31.5
-2020-01-01,EUETF,pool,4,CG1G.DE,Amundi Dax UCITS ETF,single-country,5.9,11.29,62,12.3,35,17.0,-29.1
-2020-01-01,EUETF,pool,5,DBXD.DE,Xtrackers DAX UCITS ETF 1C,single-country,5.9,11.47,61,12.6,35,17.4,-29.5
-2020-01-01,EUETF,pool,6,DBXI.DE,Xtrackers FTSE MIB,single-country,5.9,15.46,59,15.6,42,21.4,-37.1
-2020-01-01,EUETF,pool,7,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
-2020-01-01,EUETF,pool,8,EL4A.DE,Deka DAX UCITS ETF,single-country,5.9,11.59,60,12.6,35,17.4,-29.9
-2020-01-01,EUETF,pool,9,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,4.4,8.00,71,11.8,38,16.4,-23.3
-2020-01-01,EUETF,pool,10,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,13.73,61,14.3,47,19.8,-35.0
-2020-01-01,EUETF,pool,11,EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),broad,5.9,8.15,73,11.0,35,15.1,-26.2
-2020-01-01,EUETF,pool,12,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
-2020-01-01,EUETF,pool,13,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,16.76,49,12.1,99,16.6,-29.9
-2020-01-01,EUETF,pool,14,EXS1.DE,iShares Core DAX UCITS ETF (DE) EUR (Acc),single-country,5.9,11.77,59,12.7,35,17.5,-29.8
-2020-01-01,EUETF,pool,15,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,5.9,7.04,68,11.2,32,15.6,-22.9
-2020-01-01,EUETF,pool,16,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,28.82,48,18.3,97,25.3,-50.9
-2020-01-01,EUETF,pool,17,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,8.6,10.55,72,11.8,55,16.0,-28.2
-2020-01-01,EUETF,pool,18,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,8.9,40.81,53,19.5,98,24.4,-56.8
-2020-01-01,EUETF,pool,19,IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,4.9,11.89,55,12.6,56,17.0,-31.3
-2020-01-01,EUETF,pool,20,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
-2020-01-01,EUETF,pool,21,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,5.2,7.11,71,12.1,30,16.7,-23.2
-2020-01-01,EUETF,pool,22,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,5.9,8.58,76,10.9,46,15.0,-27.0
-2020-01-01,EUETF,pool,23,LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,5.9,13.84,52,12.9,80,17.4,-30.7
-2020-01-01,EUETF,pool,24,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,25.01,46,16.1,100,22.1,-52.1
-2020-01-01,EUETF,pool,25,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,14.55,59,14.4,47,19.7,-35.1
-2020-01-01,EUETF,pool,26,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,5.9,23.66,45,17.1,75,22.9,-47.1
-2020-01-01,EUETF,pool,27,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,16.03,60,15.8,25,22.1,-41.8
-2020-01-01,EUETF,pool,28,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,5.9,7.26,67,10.5,32,14.4,-23.6
-2020-01-01,EUETF,pool,29,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,9.7,10.97,70,14.4,23,19.9,-34.2
-2020-01-01,EUETF,pool,30,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,9.7,18.30,63,18.0,32,24.5,-43.6
-2020-01-01,EUETF,pool,31,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
-2020-01-01,EUETF,pool,32,XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,broad,5.9,9.41,67,12.5,34,17.1,-27.9
-2020-01-01,EUETF,pool,33,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
-2020-01-01,EUETF,pool,34,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,21.97,58,16.9,55,23.1,-49.2
-2020-01-01,EUETF,pool,35,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,5.9,7.79,73,11.0,34,15.1,-25.3
-2020-01-01,USSTOCK,score,1,FP3.F,NextEra Energy Inc.,Utilities,5.9,4.53,99,13.6,9,19.6,-15.7
-2020-01-01,USSTOCK,score,2,BRYN.DE,Berkshire Hathaway B,Financials,5.9,6.84,88,12.5,28,18.0,-20.2
-2020-01-01,USSTOCK,score,3,JNJ.DE,Johnson & Johnson,Health care,5.9,7.05,81,13.2,18,18.1,-18.0
-2020-01-01,USSTOCK,score,4,POJN.F,Prologis Inc.,Real estate,5.9,7.06,93,14.9,22,20.6,-24.2
-2020-01-01,USSTOCK,score,5,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
-2020-01-01,USSTOCK,score,6,PEP.DE,"PepsiCo, Inc.",Consumer staples,5.9,7.02,81,11.7,33,16.7,-24.4
-2020-01-01,USSTOCK,score,7,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
-2020-01-01,USSTOCK,score,8,CCC3.DE,The Coca-Cola Company,Consumer staples,5.9,6.14,76,11.8,38,16.5,-18.2
-2020-01-01,USSTOCK,score,9,CMC.DE,JPMorgan Chase & Co.,Financials,5.9,8.21,83,16.4,22,23.9,-27.1
-2020-01-01,USSTOCK,score,10,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,10.47,94,21.0,10,30.7,-33.0
-2020-01-01,USSTOCK,vol,1,CCC3.DE,The Coca-Cola Company,Consumer staples,5.9,6.14,76,11.8,38,16.5,-18.2
-2020-01-01,USSTOCK,vol,2,PEP.DE,"PepsiCo, Inc.",Consumer staples,5.9,7.02,81,11.7,33,16.7,-24.4
-2020-01-01,USSTOCK,vol,3,BRYN.DE,Berkshire Hathaway B,Financials,5.9,6.84,88,12.5,28,18.0,-20.2
-2020-01-01,USSTOCK,vol,4,JNJ.DE,Johnson & Johnson,Health care,5.9,7.05,81,13.2,18,18.1,-18.0
-2020-01-01,USSTOCK,vol,5,FP3.F,NextEra Energy Inc.,Utilities,5.9,4.53,99,13.6,9,19.6,-15.7
-2020-01-01,USSTOCK,vol,6,PFE.DE,Pfizer Inc.,Health care,5.9,10.24,65,14.2,34,20.1,-24.5
-2020-01-01,USSTOCK,vol,7,POJN.F,Prologis Inc.,Real estate,5.9,7.06,93,14.9,22,20.6,-24.2
-2020-01-01,USSTOCK,vol,8,RY6.F,Realty Income Corporation,Real estate,5.9,16.08,73,14.9,45,20.6,-39.6
-2020-01-01,USSTOCK,vol,9,SRB.DE,Starbucks Corporation,Consumer discretionary,5.9,12.23,68,15.7,50,22.7,-29.8
-2020-01-01,USSTOCK,vol,10,ORC.DE,Oracle Corporation,Technology,5.9,10.29,77,16.5,34,23.1,-25.9
+2020-01-01,EUETF,pool,3,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
+2020-01-01,EUETF,pool,4,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,13.73,61,14.3,47,19.8,-35.0
+2020-01-01,EUETF,pool,5,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
+2020-01-01,EUETF,pool,6,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,16.76,49,12.1,99,16.6,-29.9
+2020-01-01,EUETF,pool,7,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,28.82,48,18.3,97,25.3,-50.9
+2020-01-01,EUETF,pool,8,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,8.6,10.55,72,11.8,55,16.0,-28.2
+2020-01-01,EUETF,pool,9,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,8.9,40.81,53,19.5,98,24.4,-56.8
+2020-01-01,EUETF,pool,10,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
+2020-01-01,EUETF,pool,11,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,25.01,46,16.1,100,22.1,-52.1
+2020-01-01,EUETF,pool,12,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,14.55,59,14.4,47,19.7,-35.1
+2020-01-01,EUETF,pool,13,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,16.03,60,15.8,25,22.1,-41.8
+2020-01-01,EUETF,pool,14,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,9.7,10.97,70,14.4,23,19.9,-34.2
+2020-01-01,EUETF,pool,15,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,9.7,18.30,63,18.0,32,24.5,-43.6
+2020-01-01,EUETF,pool,16,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
+2020-01-01,EUETF,pool,17,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
+2020-01-01,EUETF,pool,18,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,21.97,58,16.9,55,23.1,-49.2
+2020-01-01,USSTOCK,score,1,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
+2020-01-01,USSTOCK,score,2,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
+2020-01-01,USSTOCK,score,3,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,10.47,94,21.0,10,30.7,-33.0
+2020-01-01,USSTOCK,score,4,FB2A.DE,"Meta Platforms, Inc.",Communication,7.5,14.68,89,23.5,19,35.0,-47.0
+2020-01-01,USSTOCK,score,5,TL0.DE,"Tesla, Inc.",Consumer discretionary,9.4,21.75,73,34.7,26,50.4,-52.6
+2020-01-01,USSTOCK,vol,1,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
+2020-01-01,USSTOCK,vol,2,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
+2020-01-01,USSTOCK,vol,3,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,10.47,94,21.0,10,30.7,-33.0
+2020-01-01,USSTOCK,vol,4,FB2A.DE,"Meta Platforms, Inc.",Communication,7.5,14.68,89,23.5,19,35.0,-47.0
+2020-01-01,USSTOCK,vol,5,TL0.DE,"Tesla, Inc.",Consumer discretionary,9.4,21.75,73,34.7,26,50.4,-52.6
+2020-01-01,USSTOCK,vol,6,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,47.37,51,38.1,65,54.7,-81.3
 2020-01-01,USSTOCK,pool,1,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
 2020-01-01,USSTOCK,pool,2,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,47.37,51,38.1,65,54.7,-81.3
 2020-01-01,USSTOCK,pool,3,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,10.47,94,21.0,10,30.7,-33.0
-2020-01-01,USSTOCK,pool,4,APC.DE,Apple Inc.,Technology,5.9,13.17,79,17.3,30,24.9,-36.4
-2020-01-01,USSTOCK,pool,5,BAC.DE,Verizon Communications Inc.,Communication,5.9,12.26,71,13.6,32,23.6,-28.9
-2020-01-01,USSTOCK,pool,6,BRYN.DE,Berkshire Hathaway B,Financials,5.9,6.84,88,12.5,28,18.0,-20.2
-2020-01-01,USSTOCK,pool,7,CAT1.DE,Caterpillar Inc.,Industrials,5.9,14.65,60,19.4,33,27.3,-38.8
-2020-01-01,USSTOCK,pool,8,CCC3.DE,The Coca-Cola Company,Consumer staples,5.9,6.14,76,11.8,38,16.5,-18.2
-2020-01-01,USSTOCK,pool,9,CMC.DE,JPMorgan Chase & Co.,Financials,5.9,8.21,83,16.4,22,23.9,-27.1
-2020-01-01,USSTOCK,pool,10,FB2A.DE,"Meta Platforms, Inc.",Communication,7.5,14.68,89,23.5,19,35.0,-47.0
-2020-01-01,USSTOCK,pool,11,FP3.F,NextEra Energy Inc.,Utilities,5.9,4.53,99,13.6,9,19.6,-15.7
-2020-01-01,USSTOCK,pool,12,GCP.DE,General Electric Company,Industrials,5.9,41.33,47,21.5,51,30.1,-80.6
-2020-01-01,USSTOCK,pool,13,INL.DE,Intel Corporation,Technology,5.9,11.43,78,18.4,14,26.2,-30.4
-2020-01-01,USSTOCK,pool,14,JNJ.DE,Johnson & Johnson,Health care,5.9,7.05,81,13.2,18,18.1,-18.0
-2020-01-01,USSTOCK,pool,15,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
-2020-01-01,USSTOCK,pool,16,NKE.DE,Nike Inc.,Consumer discretionary,5.9,14.04,76,16.8,43,25.1,-32.9
-2020-01-01,USSTOCK,pool,17,ORC.DE,Oracle Corporation,Technology,5.9,10.29,77,16.5,34,23.1,-25.9
-2020-01-01,USSTOCK,pool,18,PEP.DE,"PepsiCo, Inc.",Consumer staples,5.9,7.02,81,11.7,33,16.7,-24.4
-2020-01-01,USSTOCK,pool,19,PFE.DE,Pfizer Inc.,Health care,5.9,10.24,65,14.2,34,20.1,-24.5
-2020-01-01,USSTOCK,pool,20,POJN.F,Prologis Inc.,Real estate,5.9,7.06,93,14.9,22,20.6,-24.2
-2020-01-01,USSTOCK,pool,21,RY6.F,Realty Income Corporation,Real estate,5.9,16.08,73,14.9,45,20.6,-39.6
-2020-01-01,USSTOCK,pool,22,SRB.DE,Starbucks Corporation,Consumer discretionary,5.9,12.23,68,15.7,50,22.7,-29.8
-2020-01-01,USSTOCK,pool,23,TL0.DE,"Tesla, Inc.",Consumer discretionary,9.4,21.75,73,34.7,26,50.4,-52.6
-2020-01-01,USSTOCK,pool,24,WDP.DE,The Walt Disney Company,Communication,5.9,15.10,67,14.9,57,34.1,-31.0
+2020-01-01,USSTOCK,pool,4,FB2A.DE,"Meta Platforms, Inc.",Communication,7.5,14.68,89,23.5,19,35.0,-47.0
+2020-01-01,USSTOCK,pool,5,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
+2020-01-01,USSTOCK,pool,6,TL0.DE,"Tesla, Inc.",Consumer discretionary,9.4,21.75,73,34.7,26,50.4,-52.6
 2020-01-01,EUSTOCK,score,1,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
 2020-01-01,EUSTOCK,score,2,VNA.DE,Vonovia SE,Real estate,6.4,7.33,95,14.8,18,21.7,-24.9
 2020-01-01,EUSTOCK,score,3,OR.PA,L'Oréal,Consumer staples,10.0,7.16,81,13.7,19,20.0,-21.1
 2020-01-01,EUSTOCK,score,4,SAP.DE,SAP SE,Technology,10.0,8.77,83,14.7,20,21.0,-25.4
 2020-01-01,EUSTOCK,score,5,AI.PA,Air Liquide,Materials,10.0,9.30,83,14.0,20,19.9,-28.3
-2020-01-01,EUSTOCK,score,6,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
-2020-01-01,EUSTOCK,score,7,AIR.DE,Airbus SE,Industrials,10.0,10.74,86,19.7,12,28.9,-29.2
+2020-01-01,EUSTOCK,score,6,AIR.DE,Airbus SE,Industrials,10.0,10.74,86,19.7,12,28.9,-29.2
+2020-01-01,EUSTOCK,score,7,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
 2020-01-01,EUSTOCK,score,8,ASML.AS,ASML Holding N.V.,Technology,10.0,11.87,87,20.0,16,28.6,-32.1
-2020-01-01,EUSTOCK,score,9,ARGX.BR,argenx SE,Health care,5.4,12.10,99,24.2,20,44.0,-32.7
-2020-01-01,EUSTOCK,score,10,ALV.DE,Allianz,Financials,10.0,13.02,74,17.1,19,23.9,-46.8
+2020-01-01,EUSTOCK,score,9,ALV.DE,Allianz,Financials,10.0,13.02,74,17.1,19,23.9,-46.8
+2020-01-01,EUSTOCK,score,10,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
 2020-01-01,EUSTOCK,vol,1,AI.PA,Air Liquide,Materials,10.0,9.30,83,14.0,20,19.9,-28.3
 2020-01-01,EUSTOCK,vol,2,OR.PA,L'Oréal,Consumer staples,10.0,7.16,81,13.7,19,20.0,-21.1
 2020-01-01,EUSTOCK,vol,3,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
@@ -303,92 +227,159 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2020-01-01,EUSTOCK,vol,8,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
 2020-01-01,EUSTOCK,vol,9,IBE.MC,Iberdrola,Utilities,10.0,22.29,62,16.8,73,23.4,-60.6
 2020-01-01,EUSTOCK,vol,10,ALV.DE,Allianz,Financials,10.0,13.02,74,17.1,19,23.9,-46.8
-2020-01-01,EUSTOCK,pool,1,7PI.F,Poste Italiane,Financials,4.1,12.19,74,17.7,55,24.6,-27.9
-2020-01-01,EUSTOCK,pool,2,9TG.F,Gaztransport & Technigaz,Energy,5.8,27.20,75,23.0,55,31.3,-63.3
-2020-01-01,EUSTOCK,pool,3,A16.F,ASR Nederland,Financials,3.5,10.44,75,16.1,36,24.0,-28.8
-2020-01-01,EUSTOCK,pool,4,AI.PA,Air Liquide,Materials,10.0,9.30,83,14.0,20,19.9,-28.3
-2020-01-01,EUSTOCK,pool,5,AIR.DE,Airbus SE,Industrials,10.0,10.74,86,19.7,12,28.9,-29.2
-2020-01-01,EUSTOCK,pool,6,ALV.DE,Allianz,Financials,10.0,13.02,74,17.1,19,23.9,-46.8
-2020-01-01,EUSTOCK,pool,7,ARGX.BR,argenx SE,Health care,5.4,12.10,99,24.2,20,44.0,-32.7
-2020-01-01,EUSTOCK,pool,8,ASML.AS,ASML Holding N.V.,Technology,10.0,11.87,87,20.0,16,28.6,-32.1
-2020-01-01,EUSTOCK,pool,9,BAKA.F,Bankinter,Financials,5.9,16.33,54,18.6,34,26.3,-44.4
-2020-01-01,EUSTOCK,pool,10,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,20.69,72,17.9,33,27.1,-57.5
-2020-01-01,EUSTOCK,pool,11,BNP.PA,BNP Paribas,Financials,10.0,25.28,52,24.8,41,34.8,-61.3
-2020-01-01,EUSTOCK,pool,12,CA.PA,Carrefour SA,Consumer staples,10.0,46.18,40,20.4,93,28.3,-68.4
-2020-01-01,EUSTOCK,pool,13,ENEL.MI,Enel,Utilities,10.0,23.47,61,18.8,61,26.0,-57.9
-2020-01-01,EUSTOCK,pool,14,ENI.DE,ENI,Energy,5.9,27.63,35,17.5,93,23.9,-46.7
-2020-01-01,EUSTOCK,pool,15,IBE.MC,Iberdrola,Utilities,10.0,22.29,62,16.8,73,23.4,-60.6
-2020-01-01,EUSTOCK,pool,16,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,37.31,43,22.5,100,32.1,-63.9
-2020-01-01,EUSTOCK,pool,17,IES.DE,Intesa Sanpaolo,Financials,5.9,29.49,49,26.8,75,36.8,-56.8
-2020-01-01,EUSTOCK,pool,18,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
-2020-01-01,EUSTOCK,pool,19,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
-2020-01-01,EUSTOCK,pool,20,NDX1.DE,Nordex SE,Industrials,10.0,50.48,48,33.7,40,48.2,-78.8
-2020-01-01,EUSTOCK,pool,21,NESTE.HE,Neste Oyj,Energy,10.0,19.47,83,22.6,24,33.3,-57.9
-2020-01-01,EUSTOCK,pool,22,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.37,77,18.6,44,26.0,-46.1
-2020-01-01,EUSTOCK,pool,23,NZM2.F,Novozymes,Materials,5.9,15.42,52,20.6,75,27.7,-38.2
-2020-01-01,EUSTOCK,pool,24,OR.PA,L'Oréal,Consumer staples,10.0,7.16,81,13.7,19,20.0,-21.1
-2020-01-01,EUSTOCK,pool,25,RHM.DE,Rheinmetall AG,Industrials,10.0,26.42,64,23.3,51,32.9,-54.3
-2020-01-01,EUSTOCK,pool,26,SAN.MC,Banco Santander,Financials,10.0,51.42,36,24.0,100,33.0,-72.0
-2020-01-01,EUSTOCK,pool,27,SAN.PA,Sanofi,Health care,10.0,18.03,67,15.7,44,21.9,-37.2
-2020-01-01,EUSTOCK,pool,28,SAP.DE,SAP SE,Technology,10.0,8.77,83,14.7,20,21.0,-25.4
-2020-01-01,EUSTOCK,pool,29,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
-2020-01-01,EUSTOCK,pool,30,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.75,66,20.1,26,28.6,-42.1
-2020-01-01,EUSTOCK,pool,31,TTE.PA,TotalEnergies,Energy,10.0,15.98,54,15.9,41,21.9,-35.2
-2020-01-01,EUSTOCK,pool,32,VNA.DE,Vonovia SE,Real estate,6.4,7.33,95,14.8,18,21.7,-24.9
+2020-01-01,EUSTOCK,pool,1,AI.PA,Air Liquide,Materials,10.0,9.30,83,14.0,20,19.9,-28.3
+2020-01-01,EUSTOCK,pool,2,AIR.DE,Airbus SE,Industrials,10.0,10.74,86,19.7,12,28.9,-29.2
+2020-01-01,EUSTOCK,pool,3,ALV.DE,Allianz,Financials,10.0,13.02,74,17.1,19,23.9,-46.8
+2020-01-01,EUSTOCK,pool,4,ASML.AS,ASML Holding N.V.,Technology,10.0,11.87,87,20.0,16,28.6,-32.1
+2020-01-01,EUSTOCK,pool,5,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,20.69,72,17.9,33,27.1,-57.5
+2020-01-01,EUSTOCK,pool,6,BNP.PA,BNP Paribas,Financials,10.0,25.28,52,24.8,41,34.8,-61.3
+2020-01-01,EUSTOCK,pool,7,CA.PA,Carrefour SA,Consumer staples,10.0,46.18,40,20.4,93,28.3,-68.4
+2020-01-01,EUSTOCK,pool,8,ENEL.MI,Enel,Utilities,10.0,23.47,61,18.8,61,26.0,-57.9
+2020-01-01,EUSTOCK,pool,9,IBE.MC,Iberdrola,Utilities,10.0,22.29,62,16.8,73,23.4,-60.6
+2020-01-01,EUSTOCK,pool,10,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,37.31,43,22.5,100,32.1,-63.9
+2020-01-01,EUSTOCK,pool,11,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
+2020-01-01,EUSTOCK,pool,12,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
+2020-01-01,EUSTOCK,pool,13,NDX1.DE,Nordex SE,Industrials,10.0,50.48,48,33.7,40,48.2,-78.8
+2020-01-01,EUSTOCK,pool,14,NESTE.HE,Neste Oyj,Energy,10.0,19.47,83,22.6,24,33.3,-57.9
+2020-01-01,EUSTOCK,pool,15,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.37,77,18.6,44,26.0,-46.1
+2020-01-01,EUSTOCK,pool,16,OR.PA,L'Oréal,Consumer staples,10.0,7.16,81,13.7,19,20.0,-21.1
+2020-01-01,EUSTOCK,pool,17,RHM.DE,Rheinmetall AG,Industrials,10.0,26.42,64,23.3,51,32.9,-54.3
+2020-01-01,EUSTOCK,pool,18,SAN.MC,Banco Santander,Financials,10.0,51.42,36,24.0,100,33.0,-72.0
+2020-01-01,EUSTOCK,pool,19,SAN.PA,Sanofi,Health care,10.0,18.03,67,15.7,44,21.9,-37.2
+2020-01-01,EUSTOCK,pool,20,SAP.DE,SAP SE,Technology,10.0,8.77,83,14.7,20,21.0,-25.4
+2020-01-01,EUSTOCK,pool,21,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
+2020-01-01,EUSTOCK,pool,22,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.75,66,20.1,26,28.6,-42.1
+2020-01-01,EUSTOCK,pool,23,TTE.PA,TotalEnergies,Energy,10.0,15.98,54,15.9,41,21.9,-35.2
+2020-01-01,EUSTOCK,pool,24,VNA.DE,Vonovia SE,Real estate,6.4,7.33,95,14.8,18,21.7,-24.9
+2020-01-01,MIX,score,1,P500.DE,Invesco S&P 500 UCITS ETF,broad,7.1,4.48,92,10.6,11,15.1,-19.2
+2020-01-01,MIX,score,2,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
+2020-01-01,MIX,score,3,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
+2020-01-01,MIX,score,4,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
+2020-01-01,MIX,score,5,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,9.6,9.11,91,16.3,18,20.8,-32.8
+2020-01-01,MIX,score,6,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,10.47,94,21.0,10,30.7,-33.0
+2020-01-01,MIX,score,7,SAP.DE,SAP SE,Technology,10.0,8.77,83,14.7,20,21.0,-25.4
+2020-01-01,MIX,score,8,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
+2020-01-01,MIX,score,9,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
+2020-01-01,MIX,score,10,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
+2020-01-01,MIX,score,11,ASML.AS,ASML Holding N.V.,Technology,10.0,11.87,87,20.0,16,28.6,-32.1
+2020-01-01,MIX,score,12,FB2A.DE,"Meta Platforms, Inc.",Communication,7.5,14.68,89,23.5,19,35.0,-47.0
+2020-01-01,MIX,score,13,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
+2020-01-01,MIX,score,14,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
+2020-01-01,MIX,score,15,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,16.03,60,15.8,25,22.1,-41.8
+2020-01-01,MIX,score,16,NESTE.HE,Neste Oyj,Energy,10.0,19.47,83,22.6,24,33.3,-57.9
+2020-01-01,MIX,score,17,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
+2020-01-01,MIX,score,18,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.75,66,20.1,26,28.6,-42.1
+2020-01-01,MIX,score,19,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.37,77,18.6,44,26.0,-46.1
+2020-01-01,MIX,score,20,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,20.69,72,17.9,33,27.1,-57.5
+2020-01-01,MIX,vol,1,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,7.7,4.69,89,10.4,21,14.7,-19.6
+2020-01-01,MIX,vol,2,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,8.6,10.55,72,11.8,55,16.0,-28.2
+2020-01-01,MIX,vol,3,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,16.76,49,12.1,99,16.6,-29.9
+2020-01-01,MIX,vol,4,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
+2020-01-01,MIX,vol,5,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
+2020-01-01,MIX,vol,6,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
+2020-01-01,MIX,vol,7,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
+2020-01-01,MIX,vol,8,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
+2020-01-01,MIX,vol,9,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,9.6,9.11,91,16.3,18,20.8,-32.8
+2020-01-01,MIX,vol,10,SAP.DE,SAP SE,Technology,10.0,8.77,83,14.7,20,21.0,-25.4
+2020-01-01,MIX,vol,11,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
+2020-01-01,MIX,vol,12,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
+2020-01-01,MIX,vol,13,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,21.97,58,16.9,55,23.1,-49.2
+2020-01-01,MIX,vol,14,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
+2020-01-01,MIX,vol,15,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
+2020-01-01,MIX,vol,16,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
+2020-01-01,MIX,vol,17,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.37,77,18.6,44,26.0,-46.1
+2020-01-01,MIX,vol,18,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,20.69,72,17.9,33,27.1,-57.5
+2020-01-01,MIX,vol,19,CA.PA,Carrefour SA,Consumer staples,10.0,46.18,40,20.4,93,28.3,-68.4
+2020-01-01,MIX,vol,20,ASML.AS,ASML Holding N.V.,Technology,10.0,11.87,87,20.0,16,28.6,-32.1
+2020-01-01,MIX,pool,1,BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,sector,6.0,24.53,42,19.6,75,26.6,-49.7
+2020-01-01,MIX,pool,2,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,10.0,10.85,70,14.0,22,19.6,-33.0
+2020-01-01,MIX,pool,3,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,9.0,10.16,73,12.7,24,17.8,-30.7
+2020-01-01,MIX,pool,4,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,13.73,61,14.3,47,19.8,-35.0
+2020-01-01,MIX,pool,5,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,16.80,50,14.8,55,20.4,-41.5
+2020-01-01,MIX,pool,6,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,16.76,49,12.1,99,16.6,-29.9
+2020-01-01,MIX,pool,7,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,28.82,48,18.3,97,25.3,-50.9
+2020-01-01,MIX,pool,8,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,8.6,10.55,72,11.8,55,16.0,-28.2
+2020-01-01,MIX,pool,9,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,8.9,40.81,53,19.5,98,24.4,-56.8
+2020-01-01,MIX,pool,10,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.39,55,13.1,32,17.8,-31.8
+2020-01-01,MIX,pool,11,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,25.01,46,16.1,100,22.1,-52.1
+2020-01-01,MIX,pool,12,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,14.55,59,14.4,47,19.7,-35.1
+2020-01-01,MIX,pool,13,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,16.03,60,15.8,25,22.1,-41.8
+2020-01-01,MIX,pool,14,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,9.7,10.97,70,14.4,23,19.9,-34.2
+2020-01-01,MIX,pool,15,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,9.7,18.30,63,18.0,32,24.5,-43.6
+2020-01-01,MIX,pool,16,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,8.0,10.30,66,12.5,24,17.6,-26.9
+2020-01-01,MIX,pool,17,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,8.6,14.34,58,15.3,31,21.1,-39.1
+2020-01-01,MIX,pool,18,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,21.97,58,16.9,55,23.1,-49.2
+2020-01-01,MIX,pool,19,ASML.AS,ASML Holding N.V.,Technology,10.0,11.87,87,20.0,16,28.6,-32.1
+2020-01-01,MIX,pool,20,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,20.69,72,17.9,33,27.1,-57.5
+2020-01-01,MIX,pool,21,CA.PA,Carrefour SA,Consumer staples,10.0,46.18,40,20.4,93,28.3,-68.4
+2020-01-01,MIX,pool,22,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,37.31,43,22.5,100,32.1,-63.9
+2020-01-01,MIX,pool,23,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,86,12.9,18,20.4,-23.5
+2020-01-01,MIX,pool,24,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.14,81,17.8,14,25.7,-25.2
+2020-01-01,MIX,pool,25,NDX1.DE,Nordex SE,Industrials,10.0,50.48,48,33.7,40,48.2,-78.8
+2020-01-01,MIX,pool,26,NESTE.HE,Neste Oyj,Energy,10.0,19.47,83,22.6,24,33.3,-57.9
+2020-01-01,MIX,pool,27,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.37,77,18.6,44,26.0,-46.1
+2020-01-01,MIX,pool,28,RHM.DE,Rheinmetall AG,Industrials,10.0,26.42,64,23.3,51,32.9,-54.3
+2020-01-01,MIX,pool,29,SAP.DE,SAP SE,Technology,10.0,8.77,83,14.7,20,21.0,-25.4
+2020-01-01,MIX,pool,30,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.28,58,15.8,27,22.4,-36.5
+2020-01-01,MIX,pool,31,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.75,66,20.1,26,28.6,-42.1
+2020-01-01,MIX,pool,32,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,9.7,11.44,92,14.4,29,18.9,-34.1
+2020-01-01,MIX,pool,33,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,5.43,89,10.7,16,15.0,-20.7
+2020-01-01,MIX,pool,34,P500.DE,Invesco S&P 500 UCITS ETF,broad,7.1,4.48,92,10.6,11,15.1,-19.2
+2020-01-01,MIX,pool,35,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,7.7,4.69,89,10.4,21,14.7,-19.6
+2020-01-01,MIX,pool,36,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,9.5,8.44,89,13.9,19,17.5,-31.1
+2020-01-01,MIX,pool,37,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,9.6,9.11,91,16.3,18,20.8,-32.8
+2020-01-01,MIX,pool,38,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,7.6,7.92,88,15.6,20,20.7,-24.9
+2020-01-01,MIX,pool,39,ABEA.DE,Alphabet Inc.,Communication,10.0,9.14,92,16.9,9,25.2,-29.4
+2020-01-01,MIX,pool,40,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,47.37,51,38.1,65,54.7,-81.3
+2020-01-01,MIX,pool,41,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,10.47,94,21.0,10,30.7,-33.0
+2020-01-01,MIX,pool,42,FB2A.DE,"Meta Platforms, Inc.",Communication,7.5,14.68,89,23.5,19,35.0,-47.0
+2020-01-01,MIX,pool,43,MSF.DE,Microsoft Corporation,Technology,10.0,7.80,92,15.0,11,23.6,-25.4
+2020-01-01,MIX,pool,44,TL0.DE,"Tesla, Inc.",Consumer discretionary,9.4,21.75,73,34.7,26,50.4,-52.6
 2022-01-01,USETF,score,1,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
 2022-01-01,USETF,score,2,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,6.0,5.52,100,14.8,8,20.7,-31.4
 2022-01-01,USETF,score,3,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,7.9,5.11,86,11.5,11,15.7,-35.1
 2022-01-01,USETF,score,4,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,6.0,5.15,94,12.2,15,17.2,-26.8
 2022-01-01,USETF,score,5,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.78,95,13.3,9,18.8,-28.5
-2022-01-01,USETF,score,6,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,5.1,5.99,98,14.0,13,19.1,-33.3
-2022-01-01,USETF,score,7,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,6.3,6.30,94,13.0,12,18.1,-34.8
-2022-01-01,USETF,score,8,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
+2022-01-01,USETF,score,6,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,6.3,6.30,94,13.0,12,18.1,-34.8
 2022-01-01,USETF,vol,1,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,7.9,5.11,86,11.5,11,15.7,-35.1
 2022-01-01,USETF,vol,2,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
 2022-01-01,USETF,vol,3,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
 2022-01-01,USETF,vol,4,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,6.0,5.15,94,12.2,15,17.2,-26.8
 2022-01-01,USETF,vol,5,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,6.3,6.30,94,13.0,12,18.1,-34.8
 2022-01-01,USETF,vol,6,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,5.69,96,13.2,9,18.7,-28.4
-2022-01-01,USETF,vol,7,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,5.1,5.99,98,14.0,13,19.1,-33.3
-2022-01-01,USETF,vol,8,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,5.1,10.39,66,14.8,21,20.2,-39.0
-2022-01-01,USETF,vol,9,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,6.0,11.23,75,17.0,17,23.3,-42.4
-2022-01-01,USETF,vol,10,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
-2022-01-01,USETF,pool,1,2B70.DE,iShares Nasdaq US Biotechnology UCITS ETF,sector,4.0,8.56,84,16.8,28,23.4,-23.1
-2022-01-01,USETF,pool,2,6AQQ.DE,Amundi Index Solutions - Amundi Nasdaq-100 Swap ETF EUR Acc,broad,3.6,6.11,100,15.1,14,20.9,-28.3
-2022-01-01,USETF,pool,3,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,6.0,7.55,93,18.3,17,25.3,-34.0
-2022-01-01,USETF,pool,4,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
-2022-01-01,USETF,pool,5,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.78,95,13.3,9,18.8,-28.5
-2022-01-01,USETF,pool,6,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,7.9,5.11,86,11.5,11,15.7,-35.1
-2022-01-01,USETF,pool,7,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,5.71,91,11.7,16,16.3,-34.0
-2022-01-01,USETF,pool,8,P500.DE,Invesco S&P 500 UCITS ETF,broad,9.1,5.58,93,12.0,10,16.8,-33.8
-2022-01-01,USETF,pool,9,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,5.1,5.99,98,14.0,13,19.1,-33.3
-2022-01-01,USETF,pool,10,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
-2022-01-01,USETF,pool,11,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,6.0,5.52,100,14.8,8,20.7,-31.4
-2022-01-01,USETF,pool,12,QDVE.F,iShares S&P 500 Information Technology Sector UCITS ETF (Acc),sector,6.0,7.76,100,17.3,15,24.6,-31.1
-2022-01-01,USETF,pool,13,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,6.0,26.99,44,22.0,84,30.3,-65.8
-2022-01-01,USETF,pool,14,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,6.0,5.15,94,12.2,15,17.2,-26.8
-2022-01-01,USETF,pool,15,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,6.0,11.23,75,17.0,17,23.3,-42.4
-2022-01-01,USETF,pool,16,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,5.1,10.39,66,14.8,21,20.2,-39.0
-2022-01-01,USETF,pool,17,SGAS.DE,iShares MSCI USA Screened UCITS ETF USD (Acc),broad,3.1,6.71,96,14.6,23,19.9,-33.6
-2022-01-01,USETF,pool,18,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,9.7,5.75,91,11.8,16,16.4,-34.2
-2022-01-01,USETF,pool,19,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,10.0,5.38,94,11.6,9,16.3,-33.8
-2022-01-01,USETF,pool,20,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,5.69,96,13.2,9,18.7,-28.4
-2022-01-01,USETF,pool,21,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,9.6,8.04,90,15.7,16,20.9,-33.8
-2022-01-01,USETF,pool,22,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,6.3,6.30,94,13.0,12,18.1,-34.8
-2022-01-01,USETF,pool,23,VUSA.DE,Vanguard S&P 500 UCITS ETF,broad,4.1,6.76,94,13.5,22,18.4,-33.6
-2022-01-01,USETF,pool,24,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,6.4,25.95,48,23.2,78,31.9,-65.6
-2022-01-01,USETF,pool,25,ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,sector,6.4,7.28,92,14.1,24,19.5,-26.6
-2022-01-01,USETF,pool,26,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,6.4,6.93,99,16.0,12,22.4,-31.5
-2022-01-01,USETF,pool,27,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
+2022-01-01,USETF,vol,7,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,6.0,11.23,75,17.0,17,23.3,-42.4
+2022-01-01,USETF,vol,8,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
+2022-01-01,USETF,pool,1,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,6.0,7.55,93,18.3,17,25.3,-34.0
+2022-01-01,USETF,pool,2,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
+2022-01-01,USETF,pool,3,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,5.78,95,13.3,9,18.8,-28.5
+2022-01-01,USETF,pool,4,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,7.9,5.11,86,11.5,11,15.7,-35.1
+2022-01-01,USETF,pool,5,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,5.71,91,11.7,16,16.3,-34.0
+2022-01-01,USETF,pool,6,P500.DE,Invesco S&P 500 UCITS ETF,broad,9.1,5.58,93,12.0,10,16.8,-33.8
+2022-01-01,USETF,pool,7,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
+2022-01-01,USETF,pool,8,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,6.0,5.52,100,14.8,8,20.7,-31.4
+2022-01-01,USETF,pool,9,QDVE.F,iShares S&P 500 Information Technology Sector UCITS ETF (Acc),sector,6.0,7.76,100,17.3,15,24.6,-31.1
+2022-01-01,USETF,pool,10,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,6.0,26.99,44,22.0,84,30.3,-65.8
+2022-01-01,USETF,pool,11,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,6.0,5.15,94,12.2,15,17.2,-26.8
+2022-01-01,USETF,pool,12,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,6.0,11.23,75,17.0,17,23.3,-42.4
+2022-01-01,USETF,pool,13,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,9.7,5.75,91,11.8,16,16.4,-34.2
+2022-01-01,USETF,pool,14,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,10.0,5.38,94,11.6,9,16.3,-33.8
+2022-01-01,USETF,pool,15,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,5.69,96,13.2,9,18.7,-28.4
+2022-01-01,USETF,pool,16,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,9.6,8.04,90,15.7,16,20.9,-33.8
+2022-01-01,USETF,pool,17,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,6.3,6.30,94,13.0,12,18.1,-34.8
+2022-01-01,USETF,pool,18,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,6.4,25.95,48,23.2,78,31.9,-65.6
+2022-01-01,USETF,pool,19,ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,sector,6.4,7.28,92,14.1,24,19.5,-26.6
+2022-01-01,USETF,pool,20,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,6.4,6.93,99,16.0,12,22.4,-31.5
+2022-01-01,USETF,pool,21,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
 2022-01-01,EUETF,score,1,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,8.65,73,13.2,20,18.1,-38.4
 2022-01-01,EUETF,score,2,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,7.9,7.82,74,12.8,24,17.3,-38.6
 2022-01-01,EUETF,score,3,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,7.9,8.67,69,12.3,24,16.3,-39.4
-2022-01-01,EUETF,score,4,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.85,67,17.0,22,23.0,-40.8
-2022-01-01,EUETF,score,5,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.03,63,13.0,46,17.3,-33.2
-2022-01-01,EUETF,score,6,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.65,59,14.2,46,18.7,-44.7
-2022-01-01,EUETF,score,7,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
-2022-01-01,EUETF,score,8,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,6.9,12.87,54,15.0,40,19.9,-40.2
-2022-01-01,EUETF,score,9,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.08,63,16.4,37,22.3,-45.3
+2022-01-01,EUETF,score,4,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.25,68,12.2,48,16.4,-35.5
+2022-01-01,EUETF,score,5,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.85,67,17.0,22,23.0,-40.8
+2022-01-01,EUETF,score,6,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.03,63,13.0,46,17.3,-33.2
+2022-01-01,EUETF,score,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.65,59,14.2,46,18.7,-44.7
+2022-01-01,EUETF,score,8,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
+2022-01-01,EUETF,score,9,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,6.9,12.87,54,15.0,40,19.9,-40.2
+2022-01-01,EUETF,score,10,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.08,63,16.4,37,22.3,-45.3
 2022-01-01,EUETF,vol,1,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,7.9,8.67,69,12.3,24,16.3,-39.4
 2022-01-01,EUETF,vol,2,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.25,68,12.2,48,16.4,-35.5
 2022-01-01,EUETF,vol,3,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,7.9,7.82,74,12.8,24,17.3,-38.6
@@ -421,20 +412,19 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2022-01-01,EUETF,pool,20,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.65,59,14.2,46,18.7,-44.7
 2022-01-01,EUETF,pool,21,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,7.2,9.16,65,14.2,22,19.2,-39.0
 2022-01-01,EUETF,pool,22,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,7.9,8.75,79,12.5,34,16.8,-33.6
-2022-01-01,EUETF,pool,23,LYBK.DE,Amundi EURO STOXX Banks,sector,3.1,22.47,52,25.6,42,35.1,-51.5
-2022-01-01,EUETF,pool,24,LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,7.9,13.71,53,14.8,75,19.7,-39.5
-2022-01-01,EUETF,pool,25,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,21.49,54,15.6,67,21.1,-48.4
-2022-01-01,EUETF,pool,26,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.56,62,14.4,60,19.5,-39.4
-2022-01-01,EUETF,pool,27,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,7.9,29.28,46,19.3,81,26.1,-60.7
-2022-01-01,EUETF,pool,28,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.08,63,16.4,37,22.3,-45.3
-2022-01-01,EUETF,pool,29,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,7.9,8.67,69,12.3,24,16.3,-39.4
-2022-01-01,EUETF,pool,30,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,10.0,9.39,72,14.0,20,19.2,-38.4
-2022-01-01,EUETF,pool,31,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.85,67,17.0,22,23.0,-40.8
-2022-01-01,EUETF,pool,32,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
-2022-01-01,EUETF,pool,33,XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,broad,7.9,10.07,64,14.5,26,19.5,-38.5
-2022-01-01,EUETF,pool,34,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.73,59,15.8,28,21.5,-39.0
-2022-01-01,EUETF,pool,35,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,15.32,64,17.0,25,22.9,-41.1
-2022-01-01,EUETF,pool,36,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,7.9,8.79,68,12.7,26,17.1,-36.1
+2022-01-01,EUETF,pool,23,LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,7.9,13.71,53,14.8,75,19.7,-39.5
+2022-01-01,EUETF,pool,24,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,21.49,54,15.6,67,21.1,-48.4
+2022-01-01,EUETF,pool,25,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.56,62,14.4,60,19.5,-39.4
+2022-01-01,EUETF,pool,26,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,7.9,29.28,46,19.3,81,26.1,-60.7
+2022-01-01,EUETF,pool,27,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.08,63,16.4,37,22.3,-45.3
+2022-01-01,EUETF,pool,28,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,7.9,8.67,69,12.3,24,16.3,-39.4
+2022-01-01,EUETF,pool,29,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,10.0,9.39,72,14.0,20,19.2,-38.4
+2022-01-01,EUETF,pool,30,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.85,67,17.0,22,23.0,-40.8
+2022-01-01,EUETF,pool,31,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
+2022-01-01,EUETF,pool,32,XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,broad,7.9,10.07,64,14.5,26,19.5,-38.5
+2022-01-01,EUETF,pool,33,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.73,59,15.8,28,21.5,-39.0
+2022-01-01,EUETF,pool,34,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,15.32,64,17.0,25,22.9,-41.1
+2022-01-01,EUETF,pool,35,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,7.9,8.79,68,12.7,26,17.1,-36.1
 2022-01-01,USSTOCK,score,1,FP3.F,NextEra Energy Inc.,Utilities,7.9,6.67,99,16.8,8,23.9,-36.3
 2022-01-01,USSTOCK,score,2,MSF.DE,Microsoft Corporation,Technology,10.0,6.75,95,16.4,11,23.9,-26.8
 2022-01-01,USSTOCK,score,3,HDI.DE,"The Home Depot, Inc.",Consumer discretionary,7.9,7.55,96,16.4,13,23.6,-35.8
@@ -489,7 +479,7 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2022-01-01,EUSTOCK,score,7,ASML.AS,ASML Holding N.V.,Technology,10.0,10.71,87,21.0,16,30.0,-36.5
 2022-01-01,EUSTOCK,score,8,ARGX.BR,argenx SE,Health care,7.4,12.89,99,24.7,15,43.7,-33.1
 2022-01-01,EUSTOCK,score,9,ALV.DE,Allianz,Financials,10.0,12.11,74,17.2,19,23.7,-48.7
-2022-01-01,EUSTOCK,score,10,SHL.DE,Siemens Healthineers AG,Health care,3.6,9.52,79,18.0,32,25.8,-31.3
+2022-01-01,EUSTOCK,score,10,SAP.DE,SAP SE,Technology,10.0,11.29,74,17.5,20,23.7,-36.6
 2022-01-01,EUSTOCK,vol,1,AI.PA,Air Liquide,Materials,10.0,9.49,86,14.4,20,20.1,-29.3
 2022-01-01,EUSTOCK,vol,2,OR.PA,L'Oréal,Consumer staples,10.0,6.61,86,14.2,19,20.8,-24.6
 2022-01-01,EUSTOCK,vol,3,SAN.PA,Sanofi,Health care,10.0,18.43,63,15.5,64,21.7,-37.2
@@ -502,115 +492,195 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2022-01-01,EUSTOCK,vol,10,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.17,78,18.5,44,25.6,-46.1
 2022-01-01,EUSTOCK,pool,1,7PI.F,Poste Italiane,Financials,6.1,16.05,66,21.2,37,28.7,-46.1
 2022-01-01,EUSTOCK,pool,2,9TG.F,Gaztransport & Technigaz,Energy,7.8,27.28,61,24.5,41,33.2,-63.3
-2022-01-01,EUSTOCK,pool,3,A16.F,ASR Nederland,Financials,5.5,17.79,61,20.2,59,28.6,-56.9
-2022-01-01,EUSTOCK,pool,4,AI.PA,Air Liquide,Materials,10.0,9.49,86,14.4,20,20.1,-29.3
-2022-01-01,EUSTOCK,pool,5,AIR.DE,Airbus SE,Industrials,10.0,19.48,75,24.9,19,35.4,-64.5
-2022-01-01,EUSTOCK,pool,6,ALV.DE,Allianz,Financials,10.0,12.11,74,17.2,19,23.7,-48.7
-2022-01-01,EUSTOCK,pool,7,ARGX.BR,argenx SE,Health care,7.4,12.89,99,24.7,15,43.7,-33.1
-2022-01-01,EUSTOCK,pool,8,ASML.AS,ASML Holding N.V.,Technology,10.0,10.71,87,21.0,16,30.0,-36.5
-2022-01-01,EUSTOCK,pool,9,BAKA.F,Bankinter,Financials,7.9,26.90,51,21.6,49,30.8,-66.9
-2022-01-01,EUSTOCK,pool,10,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,22.02,79,19.1,40,28.9,-60.7
-2022-01-01,EUSTOCK,pool,11,BNP.PA,BNP Paribas,Financials,10.0,24.30,56,23.4,44,32.8,-64.2
-2022-01-01,EUSTOCK,pool,12,CA.PA,Carrefour SA,Consumer staples,10.0,37.26,47,19.6,67,27.7,-62.4
-2022-01-01,EUSTOCK,pool,13,ENEL.MI,Enel,Utilities,10.0,13.04,73,19.8,21,26.8,-39.0
-2022-01-01,EUSTOCK,pool,14,ENI.DE,ENI,Energy,7.9,35.85,37,21.3,95,28.5,-71.3
-2022-01-01,EUSTOCK,pool,15,IBE.MC,Iberdrola,Utilities,10.0,12.96,73,16.5,22,22.8,-46.5
-2022-01-01,EUSTOCK,pool,16,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,32.84,50,24.3,77,35.0,-65.3
-2022-01-01,EUSTOCK,pool,17,IES.DE,Intesa Sanpaolo,Financials,7.9,33.90,50,26.8,81,36.6,-63.4
-2022-01-01,EUSTOCK,pool,18,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,88,14.7,18,23.1,-23.5
-2022-01-01,EUSTOCK,pool,19,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.27,84,17.8,14,25.8,-34.4
-2022-01-01,EUSTOCK,pool,20,NDX1.DE,Nordex SE,Industrials,10.0,47.47,64,34.4,60,49.6,-83.0
-2022-01-01,EUSTOCK,pool,21,NESTE.HE,Neste Oyj,Energy,10.0,11.95,94,22.5,12,33.8,-47.5
-2022-01-01,EUSTOCK,pool,22,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.17,78,18.5,44,25.6,-46.1
-2022-01-01,EUSTOCK,pool,23,NZM2.F,Novozymes,Materials,7.9,14.06,65,20.1,57,27.6,-38.2
-2022-01-01,EUSTOCK,pool,24,OR.PA,L'Oréal,Consumer staples,10.0,6.61,86,14.2,19,20.8,-24.6
-2022-01-01,EUSTOCK,pool,25,RHM.DE,Rheinmetall AG,Industrials,10.0,21.10,64,22.9,37,32.6,-62.4
-2022-01-01,EUSTOCK,pool,26,SAN.MC,Banco Santander,Financials,10.0,40.99,43,25.0,73,34.2,-80.2
-2022-01-01,EUSTOCK,pool,27,SAN.PA,Sanofi,Health care,10.0,18.43,63,15.5,64,21.7,-37.2
-2022-01-01,EUSTOCK,pool,28,SAP.DE,SAP SE,Technology,10.0,11.29,74,17.5,20,23.7,-36.6
-2022-01-01,EUSTOCK,pool,29,SHL.DE,Siemens Healthineers AG,Health care,3.6,9.52,79,18.0,32,25.8,-31.3
-2022-01-01,EUSTOCK,pool,30,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,14.33,65,17.0,37,24.1,-54.3
-2022-01-01,EUSTOCK,pool,31,SU.PA,Schneider Electric S.E.,Industrials,10.0,12.95,76,19.0,26,27.0,-38.8
-2022-01-01,EUSTOCK,pool,32,TTE.PA,TotalEnergies,Energy,10.0,20.51,55,19.3,40,26.4,-61.3
-2022-01-01,EUSTOCK,pool,33,VNA.DE,Vonovia SE,Real estate,8.4,8.35,89,16.1,16,23.0,-28.6
+2022-01-01,EUSTOCK,pool,3,AI.PA,Air Liquide,Materials,10.0,9.49,86,14.4,20,20.1,-29.3
+2022-01-01,EUSTOCK,pool,4,AIR.DE,Airbus SE,Industrials,10.0,19.48,75,24.9,19,35.4,-64.5
+2022-01-01,EUSTOCK,pool,5,ALV.DE,Allianz,Financials,10.0,12.11,74,17.2,19,23.7,-48.7
+2022-01-01,EUSTOCK,pool,6,ARGX.BR,argenx SE,Health care,7.4,12.89,99,24.7,15,43.7,-33.1
+2022-01-01,EUSTOCK,pool,7,ASML.AS,ASML Holding N.V.,Technology,10.0,10.71,87,21.0,16,30.0,-36.5
+2022-01-01,EUSTOCK,pool,8,BAKA.F,Bankinter,Financials,7.9,26.90,51,21.6,49,30.8,-66.9
+2022-01-01,EUSTOCK,pool,9,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,22.02,79,19.1,40,28.9,-60.7
+2022-01-01,EUSTOCK,pool,10,BNP.PA,BNP Paribas,Financials,10.0,24.30,56,23.4,44,32.8,-64.2
+2022-01-01,EUSTOCK,pool,11,CA.PA,Carrefour SA,Consumer staples,10.0,37.26,47,19.6,67,27.7,-62.4
+2022-01-01,EUSTOCK,pool,12,ENEL.MI,Enel,Utilities,10.0,13.04,73,19.8,21,26.8,-39.0
+2022-01-01,EUSTOCK,pool,13,ENI.DE,ENI,Energy,7.9,35.85,37,21.3,95,28.5,-71.3
+2022-01-01,EUSTOCK,pool,14,IBE.MC,Iberdrola,Utilities,10.0,12.96,73,16.5,22,22.8,-46.5
+2022-01-01,EUSTOCK,pool,15,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,32.84,50,24.3,77,35.0,-65.3
+2022-01-01,EUSTOCK,pool,16,IES.DE,Intesa Sanpaolo,Financials,7.9,33.90,50,26.8,81,36.6,-63.4
+2022-01-01,EUSTOCK,pool,17,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,88,14.7,18,23.1,-23.5
+2022-01-01,EUSTOCK,pool,18,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.27,84,17.8,14,25.8,-34.4
+2022-01-01,EUSTOCK,pool,19,NDX1.DE,Nordex SE,Industrials,10.0,47.47,64,34.4,60,49.6,-83.0
+2022-01-01,EUSTOCK,pool,20,NESTE.HE,Neste Oyj,Energy,10.0,11.95,94,22.5,12,33.8,-47.5
+2022-01-01,EUSTOCK,pool,21,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.17,78,18.5,44,25.6,-46.1
+2022-01-01,EUSTOCK,pool,22,NZM2.F,Novozymes,Materials,7.9,14.06,65,20.1,57,27.6,-38.2
+2022-01-01,EUSTOCK,pool,23,OR.PA,L'Oréal,Consumer staples,10.0,6.61,86,14.2,19,20.8,-24.6
+2022-01-01,EUSTOCK,pool,24,RHM.DE,Rheinmetall AG,Industrials,10.0,21.10,64,22.9,37,32.6,-62.4
+2022-01-01,EUSTOCK,pool,25,SAN.MC,Banco Santander,Financials,10.0,40.99,43,25.0,73,34.2,-80.2
+2022-01-01,EUSTOCK,pool,26,SAN.PA,Sanofi,Health care,10.0,18.43,63,15.5,64,21.7,-37.2
+2022-01-01,EUSTOCK,pool,27,SAP.DE,SAP SE,Technology,10.0,11.29,74,17.5,20,23.7,-36.6
+2022-01-01,EUSTOCK,pool,28,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,14.33,65,17.0,37,24.1,-54.3
+2022-01-01,EUSTOCK,pool,29,SU.PA,Schneider Electric S.E.,Industrials,10.0,12.95,76,19.0,26,27.0,-38.8
+2022-01-01,EUSTOCK,pool,30,TTE.PA,TotalEnergies,Energy,10.0,20.51,55,19.3,40,26.4,-61.3
+2022-01-01,EUSTOCK,pool,31,VNA.DE,Vonovia SE,Real estate,8.4,8.35,89,16.1,16,23.0,-28.6
+2022-01-01,MIX,score,1,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
+2022-01-01,MIX,score,2,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,6.0,5.52,100,14.8,8,20.7,-31.4
+2022-01-01,MIX,score,3,MSF.DE,Microsoft Corporation,Technology,10.0,6.75,95,16.4,11,23.9,-26.8
+2022-01-01,MIX,score,4,ABEA.DE,Alphabet Inc.,Communication,10.0,7.80,97,17.1,7,25.6,-31.6
+2022-01-01,MIX,score,5,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
+2022-01-01,MIX,score,6,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,88,14.7,18,23.1,-23.5
+2022-01-01,MIX,score,7,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,9.77,94,20.3,10,30.3,-33.0
+2022-01-01,MIX,score,8,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,8.65,73,13.2,20,18.1,-38.4
+2022-01-01,MIX,score,9,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.27,84,17.8,14,25.8,-34.4
+2022-01-01,MIX,score,10,NESTE.HE,Neste Oyj,Energy,10.0,11.95,94,22.5,12,33.8,-47.5
+2022-01-01,MIX,score,11,ARGX.BR,argenx SE,Health care,7.4,12.89,99,24.7,15,43.7,-33.1
+2022-01-01,MIX,score,12,ASML.AS,ASML Holding N.V.,Technology,10.0,10.71,87,21.0,16,30.0,-36.5
+2022-01-01,MIX,score,13,FB2A.DE,"Meta Platforms, Inc.",Communication,9.5,13.84,91,23.7,15,35.1,-47.0
+2022-01-01,MIX,score,14,SAP.DE,SAP SE,Technology,10.0,11.29,74,17.5,20,23.7,-36.6
+2022-01-01,MIX,score,15,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.03,63,13.0,46,17.3,-33.2
+2022-01-01,MIX,score,16,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.85,67,17.0,22,23.0,-40.8
+2022-01-01,MIX,score,17,SU.PA,Schneider Electric S.E.,Industrials,10.0,12.95,76,19.0,26,27.0,-38.8
+2022-01-01,MIX,score,18,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
+2022-01-01,MIX,score,19,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,6.9,12.87,54,15.0,40,19.9,-40.2
+2022-01-01,MIX,score,20,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
+2022-01-01,MIX,vol,1,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
+2022-01-01,MIX,vol,2,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
+2022-01-01,MIX,vol,3,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.25,68,12.2,48,16.4,-35.5
+2022-01-01,MIX,vol,4,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.03,63,13.0,46,17.3,-33.2
+2022-01-01,MIX,vol,5,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,8.65,73,13.2,20,18.1,-38.4
+2022-01-01,MIX,vol,6,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,5.69,96,13.2,9,18.7,-28.4
+2022-01-01,MIX,vol,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.65,59,14.2,46,18.7,-44.7
+2022-01-01,MIX,vol,8,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,6.9,12.87,54,15.0,40,19.9,-40.2
+2022-01-01,MIX,vol,9,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
+2022-01-01,MIX,vol,10,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,21.49,54,15.6,67,21.1,-48.4
+2022-01-01,MIX,vol,11,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,10.0,20.91,51,16.2,39,22.2,-51.7
+2022-01-01,MIX,vol,12,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.08,63,16.4,37,22.3,-45.3
+2022-01-01,MIX,vol,13,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,88,14.7,18,23.1,-23.5
+2022-01-01,MIX,vol,14,SAP.DE,SAP SE,Technology,10.0,11.29,74,17.5,20,23.7,-36.6
+2022-01-01,MIX,vol,15,MSF.DE,Microsoft Corporation,Technology,10.0,6.75,95,16.4,11,23.9,-26.8
+2022-01-01,MIX,vol,16,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,14.33,65,17.0,37,24.1,-54.3
+2022-01-01,MIX,vol,17,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
+2022-01-01,MIX,vol,18,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.17,78,18.5,44,25.6,-46.1
+2022-01-01,MIX,vol,19,ABEA.DE,Alphabet Inc.,Communication,10.0,7.80,97,17.1,7,25.6,-31.6
+2022-01-01,MIX,vol,20,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.27,84,17.8,14,25.8,-34.4
+2022-01-01,MIX,pool,1,BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,sector,8.0,30.15,44,22.2,81,30.1,-63.9
+2022-01-01,MIX,pool,2,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,10.0,9.43,73,14.1,20,19.3,-37.8
+2022-01-01,MIX,pool,3,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,6.9,12.87,54,15.0,40,19.9,-40.2
+2022-01-01,MIX,pool,4,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,8.65,73,13.2,20,18.1,-38.4
+2022-01-01,MIX,pool,5,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,6.4,9.35,65,14.5,26,19.5,-38.0
+2022-01-01,MIX,pool,6,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,11.46,64,14.2,48,19.3,-38.4
+2022-01-01,MIX,pool,7,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,22.99,45,17.9,75,24.4,-60.1
+2022-01-01,MIX,pool,8,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.03,63,13.0,46,17.3,-33.2
+2022-01-01,MIX,pool,9,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,31.07,53,18.9,66,25.8,-66.2
+2022-01-01,MIX,pool,10,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.25,68,12.2,48,16.4,-35.5
+2022-01-01,MIX,pool,11,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,10.0,20.91,51,16.2,39,22.2,-51.7
+2022-01-01,MIX,pool,12,IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,6.9,12.87,54,15.1,40,20.1,-40.1
+2022-01-01,MIX,pool,13,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,13.65,59,14.2,46,18.7,-44.7
+2022-01-01,MIX,pool,14,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,21.49,54,15.6,67,21.1,-48.4
+2022-01-01,MIX,pool,15,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.56,62,14.4,60,19.5,-39.4
+2022-01-01,MIX,pool,16,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.08,63,16.4,37,22.3,-45.3
+2022-01-01,MIX,pool,17,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,10.0,9.39,72,14.0,20,19.2,-38.4
+2022-01-01,MIX,pool,18,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.85,67,17.0,22,23.0,-40.8
+2022-01-01,MIX,pool,19,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,13.98,63,15.0,33,20.4,-53.5
+2022-01-01,MIX,pool,20,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.73,59,15.8,28,21.5,-39.0
+2022-01-01,MIX,pool,21,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,15.32,64,17.0,25,22.9,-41.1
+2022-01-01,MIX,pool,22,ARGX.BR,argenx SE,Health care,7.4,12.89,99,24.7,15,43.7,-33.1
+2022-01-01,MIX,pool,23,ASML.AS,ASML Holding N.V.,Technology,10.0,10.71,87,21.0,16,30.0,-36.5
+2022-01-01,MIX,pool,24,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,22.02,79,19.1,40,28.9,-60.7
+2022-01-01,MIX,pool,25,CA.PA,Carrefour SA,Consumer staples,10.0,37.26,47,19.6,67,27.7,-62.4
+2022-01-01,MIX,pool,26,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,32.84,50,24.3,77,35.0,-65.3
+2022-01-01,MIX,pool,27,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,7.31,88,14.7,18,23.1,-23.5
+2022-01-01,MIX,pool,28,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,9.27,84,17.8,14,25.8,-34.4
+2022-01-01,MIX,pool,29,NDX1.DE,Nordex SE,Industrials,10.0,47.47,64,34.4,60,49.6,-83.0
+2022-01-01,MIX,pool,30,NESTE.HE,Neste Oyj,Energy,10.0,11.95,94,22.5,12,33.8,-47.5
+2022-01-01,MIX,pool,31,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.17,78,18.5,44,25.6,-46.1
+2022-01-01,MIX,pool,32,RHM.DE,Rheinmetall AG,Industrials,10.0,21.10,64,22.9,37,32.6,-62.4
+2022-01-01,MIX,pool,33,SAP.DE,SAP SE,Technology,10.0,11.29,74,17.5,20,23.7,-36.6
+2022-01-01,MIX,pool,34,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,14.33,65,17.0,37,24.1,-54.3
+2022-01-01,MIX,pool,35,SU.PA,Schneider Electric S.E.,Industrials,10.0,12.95,76,19.0,26,27.0,-38.8
+2022-01-01,MIX,pool,36,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,6.0,7.55,93,18.3,17,25.3,-34.0
+2022-01-01,MIX,pool,37,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,5.36,94,11.6,9,16.2,-33.8
+2022-01-01,MIX,pool,38,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,5.71,91,11.7,16,16.3,-34.0
+2022-01-01,MIX,pool,39,P500.DE,Invesco S&P 500 UCITS ETF,broad,9.1,5.58,93,12.0,10,16.8,-33.8
+2022-01-01,MIX,pool,40,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,7.5,7.57,76,11.8,20,16.3,-32.6
+2022-01-01,MIX,pool,41,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,6.0,5.52,100,14.8,8,20.7,-31.4
+2022-01-01,MIX,pool,42,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,6.0,26.99,44,22.0,84,30.3,-65.8
+2022-01-01,MIX,pool,43,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,9.7,5.75,91,11.8,16,16.4,-34.2
+2022-01-01,MIX,pool,44,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,10.0,5.38,94,11.6,9,16.3,-33.8
+2022-01-01,MIX,pool,45,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,5.69,96,13.2,9,18.7,-28.4
+2022-01-01,MIX,pool,46,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,9.6,8.04,90,15.7,16,20.9,-33.8
+2022-01-01,MIX,pool,47,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,6.4,25.95,48,23.2,78,31.9,-65.6
+2022-01-01,MIX,pool,48,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,6.4,6.93,99,16.0,12,22.4,-31.5
+2022-01-01,MIX,pool,49,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,6.8,12.46,62,17.6,23,24.5,-46.0
+2022-01-01,MIX,pool,50,ABEA.DE,Alphabet Inc.,Communication,10.0,7.80,97,17.1,7,25.6,-31.6
+2022-01-01,MIX,pool,51,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,40.67,70,37.3,44,54.2,-76.9
+2022-01-01,MIX,pool,52,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,9.77,94,20.3,10,30.3,-33.0
+2022-01-01,MIX,pool,53,FB2A.DE,"Meta Platforms, Inc.",Communication,9.5,13.84,91,23.7,15,35.1,-47.0
+2022-01-01,MIX,pool,54,MSF.DE,Microsoft Corporation,Technology,10.0,6.75,95,16.4,11,23.9,-26.8
+2022-01-01,MIX,pool,55,TL0.DE,"Tesla, Inc.",Consumer discretionary,10.0,20.38,76,35.7,25,54.1,-59.6
 2025-01-01,USETF,score,1,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,9.0,5.52,88,11.4,14,16.0,-26.8
 2025-01-01,USETF,score,2,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,6.33,87,12.2,9,16.8,-33.8
 2025-01-01,USETF,score,3,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,9.3,6.41,91,12.3,10,17.1,-34.8
-2025-01-01,USETF,score,4,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
-2025-01-01,USETF,score,5,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,USETF,score,4,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,USETF,score,5,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
 2025-01-01,USETF,score,6,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,10.0,8.26,79,11.9,21,16.4,-35.1
 2025-01-01,USETF,score,7,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
 2025-01-01,USETF,score,8,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
-2025-01-01,USETF,vol,1,H412.DE,HSBC USA Screened Equity UCITS ETF,broad,4.4,5.38,82,9.5,43,13.7,-16.1
-2025-01-01,USETF,vol,2,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
-2025-01-01,USETF,vol,3,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,9.0,5.52,88,11.4,14,16.0,-26.8
-2025-01-01,USETF,vol,4,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,10.0,8.26,79,11.9,21,16.4,-35.1
+2025-01-01,USETF,vol,1,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,USETF,vol,2,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,9.0,5.52,88,11.4,14,16.0,-26.8
+2025-01-01,USETF,vol,3,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,10.0,8.26,79,11.9,21,16.4,-35.1
+2025-01-01,USETF,vol,4,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,10.0,6.75,83,12.2,19,16.8,-33.8
 2025-01-01,USETF,vol,5,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,9.3,6.41,91,12.3,10,17.1,-34.8
 2025-01-01,USETF,vol,6,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,8.1,10.02,77,13.5,27,18.6,-33.3
 2025-01-01,USETF,vol,7,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
-2025-01-01,USETF,vol,8,XNAS.DE,Xtrackers NASDAQ 100 UCITS ETF 1C,broad,3.8,12.27,70,13.8,51,19.6,-31.3
+2025-01-01,USETF,vol,8,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
 2025-01-01,USETF,vol,9,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
 2025-01-01,USETF,vol,10,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,9.8,11.20,69,16.7,16,23.3,-46.0
 2025-01-01,USETF,pool,1,2B70.DE,iShares Nasdaq US Biotechnology UCITS ETF,sector,7.0,12.19,66,15.7,46,21.9,-30.9
-2025-01-01,USETF,pool,2,4UBI.DE,UBS MSCI USA Socially Responsible UCITS ETF USD acc,factor,4.6,9.30,78,10.9,47,15.8,-24.3
-2025-01-01,USETF,pool,3,4UBQ.DE,UBS S&P 500 Scored & Screened UCITS ETF USD acc,broad,4.4,5.52,83,10.6,21,15.2,-16.7
-2025-01-01,USETF,pool,4,6AQQ.DE,Amundi Index Solutions - Amundi Nasdaq-100 Swap ETF EUR Acc,broad,6.6,10.36,85,14.7,30,20.6,-31.2
-2025-01-01,USETF,pool,5,6TVM.DE,Amundi Core S&P 500 Swap UCITS ETF USD Dist,broad,4.2,6.05,79,10.2,46,14.6,-17.0
-2025-01-01,USETF,pool,6,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,9.0,7.42,87,16.1,21,22.3,-34.0
-2025-01-01,USETF,pool,7,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,6.33,87,12.2,9,16.8,-33.8
-2025-01-01,USETF,pool,8,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,9.38,85,14.5,20,20.3,-31.5
-2025-01-01,USETF,pool,9,FUSR.DE,Fidelity US Equity Research Enhanced UCITS ETF USD Acc,broad,4.5,6.27,81,10.2,37,14.8,-18.4
-2025-01-01,USETF,pool,10,H412.DE,HSBC USA Screened Equity UCITS ETF,broad,4.4,5.38,82,9.5,43,13.7,-16.1
-2025-01-01,USETF,pool,11,I500.DE,iShares S&P 500 Swap UCITS ETF,broad,4.2,5.65,81,10.2,22,14.6,-17.0
-2025-01-01,USETF,pool,12,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,10.0,8.26,79,11.9,21,16.4,-35.1
-2025-01-01,USETF,pool,13,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,6.77,83,12.3,19,16.9,-34.0
-2025-01-01,USETF,pool,14,JMLP.DE,Alerian Midstream Energy Dividend UCITS ETF,sector,4.3,8.56,80,15.2,40,21.6,-20.6
-2025-01-01,USETF,pool,15,P500.DE,Invesco S&P 500 UCITS ETF,broad,10.0,6.33,87,12.2,9,16.9,-33.8
-2025-01-01,USETF,pool,16,PANX.PA,Amundi PEA US Tech Screened UCITS ETF - Acc,sector,5.6,10.95,82,15.8,36,22.2,-31.2
-2025-01-01,USETF,pool,17,PE500.PA,Amundi PEA S&P 500 Screened UCITS ETF - Acc,broad,5.6,7.26,86,12.4,17,17.1,-33.6
-2025-01-01,USETF,pool,18,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,8.1,10.02,77,13.5,27,18.6,-33.3
-2025-01-01,USETF,pool,19,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
-2025-01-01,USETF,pool,20,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
-2025-01-01,USETF,pool,21,QDVE.F,iShares S&P 500 Information Technology Sector UCITS ETF (Acc),sector,9.0,9.24,92,17.3,16,24.6,-31.1
-2025-01-01,USETF,pool,22,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,9.0,22.97,59,21.2,57,29.3,-65.8
-2025-01-01,USETF,pool,23,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,9.0,5.52,88,11.4,14,16.0,-26.8
-2025-01-01,USETF,pool,24,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,9.0,10.43,72,15.6,23,21.5,-42.4
-2025-01-01,USETF,pool,25,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
-2025-01-01,USETF,pool,26,SGAS.DE,iShares MSCI USA Screened UCITS ETF USD (Acc),broad,6.1,7.20,85,13.0,28,17.9,-33.6
-2025-01-01,USETF,pool,27,SPPY.DE,State Street SPDR S&P 500 Leaders UCITS ETF,broad,5.0,6.68,87,13.0,16,17.6,-28.1
-2025-01-01,USETF,pool,28,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,10.0,6.73,83,12.3,19,16.9,-34.2
-2025-01-01,USETF,pool,29,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,10.0,6.36,87,12.2,9,16.9,-33.8
-2025-01-01,USETF,pool,30,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
-2025-01-01,USETF,pool,31,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,10.0,6.75,83,12.2,19,16.8,-33.8
-2025-01-01,USETF,pool,32,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,9.3,6.41,91,12.3,10,17.1,-34.8
-2025-01-01,USETF,pool,33,VUAA.MI,Vanguard S&P 500 UCITS ETF (Acc),broad,5.6,8.08,76,13.3,19,17.8,-36.6
-2025-01-01,USETF,pool,34,VUSA.DE,Vanguard S&P 500 UCITS ETF,broad,7.1,6.94,86,12.4,27,17.0,-33.6
-2025-01-01,USETF,pool,35,VVSM.DE,VanEck Semiconductor UCITS ETF,sector,4.0,14.72,74,20.5,36,29.2,-37.6
-2025-01-01,USETF,pool,36,XNAS.DE,Xtrackers NASDAQ 100 UCITS ETF 1C,broad,3.8,12.27,70,13.8,51,19.6,-31.3
-2025-01-01,USETF,pool,37,XUTC.DE,Xtrackers MSCI USA Information Technology UCITS ETF 1D,sector,7.2,9.53,87,16.0,21,22.4,-31.8
-2025-01-01,USETF,pool,38,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,9.4,22.34,61,22.0,54,30.4,-65.6
-2025-01-01,USETF,pool,39,ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,sector,9.4,6.95,87,12.9,16,17.8,-26.6
-2025-01-01,USETF,pool,40,ZPDI.DE,State Street SPDR S&P U.S. Industrials Select Sector UCITS ETF,sector,9.4,8.27,85,19.7,12,27.7,-41.5
-2025-01-01,USETF,pool,41,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,9.4,8.60,92,15.8,15,22.2,-31.5
-2025-01-01,USETF,pool,42,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,9.8,11.20,69,16.7,16,23.3,-46.0
+2025-01-01,USETF,pool,2,6AQQ.DE,Amundi Index Solutions - Amundi Nasdaq-100 Swap ETF EUR Acc,broad,6.6,10.36,85,14.7,30,20.6,-31.2
+2025-01-01,USETF,pool,3,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,9.0,7.42,87,16.1,21,22.3,-34.0
+2025-01-01,USETF,pool,4,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,6.33,87,12.2,9,16.8,-33.8
+2025-01-01,USETF,pool,5,EQQQ.MI,Invesco EQQQ Nasdaq-100 UCITS ETF (Dist),broad,10.0,9.38,85,14.5,20,20.3,-31.5
+2025-01-01,USETF,pool,6,IBCF.DE,iShares S&P 500 EUR Hedged UCITS ETF (Acc),broad,10.0,8.26,79,11.9,21,16.4,-35.1
+2025-01-01,USETF,pool,7,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,6.77,83,12.3,19,16.9,-34.0
+2025-01-01,USETF,pool,8,P500.DE,Invesco S&P 500 UCITS ETF,broad,10.0,6.33,87,12.2,9,16.9,-33.8
+2025-01-01,USETF,pool,9,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,8.1,10.02,77,13.5,27,18.6,-33.3
+2025-01-01,USETF,pool,10,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,USETF,pool,11,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
+2025-01-01,USETF,pool,12,QDVE.F,iShares S&P 500 Information Technology Sector UCITS ETF (Acc),sector,9.0,9.24,92,17.3,16,24.6,-31.1
+2025-01-01,USETF,pool,13,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,9.0,22.97,59,21.2,57,29.3,-65.8
+2025-01-01,USETF,pool,14,QDVG.DE,iShares S&P 500 Health Care Sector UCITS ETF (Acc),sector,9.0,5.52,88,11.4,14,16.0,-26.8
+2025-01-01,USETF,pool,15,QDVH.DE,iShares S&P 500 Financials Sector UCITS ETF (Acc),sector,9.0,10.43,72,15.6,23,21.5,-42.4
+2025-01-01,USETF,pool,16,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
+2025-01-01,USETF,pool,17,SGAS.DE,iShares MSCI USA Screened UCITS ETF USD (Acc),broad,6.1,7.20,85,13.0,28,17.9,-33.6
+2025-01-01,USETF,pool,18,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,10.0,6.73,83,12.3,19,16.9,-34.2
+2025-01-01,USETF,pool,19,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,10.0,6.36,87,12.2,9,16.9,-33.8
+2025-01-01,USETF,pool,20,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
+2025-01-01,USETF,pool,21,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,10.0,6.75,83,12.2,19,16.8,-33.8
+2025-01-01,USETF,pool,22,USCP.DE,Ossiam Shiller Barclays CAPE US Sector Value TR UCITS ETF 1C (EUR),factor,9.3,6.41,91,12.3,10,17.1,-34.8
+2025-01-01,USETF,pool,23,VUSA.DE,Vanguard S&P 500 UCITS ETF,broad,7.1,6.94,86,12.4,27,17.0,-33.6
+2025-01-01,USETF,pool,24,XUTC.DE,Xtrackers MSCI USA Information Technology UCITS ETF 1D,sector,7.2,9.53,87,16.0,21,22.4,-31.8
+2025-01-01,USETF,pool,25,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,9.4,22.34,61,22.0,54,30.4,-65.6
+2025-01-01,USETF,pool,26,ZPDH.DE,State Street SPDR S&P U.S. Health Care Select Sector UCITS ETF,sector,9.4,6.95,87,12.9,16,17.8,-26.6
+2025-01-01,USETF,pool,27,ZPDI.DE,State Street SPDR S&P U.S. Industrials Select Sector UCITS ETF,sector,9.4,8.27,85,19.7,12,27.7,-41.5
+2025-01-01,USETF,pool,28,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,9.4,8.60,92,15.8,15,22.2,-31.5
+2025-01-01,USETF,pool,29,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,9.8,11.20,69,16.7,16,23.3,-46.0
 2025-01-01,EUETF,score,1,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,10.0,8.91,69,13.5,16,18.4,-39.0
 2025-01-01,EUETF,score,2,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,10.0,8.74,68,12.4,20,16.6,-36.1
-2025-01-01,EUETF,score,3,ESIH.DE,iShares MSCI Europe Health Care Sector UCITS ETF,sector,4.0,7.01,87,10.3,46,14.4,-19.2
-2025-01-01,EUETF,score,4,ESIE.DE,iShares MSCI Europe Energy Sector UCITS ETF,sector,4.0,7.53,87,17.3,18,24.1,-19.3
-2025-01-01,EUETF,score,5,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,10.0,10.03,64,12.6,25,16.7,-39.4
-2025-01-01,EUETF,score,6,CG1G.DE,Amundi Dax UCITS ETF,single-country,10.0,11.06,64,13.9,21,19.0,-38.4
-2025-01-01,EUETF,score,7,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
-2025-01-01,EUETF,score,8,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
-2025-01-01,EUETF,vol,1,ESIH.DE,iShares MSCI Europe Health Care Sector UCITS ETF,sector,4.0,7.01,87,10.3,46,14.4,-19.2
-2025-01-01,EUETF,vol,2,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,10.0,9.34,75,12.2,27,16.5,-33.6
-2025-01-01,EUETF,vol,3,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,10.0,10.03,64,12.6,25,16.7,-39.4
-2025-01-01,EUETF,vol,4,LDAX.DE,Amundi DAX II UCITS ETF Dist,single-country,4.4,9.57,71,12.3,49,17.1,-28.8
-2025-01-01,EUETF,vol,5,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
-2025-01-01,EUETF,vol,6,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,9.69,64,13.3,20,18.0,-38.4
-2025-01-01,EUETF,vol,7,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,10.0,16.23,56,13.6,33,18.4,-40.3
-2025-01-01,EUETF,vol,8,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
-2025-01-01,EUETF,vol,9,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,19.32,43,14.4,76,18.8,-44.7
-2025-01-01,EUETF,vol,10,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,23.88,51,14.7,94,19.6,-48.4
+2025-01-01,EUETF,score,3,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,10.0,10.03,64,12.6,25,16.7,-39.4
+2025-01-01,EUETF,score,4,CG1G.DE,Amundi Dax UCITS ETF,single-country,10.0,11.06,64,13.9,21,19.0,-38.4
+2025-01-01,EUETF,score,5,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
+2025-01-01,EUETF,score,6,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
+2025-01-01,EUETF,score,7,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
+2025-01-01,EUETF,score,8,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.35,58,16.5,37,22.2,-45.3
+2025-01-01,EUETF,vol,1,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,10.0,9.34,75,12.2,27,16.5,-33.6
+2025-01-01,EUETF,vol,2,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,10.0,10.03,64,12.6,25,16.7,-39.4
+2025-01-01,EUETF,vol,3,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
+2025-01-01,EUETF,vol,4,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,9.69,64,13.3,20,18.0,-38.4
+2025-01-01,EUETF,vol,5,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,10.0,16.23,56,13.6,33,18.4,-40.3
+2025-01-01,EUETF,vol,6,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
+2025-01-01,EUETF,vol,7,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,19.32,43,14.4,76,18.8,-44.7
+2025-01-01,EUETF,vol,8,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,23.88,51,14.7,94,19.6,-48.4
+2025-01-01,EUETF,vol,9,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,15.53,61,15.6,33,20.8,-53.5
+2025-01-01,EUETF,vol,10,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.35,58,16.5,37,22.2,-45.3
 2025-01-01,EUETF,pool,1,BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,sector,10.0,28.60,54,21.6,84,29.3,-63.9
 2025-01-01,EUETF,pool,2,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,10.0,10.10,64,14.1,20,19.2,-37.8
 2025-01-01,EUETF,pool,3,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
@@ -619,38 +689,35 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2025-01-01,EUETF,pool,6,DBXI.DE,Xtrackers FTSE MIB,single-country,10.0,15.62,58,16.4,25,21.7,-40.5
 2025-01-01,EUETF,pool,7,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,9.69,64,13.3,20,18.0,-38.4
 2025-01-01,EUETF,pool,8,EL4A.DE,Deka DAX UCITS ETF,single-country,10.0,11.25,63,14.0,21,19.2,-38.7
-2025-01-01,EUETF,pool,9,ESIE.DE,iShares MSCI Europe Energy Sector UCITS ETF,sector,4.0,7.53,87,17.3,18,24.1,-19.3
-2025-01-01,EUETF,pool,10,ESIH.DE,iShares MSCI Europe Health Care Sector UCITS ETF,sector,4.0,7.01,87,10.3,46,14.4,-19.2
-2025-01-01,EUETF,pool,11,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,9.4,9.12,68,13.9,18,19.0,-38.0
-2025-01-01,EUETF,pool,12,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,12.15,56,14.2,48,19.3,-38.4
-2025-01-01,EUETF,pool,13,EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),broad,10.0,8.83,68,12.3,21,16.5,-35.5
-2025-01-01,EUETF,pool,14,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,18.91,61,18.9,44,25.7,-58.3
-2025-01-01,EUETF,pool,15,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
-2025-01-01,EUETF,pool,16,EXS1.DE,iShares Core DAX UCITS ETF (DE) EUR (Acc),single-country,10.0,11.36,63,14.1,21,19.2,-38.7
-2025-01-01,EUETF,pool,17,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,10.0,16.23,56,13.6,33,18.4,-40.3
-2025-01-01,EUETF,pool,18,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,35.36,50,19.4,96,25.9,-66.2
-2025-01-01,EUETF,pool,19,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.95,59,12.4,48,16.5,-35.5
-2025-01-01,EUETF,pool,20,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,10.0,26.75,51,18.1,69,24.8,-56.1
-2025-01-01,EUETF,pool,21,IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.29,64,14.0,28,18.7,-40.1
-2025-01-01,EUETF,pool,22,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,19.32,43,14.4,76,18.8,-44.7
-2025-01-01,EUETF,pool,23,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,10.0,8.91,69,13.5,16,18.4,-39.0
-2025-01-01,EUETF,pool,24,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,10.0,9.34,75,12.2,27,16.5,-33.6
-2025-01-01,EUETF,pool,25,LDAX.DE,Amundi DAX II UCITS ETF Dist,single-country,4.4,9.57,71,12.3,49,17.1,-28.8
-2025-01-01,EUETF,pool,26,LYBK.DE,Amundi EURO STOXX Banks,sector,6.1,18.56,67,22.5,21,30.7,-51.5
-2025-01-01,EUETF,pool,27,LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.92,56,14.3,60,19.3,-39.5
-2025-01-01,EUETF,pool,28,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,23.88,51,14.7,94,19.6,-48.4
-2025-01-01,EUETF,pool,29,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.94,56,14.3,60,19.3,-39.4
-2025-01-01,EUETF,pool,30,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,10.0,27.87,54,19.1,86,25.8,-60.7
-2025-01-01,EUETF,pool,31,SPYN.DE,State Street SPDR MSCI Europe Energy UCITS ETF,sector,10.0,17.37,71,19.8,33,27.2,-58.7
-2025-01-01,EUETF,pool,32,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.35,58,16.5,37,22.2,-45.3
-2025-01-01,EUETF,pool,33,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,10.0,10.03,64,12.6,25,16.7,-39.4
-2025-01-01,EUETF,pool,34,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,10.0,10.07,64,14.1,20,19.2,-38.4
-2025-01-01,EUETF,pool,35,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
-2025-01-01,EUETF,pool,36,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,15.53,61,15.6,33,20.8,-53.5
-2025-01-01,EUETF,pool,37,XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,broad,10.0,10.04,64,14.1,20,19.2,-38.5
-2025-01-01,EUETF,pool,38,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.07,55,14.7,29,19.7,-39.0
-2025-01-01,EUETF,pool,39,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,15.61,57,16.5,25,21.7,-41.1
-2025-01-01,EUETF,pool,40,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,10.0,8.74,68,12.4,20,16.6,-36.1
+2025-01-01,EUETF,pool,9,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,9.4,9.12,68,13.9,18,19.0,-38.0
+2025-01-01,EUETF,pool,10,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,12.15,56,14.2,48,19.3,-38.4
+2025-01-01,EUETF,pool,11,EUNK.DE,iShares Core MSCI Europe UCITS ETF EUR (Acc),broad,10.0,8.83,68,12.3,21,16.5,-35.5
+2025-01-01,EUETF,pool,12,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,18.91,61,18.9,44,25.7,-58.3
+2025-01-01,EUETF,pool,13,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
+2025-01-01,EUETF,pool,14,EXS1.DE,iShares Core DAX UCITS ETF (DE) EUR (Acc),single-country,10.0,11.36,63,14.1,21,19.2,-38.7
+2025-01-01,EUETF,pool,15,EXS3.DE,iShares MDAX UCITS ETF (DE) EUR (Acc),single-country,10.0,16.23,56,13.6,33,18.4,-40.3
+2025-01-01,EUETF,pool,16,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,35.36,50,19.4,96,25.9,-66.2
+2025-01-01,EUETF,pool,17,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.95,59,12.4,48,16.5,-35.5
+2025-01-01,EUETF,pool,18,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,10.0,26.75,51,18.1,69,24.8,-56.1
+2025-01-01,EUETF,pool,19,IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.29,64,14.0,28,18.7,-40.1
+2025-01-01,EUETF,pool,20,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,19.32,43,14.4,76,18.8,-44.7
+2025-01-01,EUETF,pool,21,IS3U.DE,iShares MSCI France UCITS ETF EUR (Acc),single-country,10.0,8.91,69,13.5,16,18.4,-39.0
+2025-01-01,EUETF,pool,22,IUSK.DE,iShares MSCI Europe SRI UCITS ETF EUR (Acc),factor,10.0,9.34,75,12.2,27,16.5,-33.6
+2025-01-01,EUETF,pool,23,LYBK.DE,Amundi EURO STOXX Banks,sector,6.1,18.56,67,22.5,21,30.7,-51.5
+2025-01-01,EUETF,pool,24,LYSX.DE,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.92,56,14.3,60,19.3,-39.5
+2025-01-01,EUETF,pool,25,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,23.88,51,14.7,94,19.6,-48.4
+2025-01-01,EUETF,pool,26,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.94,56,14.3,60,19.3,-39.4
+2025-01-01,EUETF,pool,27,SC0U.DE,Invesco STOXX Europe 600 Optimised Banks UCITS ETF Acc,sector,10.0,27.87,54,19.1,86,25.8,-60.7
+2025-01-01,EUETF,pool,28,SPYN.DE,State Street SPDR MSCI Europe Energy UCITS ETF,sector,10.0,17.37,71,19.8,33,27.2,-58.7
+2025-01-01,EUETF,pool,29,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.35,58,16.5,37,22.2,-45.3
+2025-01-01,EUETF,pool,30,SXRJ.DE,iShares MSCI EMU Small Cap UCITS ETF EUR (Acc),factor,10.0,10.03,64,12.6,25,16.7,-39.4
+2025-01-01,EUETF,pool,31,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,10.0,10.07,64,14.1,20,19.2,-38.4
+2025-01-01,EUETF,pool,32,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
+2025-01-01,EUETF,pool,33,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,15.53,61,15.6,33,20.8,-53.5
+2025-01-01,EUETF,pool,34,XESC.DE,Xtrackers Euro Stoxx 50 UCITS ETF 1C,broad,10.0,10.04,64,14.1,20,19.2,-38.5
+2025-01-01,EUETF,pool,35,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.07,55,14.7,29,19.7,-39.0
+2025-01-01,EUETF,pool,36,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,15.61,57,16.5,25,21.7,-41.1
+2025-01-01,EUETF,pool,37,XSX6.DE,Xtrackers Stoxx Europe 600 UCITS ETF 1C,broad,10.0,8.74,68,12.4,20,16.6,-36.1
 2025-01-01,USSTOCK,score,1,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
 2025-01-01,USSTOCK,score,2,BRYN.DE,Berkshire Hathaway B,Financials,10.0,8.81,81,13.4,17,19.1,-28.7
 2025-01-01,USSTOCK,score,3,ABEA.DE,Alphabet Inc.,Communication,10.0,11.75,87,19.0,19,28.1,-38.6
@@ -671,33 +738,31 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2025-01-01,USSTOCK,vol,8,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
 2025-01-01,USSTOCK,vol,9,ORC.DE,Oracle Corporation,Technology,10.0,11.84,76,18.3,20,26.1,-32.7
 2025-01-01,USSTOCK,vol,10,FP3.F,NextEra Energy Inc.,Utilities,10.0,14.82,85,18.9,23,26.1,-48.9
-2025-01-01,USSTOCK,pool,1,1YD.DE,Broadcom Inc.,Technology,5.1,10.10,96,23.6,23,36.7,-46.1
-2025-01-01,USSTOCK,pool,2,9UV.F,"UiPath, Inc.",Technology,3.6,70.79,28,52.1,100,67.6,-85.7
-2025-01-01,USSTOCK,pool,3,ABEA.DE,Alphabet Inc.,Communication,10.0,11.75,87,19.0,19,28.1,-38.6
-2025-01-01,USSTOCK,pool,4,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,25.30,83,35.9,21,53.3,-59.0
-2025-01-01,USSTOCK,pool,5,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,16.61,83,21.5,23,32.0,-53.3
-2025-01-01,USSTOCK,pool,6,APC.DE,Apple Inc.,Technology,10.0,12.42,84,19.0,18,27.0,-36.4
-2025-01-01,USSTOCK,pool,7,BAC.DE,Verizon Communications Inc.,Communication,10.0,20.92,47,14.2,53,20.1,-48.2
-2025-01-01,USSTOCK,pool,8,BRYN.DE,Berkshire Hathaway B,Financials,10.0,8.81,81,13.4,17,19.1,-28.7
-2025-01-01,USSTOCK,pool,9,CAT1.DE,Caterpillar Inc.,Industrials,10.0,13.09,76,21.5,27,30.7,-43.4
-2025-01-01,USSTOCK,pool,10,CCC3.DE,The Coca-Cola Company,Consumer staples,10.0,12.18,64,13.3,23,18.2,-37.5
-2025-01-01,USSTOCK,pool,11,CMC.DE,JPMorgan Chase & Co.,Financials,10.0,13.38,68,19.0,21,27.0,-41.8
-2025-01-01,USSTOCK,pool,12,FB2A.DE,"Meta Platforms, Inc.",Communication,10.0,20.90,79,26.2,23,36.6,-72.1
-2025-01-01,USSTOCK,pool,13,FP3.F,NextEra Energy Inc.,Utilities,10.0,14.82,85,18.9,23,26.1,-48.9
-2025-01-01,USSTOCK,pool,14,GCP.DE,General Electric Company,Industrials,10.0,52.13,51,25.5,73,36.1,-83.0
-2025-01-01,USSTOCK,pool,15,HDI.DE,"The Home Depot, Inc.",Consumer discretionary,10.0,12.50,85,16.7,28,23.7,-35.8
-2025-01-01,USSTOCK,pool,16,INL.DE,Intel Corporation,Technology,10.0,30.91,55,26.4,49,34.1,-72.8
-2025-01-01,USSTOCK,pool,17,JNJ.DE,Johnson & Johnson,Health care,10.0,10.57,68,13.5,25,18.6,-24.6
-2025-01-01,USSTOCK,pool,18,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
-2025-01-01,USSTOCK,pool,19,NKE.DE,Nike Inc.,Consumer discretionary,10.0,24.07,59,21.2,31,29.7,-58.0
-2025-01-01,USSTOCK,pool,20,ORC.DE,Oracle Corporation,Technology,10.0,11.84,76,18.3,20,26.1,-32.7
-2025-01-01,USSTOCK,pool,21,PEP.DE,"PepsiCo, Inc.",Consumer staples,10.0,9.71,66,12.9,22,18.0,-27.5
-2025-01-01,USSTOCK,pool,22,PFE.DE,Pfizer Inc.,Health care,10.0,23.64,45,16.4,30,23.3,-56.3
-2025-01-01,USSTOCK,pool,23,POJN.F,Prologis Inc.,Real estate,10.0,17.97,77,19.1,27,26.3,-44.2
-2025-01-01,USSTOCK,pool,24,RY6.F,Realty Income Corporation,Real estate,10.0,22.03,57,20.4,26,27.3,-51.3
-2025-01-01,USSTOCK,pool,25,SRB.DE,Starbucks Corporation,Consumer discretionary,10.0,16.22,55,19.4,34,28.1,-46.9
-2025-01-01,USSTOCK,pool,26,TL0.DE,"Tesla, Inc.",Consumer discretionary,10.0,29.31,60,37.0,31,54.5,-71.7
-2025-01-01,USSTOCK,pool,27,WDP.DE,The Walt Disney Company,Communication,10.0,27.61,49,19.5,38,28.1,-55.1
+2025-01-01,USSTOCK,pool,1,ABEA.DE,Alphabet Inc.,Communication,10.0,11.75,87,19.0,19,28.1,-38.6
+2025-01-01,USSTOCK,pool,2,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,25.30,83,35.9,21,53.3,-59.0
+2025-01-01,USSTOCK,pool,3,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,16.61,83,21.5,23,32.0,-53.3
+2025-01-01,USSTOCK,pool,4,APC.DE,Apple Inc.,Technology,10.0,12.42,84,19.0,18,27.0,-36.4
+2025-01-01,USSTOCK,pool,5,BAC.DE,Verizon Communications Inc.,Communication,10.0,20.92,47,14.2,53,20.1,-48.2
+2025-01-01,USSTOCK,pool,6,BRYN.DE,Berkshire Hathaway B,Financials,10.0,8.81,81,13.4,17,19.1,-28.7
+2025-01-01,USSTOCK,pool,7,CAT1.DE,Caterpillar Inc.,Industrials,10.0,13.09,76,21.5,27,30.7,-43.4
+2025-01-01,USSTOCK,pool,8,CCC3.DE,The Coca-Cola Company,Consumer staples,10.0,12.18,64,13.3,23,18.2,-37.5
+2025-01-01,USSTOCK,pool,9,CMC.DE,JPMorgan Chase & Co.,Financials,10.0,13.38,68,19.0,21,27.0,-41.8
+2025-01-01,USSTOCK,pool,10,FB2A.DE,"Meta Platforms, Inc.",Communication,10.0,20.90,79,26.2,23,36.6,-72.1
+2025-01-01,USSTOCK,pool,11,FP3.F,NextEra Energy Inc.,Utilities,10.0,14.82,85,18.9,23,26.1,-48.9
+2025-01-01,USSTOCK,pool,12,GCP.DE,General Electric Company,Industrials,10.0,52.13,51,25.5,73,36.1,-83.0
+2025-01-01,USSTOCK,pool,13,HDI.DE,"The Home Depot, Inc.",Consumer discretionary,10.0,12.50,85,16.7,28,23.7,-35.8
+2025-01-01,USSTOCK,pool,14,INL.DE,Intel Corporation,Technology,10.0,30.91,55,26.4,49,34.1,-72.8
+2025-01-01,USSTOCK,pool,15,JNJ.DE,Johnson & Johnson,Health care,10.0,10.57,68,13.5,25,18.6,-24.6
+2025-01-01,USSTOCK,pool,16,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
+2025-01-01,USSTOCK,pool,17,NKE.DE,Nike Inc.,Consumer discretionary,10.0,24.07,59,21.2,31,29.7,-58.0
+2025-01-01,USSTOCK,pool,18,ORC.DE,Oracle Corporation,Technology,10.0,11.84,76,18.3,20,26.1,-32.7
+2025-01-01,USSTOCK,pool,19,PEP.DE,"PepsiCo, Inc.",Consumer staples,10.0,9.71,66,12.9,22,18.0,-27.5
+2025-01-01,USSTOCK,pool,20,PFE.DE,Pfizer Inc.,Health care,10.0,23.64,45,16.4,30,23.3,-56.3
+2025-01-01,USSTOCK,pool,21,POJN.F,Prologis Inc.,Real estate,10.0,17.97,77,19.1,27,26.3,-44.2
+2025-01-01,USSTOCK,pool,22,RY6.F,Realty Income Corporation,Real estate,10.0,22.03,57,20.4,26,27.3,-51.3
+2025-01-01,USSTOCK,pool,23,SRB.DE,Starbucks Corporation,Consumer discretionary,10.0,16.22,55,19.4,34,28.1,-46.9
+2025-01-01,USSTOCK,pool,24,TL0.DE,"Tesla, Inc.",Consumer discretionary,10.0,29.31,60,37.0,31,54.5,-71.7
+2025-01-01,USSTOCK,pool,25,WDP.DE,The Walt Disney Company,Communication,10.0,27.61,49,19.5,38,28.1,-55.1
 2025-01-01,EUSTOCK,score,1,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,8.55,86,16.4,18,25.4,-25.0
 2025-01-01,EUSTOCK,score,2,AI.PA,Air Liquide,Materials,10.0,10.06,80,14.7,20,20.6,-29.3
 2025-01-01,EUSTOCK,score,3,OR.PA,L'Oréal,Consumer staples,10.0,10.11,78,15.6,19,22.5,-30.2
@@ -752,3 +817,106 @@ asof,pool,method,rank,symbol,name,kind,years,ulcer,pos12_pct,downvol,underwater_
 2025-01-01,EUSTOCK,pool,32,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.03,76,19.0,26,26.5,-38.8
 2025-01-01,EUSTOCK,pool,33,TTE.PA,TotalEnergies,Energy,10.0,18.72,63,20.1,37,27.6,-61.3
 2025-01-01,EUSTOCK,pool,34,VNA.DE,Vonovia SE,Real estate,10.0,26.74,71,20.2,43,28.7,-68.5
+2025-01-01,MIX,score,1,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,6.33,87,12.2,9,16.8,-33.8
+2025-01-01,MIX,score,2,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,MIX,score,3,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
+2025-01-01,MIX,score,4,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
+2025-01-01,MIX,score,5,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,8.55,86,16.4,18,25.4,-25.0
+2025-01-01,MIX,score,6,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
+2025-01-01,MIX,score,7,ZPDI.DE,State Street SPDR S&P U.S. Industrials Select Sector UCITS ETF,sector,9.4,8.27,85,19.7,12,27.7,-41.5
+2025-01-01,MIX,score,8,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,9.4,9.12,68,13.9,18,19.0,-38.0
+2025-01-01,MIX,score,9,ARGX.BR,argenx SE,Health care,10.0,13.47,93,25.8,11,43.1,-39.3
+2025-01-01,MIX,score,10,ABEA.DE,Alphabet Inc.,Communication,10.0,11.75,87,19.0,19,28.1,-38.6
+2025-01-01,MIX,score,11,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,8.1,10.02,77,13.5,27,18.6,-33.3
+2025-01-01,MIX,score,12,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
+2025-01-01,MIX,score,13,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,9.8,11.20,69,16.7,16,23.3,-46.0
+2025-01-01,MIX,score,14,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,12.75,75,18.9,17,27.6,-36.5
+2025-01-01,MIX,score,15,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
+2025-01-01,MIX,score,16,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.03,76,19.0,26,26.5,-38.8
+2025-01-01,MIX,score,17,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
+2025-01-01,MIX,score,18,ASML.AS,ASML Holding N.V.,Technology,10.0,16.51,81,23.4,22,33.0,-48.4
+2025-01-01,MIX,score,19,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,16.61,83,21.5,23,32.0,-53.3
+2025-01-01,MIX,score,20,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.07,55,14.7,29,19.7,-39.0
+2025-01-01,MIX,vol,1,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,MIX,vol,2,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.95,59,12.4,48,16.5,-35.5
+2025-01-01,MIX,vol,3,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,10.0,6.75,83,12.2,19,16.8,-33.8
+2025-01-01,MIX,vol,4,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
+2025-01-01,MIX,vol,5,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,9.69,64,13.3,20,18.0,-38.4
+2025-01-01,MIX,vol,6,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
+2025-01-01,MIX,vol,7,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,8.1,10.02,77,13.5,27,18.6,-33.3
+2025-01-01,MIX,vol,8,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
+2025-01-01,MIX,vol,9,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,19.32,43,14.4,76,18.8,-44.7
+2025-01-01,MIX,vol,10,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,23.88,51,14.7,94,19.6,-48.4
+2025-01-01,MIX,vol,11,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
+2025-01-01,MIX,vol,12,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,15.53,61,15.6,33,20.8,-53.5
+2025-01-01,MIX,vol,13,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
+2025-01-01,MIX,vol,14,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
+2025-01-01,MIX,vol,15,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,9.8,11.20,69,16.7,16,23.3,-46.0
+2025-01-01,MIX,vol,16,SAP.DE,SAP SE,Technology,10.0,15.10,73,17.8,32,24.6,-43.0
+2025-01-01,MIX,vol,17,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
+2025-01-01,MIX,vol,18,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,8.55,86,16.4,18,25.4,-25.0
+2025-01-01,MIX,vol,19,CA.PA,Carrefour SA,Consumer staples,10.0,45.62,33,19.1,97,26.2,-62.4
+2025-01-01,MIX,vol,20,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.03,76,19.0,26,26.5,-38.8
+2025-01-01,MIX,pool,1,BNKE.PA,Amundi Euro Stoxx Banks UCITS ETF Acc,sector,10.0,28.60,54,21.6,84,29.3,-63.9
+2025-01-01,MIX,pool,2,C50.PA,Amundi Core EURO STOXX 50 UCITS ETF EUR Acc,broad,10.0,10.10,64,14.1,20,19.2,-37.8
+2025-01-01,MIX,pool,3,CEMS.DE,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.28,64,13.9,28,18.5,-40.2
+2025-01-01,MIX,pool,4,EEMU.PA,BNP Paribas Easy MSCI EMU Min TE UCITS ETF – EUR,broad,10.0,9.69,64,13.3,20,18.0,-38.4
+2025-01-01,MIX,pool,5,ETDD.PA,BNP Paribas Easy Euro Stoxx 50 UCITS ETF EUR C,broad,9.4,9.12,68,13.9,18,19.0,-38.0
+2025-01-01,MIX,pool,6,EUN2.DE,iShares Core EURO STOXX 50 UCITS ETF EUR (Dist),broad,10.0,12.15,56,14.2,48,19.3,-38.4
+2025-01-01,MIX,pool,7,EXH1.DE,iShares STOXX Europe 600 Oil & Gas UCITS ETF (DE),sector,10.0,18.91,61,18.9,44,25.7,-58.3
+2025-01-01,MIX,pool,8,EXH9.DE,iShares STOXX Europe 600 Utilities UCITS ETF (DE),sector,10.0,12.66,58,13.4,46,17.7,-33.2
+2025-01-01,MIX,pool,9,EXV1.DE,iShares STOXX Europe 600 Banks UCITS ETF (DE),sector,10.0,35.36,50,19.4,96,25.9,-66.2
+2025-01-01,MIX,pool,10,H4ZE.DE,HSBC MSCI Europe UCITS ETF,broad,10.0,10.95,59,12.4,48,16.5,-35.5
+2025-01-01,MIX,pool,11,IBCJ.DE,iShares V PLC - iShares MSCI Poland UCITS ETF,single-country,10.0,26.75,51,18.1,69,24.8,-56.1
+2025-01-01,MIX,pool,12,IEVL.L,iShares Edge MSCI Europe Value Factor UCITS ETF EUR (Acc),factor,9.9,11.29,64,14.0,28,18.7,-40.1
+2025-01-01,MIX,pool,13,IQQA.DE,iShares Euro Dividend UCITS ETF EUR Dist,factor,10.0,19.32,43,14.4,76,18.8,-44.7
+2025-01-01,MIX,pool,14,LYXIB.MC,Amundi IBEX 35 UCITS ETF,single-country,10.0,23.88,51,14.7,94,19.6,-48.4
+2025-01-01,MIX,pool,15,MSE.PA,Amundi EURO STOXX 50 II UCITS ETF Acc,broad,10.0,12.94,56,14.3,60,19.3,-39.4
+2025-01-01,MIX,pool,16,SPYN.DE,State Street SPDR MSCI Europe Energy UCITS ETF,sector,10.0,17.37,71,19.8,33,27.2,-58.7
+2025-01-01,MIX,pool,17,STZ.PA,State Street SPDR MSCI Europe Financials UCITS ETF,sector,10.0,15.35,58,16.5,37,22.2,-45.3
+2025-01-01,MIX,pool,18,SXRT.DE,iShares VII PLC - iShares Core EURO STOXX 50 ETF EUR Acc,broad,10.0,10.07,64,14.1,20,19.2,-38.4
+2025-01-01,MIX,pool,19,SXRY.DE,iShares VII PLC - iShares FTSE MIB ETF EUR Acc,single-country,10.0,13.74,61,16.3,22,21.6,-40.8
+2025-01-01,MIX,pool,20,XB4A.DE,Xtrackers ATX UCITS ETF 1C,single-country,10.0,15.53,61,15.6,33,20.8,-53.5
+2025-01-01,MIX,pool,21,XESP.DE,Xtrackers Spain UCITS ETF 1C,single-country,10.0,13.07,55,14.7,29,19.7,-39.0
+2025-01-01,MIX,pool,22,XMIB.MI,Xtrackers FTSE MIB UCITS ETF 1D,single-country,10.0,15.61,57,16.5,25,21.7,-41.1
+2025-01-01,MIX,pool,23,ARGX.BR,argenx SE,Health care,10.0,13.47,93,25.8,11,43.1,-39.3
+2025-01-01,MIX,pool,24,ASML.AS,ASML Holding N.V.,Technology,10.0,16.51,81,23.4,22,33.0,-48.4
+2025-01-01,MIX,pool,25,BLC.PA,Bastide Le Confort Medical SA,Health care,10.0,37.25,45,22.4,70,32.5,-76.9
+2025-01-01,MIX,pool,26,CA.PA,Carrefour SA,Consumer staples,10.0,45.62,33,19.1,97,26.2,-62.4
+2025-01-01,MIX,pool,27,IDR.MC,"Indra Sistemas, S.A.",Technology,10.0,28.06,61,23.0,61,33.6,-63.0
+2025-01-01,MIX,pool,28,LOTB.BR,Lotus Bakeries NV,Consumer staples,10.0,8.55,86,16.4,18,25.4,-25.0
+2025-01-01,MIX,pool,29,MC.PA,LVMH Moët Hennessy Louis Vuitton SE,Consumer discretionary,10.0,12.75,75,18.9,17,27.6,-36.5
+2025-01-01,MIX,pool,30,NDX1.DE,Nordex SE,Industrials,10.0,55.92,49,34.3,90,48.5,-83.0
+2025-01-01,MIX,pool,31,NESTE.HE,Neste Oyj,Energy,10.0,29.16,66,25.6,40,35.4,-82.6
+2025-01-01,MIX,pool,32,NOV.DE,Novo Nordisk A/S,Health care,10.0,17.52,79,20.4,44,28.4,-46.1
+2025-01-01,MIX,pool,33,RHM.DE,Rheinmetall AG,Industrials,10.0,18.43,78,23.8,39,35.3,-62.4
+2025-01-01,MIX,pool,34,SAP.DE,SAP SE,Technology,10.0,15.10,73,17.8,32,24.6,-43.0
+2025-01-01,MIX,pool,35,SIE.DE,Siemens Aktiengesellschaft,Industrials,10.0,16.69,63,19.0,37,26.8,-54.3
+2025-01-01,MIX,pool,36,SU.PA,Schneider Electric S.E.,Industrials,10.0,15.03,76,19.0,26,26.5,-38.8
+2025-01-01,MIX,pool,37,6AQQ.DE,Amundi Index Solutions - Amundi Nasdaq-100 Swap ETF EUR Acc,broad,6.6,10.36,85,14.7,30,20.6,-31.2
+2025-01-01,MIX,pool,38,D500.DE,Invesco S&P 500 UCITS ETF (Dist),broad,9.0,7.42,87,16.1,21,22.3,-34.0
+2025-01-01,MIX,pool,39,D5BM.DE,Xtrackers S&P 500 Swap UCITS ETF 1C,broad,10.0,6.33,87,12.2,9,16.8,-33.8
+2025-01-01,MIX,pool,40,IUSA.DE,iShares Core S&P 500 UCITS ETF USD Dist,broad,10.0,6.77,83,12.3,19,16.9,-34.0
+2025-01-01,MIX,pool,41,P500.DE,Invesco S&P 500 UCITS ETF,broad,10.0,6.33,87,12.2,9,16.9,-33.8
+2025-01-01,MIX,pool,42,QDVA.DE,iShares Edge MSCI USA Momentum Factor UCITS ETF USD (Acc),factor,8.1,10.02,77,13.5,27,18.6,-33.3
+2025-01-01,MIX,pool,43,QDVD.DE,iShares MSCI USA Quality Dividend Advanced UCITS ETF USD (Dist),factor,10.0,7.67,75,11.3,15,15.6,-32.6
+2025-01-01,MIX,pool,44,QDVE.DE,iShares S&P 500 Information Technology Sector UCITS ETF USD (Acc),sector,9.0,7.99,92,15.1,16,21.3,-31.4
+2025-01-01,MIX,pool,45,QDVF.DE,iShares S&P 500 Energy Sector UCITS ETF USD (Acc),sector,9.0,22.97,59,21.2,57,29.3,-65.8
+2025-01-01,MIX,pool,46,QDVI.DE,iShares Edge MSCI USA Value Factor UCITS ETF USD (Acc),factor,8.1,9.81,67,13.7,27,18.7,-39.0
+2025-01-01,MIX,pool,47,SGAS.DE,iShares MSCI USA Screened UCITS ETF USD (Acc),broad,6.1,7.20,85,13.0,28,17.9,-33.6
+2025-01-01,MIX,pool,48,SPY5.DE,State Street SPDR S&P 500 UCITS ETF,broad,10.0,6.73,83,12.3,19,16.9,-34.2
+2025-01-01,MIX,pool,49,SXR8.DE,iShares Core S&P 500 UCITS ETF USD (Acc),broad,10.0,6.36,87,12.2,9,16.9,-33.8
+2025-01-01,MIX,pool,50,SXRV.DE,iShares NASDAQ 100 UCITS ETF USD (Acc),broad,10.0,9.28,86,14.5,20,20.3,-31.3
+2025-01-01,MIX,pool,51,UBU9.DE,UBS Core S&P 500 UCITS ETF USD dis,broad,10.0,6.75,83,12.2,19,16.8,-33.8
+2025-01-01,MIX,pool,52,VUSA.DE,Vanguard S&P 500 UCITS ETF,broad,7.1,6.94,86,12.4,27,17.0,-33.6
+2025-01-01,MIX,pool,53,XUTC.DE,Xtrackers MSCI USA Information Technology UCITS ETF 1D,sector,7.2,9.53,87,16.0,21,22.4,-31.8
+2025-01-01,MIX,pool,54,ZPDE.DE,State Street SPDR S&P U.S. Energy Select Sector UCITS ETF,sector,9.4,22.34,61,22.0,54,30.4,-65.6
+2025-01-01,MIX,pool,55,ZPDI.DE,State Street SPDR S&P U.S. Industrials Select Sector UCITS ETF,sector,9.4,8.27,85,19.7,12,27.7,-41.5
+2025-01-01,MIX,pool,56,ZPDT.DE,State Street SPDR S&P U.S. Technology Select Sector UCITS ETF,sector,9.4,8.60,92,15.8,15,22.2,-31.5
+2025-01-01,MIX,pool,57,ZPRV.DE,State Street SPDR MSCI USA Small Cap Value Weighted UCITS ETF USD Acc,factor,9.8,11.20,69,16.7,16,23.3,-46.0
+2025-01-01,MIX,pool,58,ABEA.DE,Alphabet Inc.,Communication,10.0,11.75,87,19.0,19,28.1,-38.6
+2025-01-01,MIX,pool,59,AMD.DE,"Advanced Micro Devices, Inc.",Technology,10.0,25.30,83,35.9,21,53.3,-59.0
+2025-01-01,MIX,pool,60,AMZ.DE,Amazon.com Inc.,Consumer discretionary,10.0,16.61,83,21.5,23,32.0,-53.3
+2025-01-01,MIX,pool,61,FB2A.DE,"Meta Platforms, Inc.",Communication,10.0,20.90,79,26.2,23,36.6,-72.1
+2025-01-01,MIX,pool,62,MSF.DE,Microsoft Corporation,Technology,10.0,8.94,93,17.0,15,24.7,-31.8
+2025-01-01,MIX,pool,63,TL0.DE,"Tesla, Inc.",Consumer discretionary,10.0,29.31,60,37.0,31,54.5,-71.7
