@@ -40,6 +40,9 @@ input[type=date] { width: 150px; } select { width: 300px; }
 .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
 .tile .k { font-size: 12px; color: var(--text-secondary); }
 .tile .v { font-size: 22px; font-variant-numeric: tabular-nums; }
+.tile .v .s { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.tile .v.r { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
+.tile .v.r .n { margin-left: auto; font-size: 20px; }
 .good { color: var(--good); } .bad { color: var(--bad); }
 .chartWrap { position: relative; }
 canvas { width: 100%; display: block; cursor: crosshair; }
@@ -348,17 +351,18 @@ function twr(days, key, cap) {
 function render() {
   const { CAP, SL, days, trades, taken, skipped, deposits, flows, fees, taxes, unrealised, cassPaid } = state;
   if (!days.length) { $("tiles").innerHTML = `<div class='tile'>${state.sel.length ? "No data after the start date." : `No ${TF.toUpperCase()} data for this selection.`}</div>`; return; }
-  const end = days[days.length - 1], tw = twr(days, "eq", CAP), ret = 100 * (tw[tw.length - 1] - 1);
+  const end = days[days.length - 1], tw = twr(days, "eq", CAP), paid = CAP + deposits, ret = paid > 0 ? 100 * (end.eq / paid - 1) : 0, bhr = paid > 0 ? 100 * (end.bh / paid - 1) : 0;
   state.tw = tw;
   let peak = -Infinity, mdd = 0; for (const v of tw) { peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); }
   const util = 100 * days.reduce((a, d) => a + (d.eq > 0 ? d.inv / d.eq : 0), 0) / days.length;
   const tile = (k, v, c = "") => `<div class="tile"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
-  const bhw = twr(days, "bh", CAP), xew = twr(days, "xe", CAP), bhr = 100 * (bhw[bhw.length - 1] - 1), xr = 100 * (xew[xew.length - 1] - 1);
+  const vs = (k, a, b, ca = "", cb = "") => `<div class="tile"><div class="k">${k}</div><div class="v r ${ca}"><span class="s">Strategy</span><span class="n">${a}</span></div><div class="v r ${cb}"><span class="s">Buy &amp; hold</span><span class="n">${b}</span></div></div>`;
+  const xew = twr(days, "xe", CAP), xr = 100 * (xew[xew.length - 1] - 1);
   const irr = xirr(flows.concat([[end.day, end.eq]])), gain = end.eq - CAP - deposits;
   $("tiles").innerHTML =
-    tile("Final equity", eur0(end.eq)) + (deposits ? tile("Top-ups", eur0(deposits)) : "") + tile("Profit", eur(gain), cls(gain)) +
-    tile("Return (time-weighted)", pct(ret), cls(ret)) + tile("Annualised (XIRR)", pct(irr), cls(irr)) +
-    tile("Max drawdown", pct(100 * mdd), "bad") + tile("Buy & hold", pct(bhr), cls(bhr)) + tile("All in XEON", pct(xr), cls(xr)) +
+    vs("Final equity", eur0(end.eq), eur0(end.bh)) + (deposits ? tile("Top-ups", eur0(deposits)) : "") + tile("Profit", eur(gain), cls(gain)) +
+    vs("Return on money paid in", pct(ret), pct(bhr), cls(ret), cls(bhr)) + tile("Annualised (XIRR)", pct(irr), cls(irr)) +
+    tile("Max drawdown", pct(100 * mdd), "bad") + tile("All in XEON", pct(xr), cls(xr)) +
     tile("Signals taken / skipped", `${taken} / ${skipped}`) + tile("Avg capital in trades", util.toFixed(0) + "%") +
     tile("Fees paid", eur0(fees)) + tile("Income tax (6% / 3%)", eur0(taxes)) + tile("CASS", eur0(cassPaid)) + tile("Unrealised P&L", eur0(unrealised), cls(unrealised)) + (SL.length > 1 ? tile("Sleeves now vs target", SL.map((g, n) => `${g.name} ${(end.eq > 0 ? 100 * end.sw[n] / end.eq : 0).toFixed(0)}% (${(100 * g.w).toFixed(0)}%)`).join("<br>")) : "");
   const rows = trades.slice().sort((a, b) => INST[a.s].M[a.e] - INST[b.s].M[b.e]);

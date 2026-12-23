@@ -14,7 +14,7 @@ All figures below come from the page's own script run headless in node, so they 
 - **Cash:** the account starts fully in XEON. Each buy sells XEON; each sale goes back to XEON. A signal is skipped when XEON can't fund a lot.
 - **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money.
 - **Ramp-up:** double lots from the start while XEON can fund two; after the first time it can't, single lots for good.
-- **Top-up:** a configurable amount (default 0) goes into XEON on the first Monday of each month. Return and drawdown are time-weighted; XIRR counts each top-up as a flow.
+- **Top-up:** a configurable amount (default 0) goes into XEON on the first Monday of each month. Return is final equity over money paid in, for the strategy and buy & hold alike, so it matches the euro amounts; drawdown is time-weighted; XIRR counts each top-up as a flow.
 - **Costs:** a fee per side (default 0), plus the broker rule that orders after a calendar month's turnover passes €100,000 pay 0.2% with a €10 minimum. Income tax of 6% on each sale's gain net of fees, 3% if the lot was held more than 365 days. CASS once a year on that year's net realised gains: nothing up to €4,500, then €450, €900 or €1,800 above €9,000 and €18,000. An option sells everything at the last close so both the strategy and buy & hold pay their tax.
 - **Universe:** S0LR, NESTE, SXR8, EUNK, the deduplicated 91 list and my-lists, minus instruments without full H1 history, with fewer than five H1 bars a day, or tracking an index or sector already present. 88 instruments: 44 ETFs and 44 stocks. The 8 metals (SGLD and 7 metal ETCs) are a separate portfolio only.
 
