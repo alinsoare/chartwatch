@@ -78,6 +78,45 @@ Averages over the 14 H1 runs from 2025 and the 56 D1 runs.
 - **A smaller base fills most rungs but shrinks every lot**, so the account ends up close to equal lots and gains less than plain rungs.
 - **Selling winners to fund rungs cuts the best trends**: about 715 forced sales per H1 run, more tax and the deepest drawdowns. Only the original four on H1, with few lots to sell from, gain.
 
+**Rungs only below earlier entries, and at most three.** Two restrictions on signal rungs, tested separately and together:
+
+- **Below only:** "buy on every signal" is off, and a repeat buy happens only if the close is below the entry of every open lot of the instrument, so R3 < R2 < R1.
+- **Max R3:** no buy once an instrument has three open lots.
+
+The p50 background count follows the same rules, so lot sizes match the lots actually held. The earlier "max 3 open" test (Signal rungs) kept the uncapped count, which shrinks lots (H1 All, €20,000: 16.0% there, 17.5% here). Reserve 20% on H1 and 10% on D1. Average XIRR / max drawdown, how many runs beat buy & hold:
+
+| | H1 (14 runs) | D1 (56 runs) |
+|---|---|---|
+| Equal lots | 18.0% / −16.1%, 6 | 12.4% / −19.4%, 24 |
+| Signal rungs | 19.6% / −17.1%, 10 | 12.8% / −20.0%, 28 |
+| Max R3 | 18.9% / −17.6%, 9 | 12.5% / −20.2%, 28 |
+| Below only | 18.8% / −16.5%, 6 | 11.7% / −20.5%, 21 |
+| Below only, max R3 | 18.2% / −17.0%, 8 | 11.9% / −20.9%, 22 |
+| Rungs + reserve | 21.7% / −16.4%, 9 | 13.3% / −19.2%, 31 |
+| Rungs + reserve, max R3 | 16.6% / −16.6%, 6 | 12.9% / −19.9%, 24 |
+| Below only + reserve | 21.0% / −16.6%, 11 | 10.6% / −18.1%, 10 |
+| Below only + reserve, max R3 | 17.4% / −16.0%, 5 | 10.9% / −18.4%, 13 |
+
+- **Buying lower adds to falling instruments.**
+  - On D1, below only trails signal rungs, and with a reserve it beats them in only 5 of 56 runs.
+  - Few later rungs pass: R3 buys per D1 run drop from 26.7 to 5.7. The ones that pass buy into an instrument that has fallen below all its earlier entries.
+  - Those lots sell only above their entry, so they hold the reserve that signal rungs spend on trends that keep rising.
+  - On H1 it trails by 0.7–0.8 points.
+- **The cap costs most with a reserve.** On H1, rungs with a 20% reserve drop from 21.7% to 16.6%: the gain is in the fourth and later lots of long trends, and the cap leaves the reserve holding back first lots. Without a reserve it costs 0.7 points on H1 and 0.3 on D1, where few instruments get past R3.
+- **No combination beats uncapped signal rungs with a reserve.** With a reserve and the cap, below only edges ahead on H1 (17.4% against 16.6%, 10 of 14 runs), but both are well below the uncapped 21.7%, and on D1 it trails (10.9% against 12.9%).
+
+**Skipping rungs far below R1** does nothing. A repeat buy is skipped when the close is more than 10, 15, 20 or 25% below the entry of the instrument's earliest open lot; the p50 count follows the rule. Average XIRR / max drawdown, runs that beat plain rungs:
+
+| Skip below R1 by | H1 rungs | H1 rungs + 20% reserve | D1 rungs | D1 rungs + 10% reserve |
+|---|---|---|---|---|
+| Never | 19.6% / −17.1% | 21.7% / −16.4% | 12.8% / −20.0% | 13.3% / −19.2% |
+| 10% | 18.9% / −17.0%, 4 of 14 | 21.4% / −15.8%, 5 | 12.6% / −19.8%, 22 of 56 | 13.5% / −19.2%, 16 |
+| 15% | 19.2% / −17.0%, 4 | 21.1% / −16.1%, 4 | 12.6% / −20.0%, 14 | 13.3% / −19.5%, 12 |
+| 20% | 19.4% / −17.1%, 6 | 21.5% / −16.4%, 4 | 12.6% / −19.8%, 9 | 13.3% / −19.5%, 8 |
+| 25% | 19.3% / −17.1%, 3 | 21.5% / −16.4%, 4 | 12.7% / −19.8%, 10 | 13.3% / −19.4%, 10 |
+
+Runs not counted as wins are mostly ties: they never had a rung that far down. On H1 the rule rarely fires (second rungs 395 → 386–393 a run). On D1 at 10% it removes about half the third and later rungs (26.7 → 11.8 a run) and moves the result by at most 0.2 points either way. The worst runs come from lots that fell after they were bought, not from rungs bought low.
+
 ### MA lengths
 
 The surface is noisy: neighbouring settings often differ by a point or more, so a single best cell means little.
@@ -98,6 +137,21 @@ Selected settings (return / max drawdown):
 | Buy & hold | about +38% | +16.5% | +13.3% | +18.7% |
 
 70/1500 was chosen: in 2026 it beats 75/300 and 117/700 on the full and stock portfolios with similar drawdowns, and its 1,502-bar warm-up (about 167 trading days at 9 bars a day) still leaves all of 2025 usable. 145/3000 does as well in 2026 but needs a warm-up into mid-2025. On NESTE alone 117/700 is best; 70/1500 had a −40% drawdown there, so the setting is a portfolio choice, not a per-instrument one.
+
+**Fast MA with the current sizing.** The tests above used equal lots on H1 only. With slow fixed at 1500, fast 30–140 on the 14 H1 and 56 D1 runs; reserve 20% on H1 and 10% on D1. Average XIRR / max drawdown:
+
+| Fast | H1 equal | H1 rungs | H1 rungs + reserve | D1 equal | D1 rungs | D1 rungs + reserve |
+|---|---|---|---|---|---|---|
+| 30 | 14.1% / −16.5% | 15.3% / −17.9% | 14.1% / −18.1% | 11.6% / −21.8% | 11.8% / −21.7% | 11.0% / −22.4% |
+| 50 | 14.9% / −16.3% | 15.9% / −16.5% | 13.8% / −15.3% | 11.0% / −20.4% | 10.6% / −20.6% | 10.2% / −19.7% |
+| 70 | 18.0% / −16.1% | 19.6% / −17.1% | 21.7% / −16.4% | 12.4% / −19.4% | 12.8% / −20.0% | 13.3% / −19.2% |
+| 100 | 16.9% / −16.1% | 18.7% / −17.6% | 17.3% / −16.4% | 13.3% / −22.6% | 13.7% / −22.4% | 12.1% / −21.9% |
+| 140 | 16.9% / −13.8% | 17.4% / −15.6% | 16.8% / −14.5% | 10.9% / −26.0% | 11.9% / −23.6% | 11.3% / −22.8% |
+
+- **70 holds on H1** in every setup; no other length beats it in more than 7 of 14 runs. 140 has the shallowest drawdowns for 1–5 points less return.
+- **The H1 peak with a reserve is partly fitted.** 21.7% against 17.3% at 100 is too sharp for a noisy surface, and both 70/1500 and the 20% reserve were chosen on this data.
+- **On D1 without a reserve, 100 does slightly better**: equal lots +0.9 points, beating 70 in 36 of 56 runs and buy & hold in 30 against 24, in every start year but 2025 (a tie). It sells later in pullbacks, so drawdowns are about 3 points deeper and the worst run goes from −43.1% to −48.7%. With a reserve 70 is best.
+- **Short fast MAs lose everywhere**: 30 and 50 trade more (H1 equal lots: 2,907 buys at 30 against 1,849) and sell on ordinary pullbacks. **140 is unsafe on D1**: the original four with equal lots fell about 90% from 2017 and 2020.
 
 ### Warm-up artefacts
 
@@ -372,6 +426,22 @@ A trailing stop does not help either. On top of the normal exit, once a lot's be
 - **H1 barely moves.** Most lots leave through the normal exit before reaching the target. The best cell (10% / 40%, 9 of 14 wins) sits between 17.6 and 18.0, so it is likely noise; 14% with 40–60% giveback gains 0.3–0.4 points. Drawdowns do not change.
 - **D1 loses in every cell.** D1 lots are held for months, and the stop sells winners during pullbacks the normal exit rides out, leaving the money in XEON until the next signal. Low targets cut average drawdown by up to 2.6 points (5% / 50–70%: −16.8% against −19.4%) at a cost of 1.2–2.1 points a year. The volatile half loses most (10% / 50%: from 2025 with €20,000, 26.1% → 10.1%). The worst run stays at −43.1% (volatile half from 2020), whose lots fell without ever reaching a target.
 - The looser the stop, the closer to the current result: profits come from the few long winners the stop cuts short.
+
+A profit bar that grows with time held helps on D1 but not with rungs on H1. Instead of the above-entry condition, the normal exit sells only if the gain net of both fees, before tax, is at least 1% for every 30 days held (pro rata: 3% after 90 days). With equal lots each lot is judged on its own. With rungs the instrument's open lots count as one ladder from its first entry, and they are sold together, losing lots included, or not at all. The p50 count is unchanged. Same grids; reserve 20% on H1 and 10% on D1. Average XIRR / max drawdown:
+
+| | Current | With time-scaled bar | Beats current | Beats buy & hold (current → bar) | Lots sold per run |
+|---|---|---|---|---|---|
+| H1 equal lots | 18.0% / −16.1% | 18.4% / −16.8% | 11 of 14 | 6 → 8 | 1,735 → 1,213 |
+| H1 rungs | 19.6% / −17.1% | 16.8% / −19.0% | 4 of 14 | 10 → 8 | 1,179 → 471 |
+| H1 rungs + reserve | 21.7% / −16.4% | 16.9% / −17.9% | 4 of 14 | 9 → 8 | 949 → 265 |
+| D1 equal lots | 12.4% / −19.4% | 13.6% / −20.6% | 48 of 56 | 24 → 34 | 284 → 143 |
+| D1 rungs | 12.8% / −20.0% | 14.1% / −21.0% | 45 of 56 | 28 → 36 | 224 → 82 |
+| D1 rungs + reserve | 13.3% / −19.2% | 13.7% / −20.6% | 29 of 56 | 31 → 35 | 192 → 53 |
+
+- **On D1 it lets trends run.** Small sales after long holds stop, so about half as many lots are sold and the money stays in instruments that keep trending: +1.2 points a year with equal lots and +1.3 with rungs, beating buy & hold in 8–10 more runs. Drawdowns deepen by about a point; the worst run with equal lots goes from −29.5% to −51.0% (volatile half from 2017, €20,000), at about the same return.
+- **On H1 a ladder ties up cash.** A whole ladder rarely clears the bar, so lots stay open and buys fall (All, €20,000, rungs: 2,229 → 834). With €500 a month rungs lose in all 7 runs (−4.1 points, −7.5 with the reserve): rungs on H1 gain from quick sales recycling cash into new signals. Equal lots gain 1.5 points with deposits and lose 0.7 with a lump sum.
+- **The reserve already does most of it on D1.** With rungs and a reserve the bar adds only 0.4 points, beating the current exit in 29 of 56 runs.
+- Not separated: whether the ladder grouping or the time scaling costs the rungs on H1.
 
 About 28% of buy signals come with the close below MA70 (1,231 of 4,421 on H1 from 2025, 829 of 2,873 on D1 from 2000): the MA turns up because the close dropping out of the window is lower still, typically on a bounce. Skipping them does not help. They are weaker but safer lots, closing at +1.5% (H1) and +4.8% (D1) against +3.1% and +9.2% for buys above MA70, and about half as often still open (H1 from 2025, D1 from 2000). On the same grids, equal lots:
 
