@@ -50,6 +50,7 @@ canvas { width: 100%; display: block; cursor: crosshair; }
 .tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; display: none; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); font-variant-numeric: tabular-nums; z-index: 2; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--text-secondary); margin: 8px 0 4px; }
 .legend span::before { content: ""; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--c); }
+.legend span.dash::before { background: repeating-linear-gradient(90deg, var(--c) 0 4px, transparent 4px 7px); }
 .hint { font-size: 12px; color: var(--text-secondary); }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid); }
@@ -86,6 +87,7 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
     <span style="--c:var(--s1)">Strategy</span>
     <span style="--c:var(--s2)">Buy &amp; hold</span>
     <span style="--c:var(--s4)">All in XEON</span>
+    <span class="dash" style="--c:var(--text-primary)">Money paid in</span>
   </div>
   <div class="chartWrap"><canvas id="cvEq"></canvas><div class="tip" id="tipEq"></div></div>
   <h2 style="margin-top:16px">Open lots vs p50</h2>
@@ -353,16 +355,18 @@ function render() {
   if (!days.length) { $("tiles").innerHTML = `<div class='tile'>${state.sel.length ? "No data after the start date." : `No ${TF.toUpperCase()} data for this selection.`}</div>`; return; }
   const end = days[days.length - 1], tw = twr(days, "eq", CAP), paid = CAP + deposits, ret = paid > 0 ? 100 * (end.eq / paid - 1) : 0, bhr = paid > 0 ? 100 * (end.bh / paid - 1) : 0;
   state.tw = tw;
-  let peak = -Infinity, mdd = 0; for (const v of tw) { peak = Math.max(peak, v); mdd = Math.min(mdd, v / peak - 1); }
+  // Largest fall of value minus money paid in so far, as a share of money paid in at the trough, so a fall on a small early balance weighs little.
+  const maxDD = key => { let paidNow = CAP, peak = -Infinity, fall = 0, m = 0; for (const d of days) { paidNow += d.dep; const p = d[key] - paidNow; peak = Math.max(peak, p); if (peak - p > fall && paidNow > 0) { fall = peak - p; m = -fall / paidNow; } } return m; };
+  const mdd = maxDD("eq"), bhMdd = maxDD("bh");
   const util = 100 * days.reduce((a, d) => a + (d.eq > 0 ? d.inv / d.eq : 0), 0) / days.length;
   const tile = (k, v, c = "") => `<div class="tile"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
   const vs = (k, a, b, ca = "", cb = "") => `<div class="tile"><div class="k">${k}</div><div class="v r ${ca}"><span class="s">Strategy</span><span class="n">${a}</span></div><div class="v r ${cb}"><span class="s">Buy &amp; hold</span><span class="n">${b}</span></div></div>`;
-  const xew = twr(days, "xe", CAP), xr = 100 * (xew[xew.length - 1] - 1);
-  const irr = xirr(flows.concat([[end.day, end.eq]])), gain = end.eq - CAP - deposits;
+  const xr = paid > 0 ? 100 * (end.xe / paid - 1) : 0;
+  const irr = xirr(flows.concat([[end.day, end.eq]])), bhIrr = xirr(flows.concat([[end.day, end.bh]])), gain = end.eq - CAP - deposits;
   $("tiles").innerHTML =
-    vs("Final equity", eur0(end.eq), eur0(end.bh)) + (deposits ? tile("Top-ups", eur0(deposits)) : "") + tile("Profit", eur(gain), cls(gain)) +
-    vs("Return on money paid in", pct(ret), pct(bhr), cls(ret), cls(bhr)) + tile("Annualised (XIRR)", pct(irr), cls(irr)) +
-    tile("Max drawdown", pct(100 * mdd), "bad") + tile("All in XEON", pct(xr), cls(xr)) +
+    vs("Final equity", eur0(end.eq), eur0(end.bh)) + tile("Money paid in", eur0(paid)) + tile("Profit", eur(gain), cls(gain)) +
+    vs("Return on money paid in", pct(ret), pct(bhr), cls(ret), cls(bhr)) + vs("Annualised (XIRR)", pct(irr), pct(bhIrr), cls(irr), cls(bhIrr)) +
+    vs("Max drawdown", pct(100 * mdd), pct(100 * bhMdd), "bad", "bad") + tile("All in XEON", pct(xr), cls(xr)) +
     tile("Signals taken / skipped", `${taken} / ${skipped}`) + tile("Avg capital in trades", util.toFixed(0) + "%") +
     tile("Fees paid", eur0(fees)) + tile("Income tax (6% / 3%)", eur0(taxes)) + tile("CASS", eur0(cassPaid)) + tile("Unrealised P&L", eur0(unrealised), cls(unrealised)) + (SL.length > 1 ? tile("Sleeves now vs target", SL.map((g, n) => `${g.name} ${(end.eq > 0 ? 100 * end.sw[n] / end.eq : 0).toFixed(0)}% (${(100 * g.w).toFixed(0)}%)`).join("<br>")) : "");
   const rows = trades.slice().sort((a, b) => INST[a.s].M[a.e] - INST[b.s].M[b.e]);
@@ -399,10 +403,12 @@ let gEq, gLots;
 function drawAll() {
   const { days } = state, n = days.length;
   { const { ctx, W, H } = setup($("cvEq"));
-    let lo = Infinity, hi = -Infinity; for (const d of days) for (const v of [d.eq, d.bh, d.xe]) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const paid = []; days.forEach((d, k) => paid.push((k ? paid[k - 1] : state.CAP) + d.dep));
+    let lo = Infinity, hi = -Infinity; for (const [k, d] of days.entries()) for (const v of [d.eq, d.bh, d.xe, paid[k]]) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
     if (hi - lo < 1) { lo = Math.min(0, lo); hi = lo + 1000; }
     const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
     gEq = axes(ctx, W, H, lo, hi, n, v => "€" + (v / 1000).toFixed(v % 1000 ? 1 : 0) + "k");
+    ctx.setLineDash([4, 3]); line(ctx, n, gEq.X, gEq.Y, k => paid[k], css("--text-primary"), 1.2, true); ctx.setLineDash([]);
     line(ctx, n, gEq.X, gEq.Y, k => days[k].xe, css("--s4"), 1.5);
     line(ctx, n, gEq.X, gEq.Y, k => days[k].bh, css("--s2"), 1.8);
     line(ctx, n, gEq.X, gEq.Y, k => days[k].eq, css("--s1"), 2.2);
@@ -420,7 +426,7 @@ function bindHover(cv, tip) {
     const { days } = state, n = days.length, pw = cv.clientWidth - M.l - M.r; if (!n) return;
     hover = Math.max(0, Math.min(n - 1, Math.round((e.offsetX - M.l) / pw * (n - 1))));
     const d = days[hover];
-    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (state.tw[hover] - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Open lots ${d.lots} · opened ${d.opened} · p50 ${d.q ?? "–"} · in trades ${(d.eq > 0 ? 100 * d.inv / d.eq : 0).toFixed(0)}%`;
+    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (state.tw[hover] - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Money paid in ${eur0(state.CAP + state.days.slice(0, hover + 1).reduce((a, x) => a + x.dep, 0))}<br>Open lots ${d.lots} · opened ${d.opened} · p50 ${d.q ?? "–"} · in trades ${(d.eq > 0 ? 100 * d.inv / d.eq : 0).toFixed(0)}%`;
     tip.style.display = "block"; const x = M.l + hover / Math.max(1, n - 1) * pw, w = tip.offsetWidth;
     tip.style.left = (x + 12 + w > cv.clientWidth ? x - 12 - w : x + 12) + "px"; tip.style.top = "8px";
     drawAll();
