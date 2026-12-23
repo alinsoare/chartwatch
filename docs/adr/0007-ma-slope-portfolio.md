@@ -14,7 +14,7 @@ All figures below come from the page's own script run headless in node, so they 
 - **Cash:** the account starts fully in XEON. Each buy sells XEON; each sale goes back to XEON. A signal is skipped when XEON can't fund a lot.
 - **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money.
 - **Ramp-up:** double lots from the start while XEON can fund two; after the first time it can't, single lots for good.
-- **Top-up:** a configurable amount (default 0) goes into XEON on the first Monday of each month. Return is final equity over money paid in, for the strategy and buy & hold alike, so it matches the euro amounts; drawdown is time-weighted; XIRR counts each top-up as a flow.
+- **Top-up:** a configurable amount (default 0) goes into XEON on the first Monday of each month. Return is final equity over money paid in, for the strategy, buy & hold and all in XEON alike, so it matches the euro amounts; max drawdown is the largest fall of value minus money paid in so far, as a share of money paid in at the trough, for the strategy and buy & hold; XIRR counts each top-up as a flow.
 - **Costs:** a fee per side (default 0), plus the broker rule that orders after a calendar month's turnover passes €100,000 pay 0.2% with a €10 minimum. Income tax of 6% on each sale's gain net of fees, 3% if the lot was held more than 365 days. CASS once a year on that year's net realised gains: nothing up to €4,500, then €450, €900 or €1,800 above €9,000 and €18,000. An option sells everything at the last close so both the strategy and buy & hold pay their tax.
 - **Universe:** S0LR, NESTE, SXR8, EUNK, the deduplicated 91 list and my-lists, minus instruments without full H1 history, with fewer than five H1 bars a day, or tracking an index or sector already present. 88 instruments: 44 ETFs and 44 stocks. The 8 metals (SGLD and 7 metal ETCs) are a separate portfolio only.
 
@@ -592,6 +592,32 @@ Three changes held up on their own: signal rungs with a cash reserve (Lot sizing
 - **On D1 the cut and the reserve partly offset.** Return is slightly below rungs and reserve alone, but the cut keeps its protection (worst run −32% instead of −41–43%) and the combination beats buy & hold most often. All gains most: 15.6% a year against 12.7% now and 13.2% for holding, with €20,000 from 2025/2022/2020/2017 at 22.9/11.9/14.7/11.9% against 19.0/8.6/9.9/10.0%.
 - **Not everywhere.** On D1 the mix (12.0% → 10.9%) and the original four lose, stocks still trail holding, and ETFs do better with rungs and reserve without the cut (15.8% against 14.9%). From 2025 with €500 a month, D1 All makes 18.6% combined against 27.3% without the cut.
 - The reserve levels and the filter were chosen from these same runs, so the gains are an upper bound.
+
+### Monthly deposits, all variants
+
+A lump sum puts buy & hold fully in the market on day one, so in a rising period every strategy that waits in XEON looks worse. Most real money arrives monthly, so the main variants were rerun with a €500 start and €500 on the first Monday of each month, from 2025-01-02 to 2026-12-18 (€12,500 paid in), with no income tax, no CASS and no fee. Buy & hold is then a monthly DCA with the same flows. Return is final equity over money paid in. Drawdown is the largest fall of equity minus money paid in so far, as a share of money paid in at the trough, so a fall on a small early balance counts for little. 14 portfolios (All, ETFs, stocks, metals, half, volatile half, original four, the four region lists, solid mix, weighted mix traded and held; the mix without PHAG):
+
+| Variant | H1 return | Beats B&H | H1 drawdown avg / worst | D1 return | Beats B&H | D1 drawdown avg / worst |
+|---|---|---|---|---|---|---|
+| Buy & hold | 19.3% | | 14.0 / 42.6% | 17.1% | | 12.2 / 35.0% |
+| Equal lots | 19.3% | 9 of 14 | 10.9 / 29.4% | 17.4% | 6 | 9.1 / 29.4% |
+| One lot per instrument | 13.6% | 0 | 11.4 / 33.3% | 16.7% | 6 | 10.2 / 29.4% |
+| Rungs | 22.6% | 10 | 10.9 / 27.9% | 17.4% | 6 | 9.6 / 29.4% |
+| Rungs + reserve (20% H1, 10% D1) | 24.2% | 10 | 10.1 / 23.4% | 17.4% | 6 | 10.0 / 31.9% |
+| Rungs only below entries | 22.4% | 10 | 10.7 / 30.7% | 15.7% | 6 | 9.5 / 29.4% |
+| Rungs, at most R3 | 22.3% | 11 | 10.8 / 27.2% | 18.0% | 7 | 9.9 / 29.4% |
+| Profit bar 1% per 30 days | 20.0% | 8 | 10.9 / 28.7% | 19.1% | 8 | 8.8 / 29.5% |
+| Fast MA 50 | 16.8% | 2 | 12.6 / 40.0% | 13.9% | 2 | 9.7 / 26.9% |
+| Fast MA 100 | 18.1% | 7 | 10.2 / 25.8% | 17.4% | 5 | 8.4 / 23.8% |
+| MA750 loss cut | 11.2% | 2 | 6.6 / 15.2% | 15.6% | 4 | 9.2 / 29.4% |
+| Skip buys 15% below the 250-bar high | 19.9% | 9 | 10.6 / 27.7% | 15.3% | 3 | 9.2 / 29.4% |
+| Combined (H1 rungs, reserve, 15% filter; D1 rungs, reserve, MA750 cut) | 23.7% | 10 | 10.4 / 23.5% | 14.6% | 4 | 10.5 / 31.9% |
+
+- **Drawdowns are smaller than holding.** Equal lots fall less than buy & hold in 12 of 14 portfolios on both timeframes, and almost every variant does the same.
+- **On H1 the strategy beats holding.** Equal lots match buy & hold on return with smaller falls; rungs with a reserve add about five points and have the shallowest worst case.
+- **On D1 it ties holding.** Only the profit bar clearly improves on equal lots (12 of 14); the MA750 cut, the 15% filter and the combined set lose return.
+- **The same weak spots.** The US and EU solid ETF lists trail holding in every variant, and metals stay near zero. Fast MA 70 is still the best length.
+- The MA750 cut and the 15% filter apply to real buys only, not to the p50 background run. One two-year window, mostly rising.
 
 ### Risks and open questions
 
