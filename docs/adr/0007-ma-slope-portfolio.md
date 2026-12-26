@@ -671,6 +671,177 @@ With €20k plus €500 a month, two more rules were tested on top of €500 lot
 - **Reversed rungs cut the gain.** They shrink the repeat buys that carry the return, leaving most of the money in XEON. With €500 lots they return less than holding. Sizing R1 from p50 brings them back above holding (31.5%), but still below normal rungs.
 - Fixed lots are not rescaled as the account grows, and every size was picked from this one rising window.
 
+### Lot size as a share of equity, earlier windows
+
+The fixed-lot results above came from one two-year window. The 13 portfolios from the monthly-deposit grid were rerun on D1 from 2017, 2020, 2022 and 2025, each to 2026-12-18. Every run had rungs, €500 a month, and no tax or fee. Five lot sizes were compared:
+- equity ÷ p50
+- a fixed €500 R1
+- R1 as 1.5%, 2.5% or 4% of equity at the buy
+
+Fixed and %-of-equity lots skip the double-lot start. Each cell is XIRR averaged over the 13 portfolios.
+
+| Start | From | Equity ÷ p50 | €500 R1 | 1.5% | 2.5% | 4% | Buy & hold |
+|---|---|---|---|---|---|---|---|
+| €500 | 2017 | 12.8 | 8.0 | 8.6 | 10.0 | 10.5 | 12.2 |
+| | 2020 | 13.7 | 9.9 | 9.5 | 11.2 | 11.4 | 13.1 |
+| | 2022 | 14.2 | 12.0 | 11.0 | 12.9 | 13.8 | 13.9 |
+| | 2025 | 16.3 | 16.8 | 11.7 | 14.2 | 15.4 | 15.9 |
+| €20k | 2017 | 12.5 | 6.3 | 8.1 | 9.2 | 10.1 | 11.6 |
+| | 2020 | 12.4 | 8.0 | 8.9 | 10.1 | 11.1 | 12.3 |
+| | 2022 | 12.7 | 9.2 | 9.8 | 10.7 | 11.1 | 11.8 |
+| | 2025 | 17.0 | 12.9 | 11.7 | 14.2 | 15.4 | 15.2 |
+
+On the solid mix, 2.5% of equity beat both p50 sizing and buy & hold in all 8 runs. Each cell is XIRR / money drawdown:
+
+| From | Start | Equity ÷ p50 | 2.5% | Buy & hold |
+|---|---|---|---|---|
+| 2017 | €500 | 17.9 / 44.7% | 19.7 / 27.0% | 16.4 / 46.8% |
+| | €20k | 17.3 / 48.4% | 18.0 / 34.8% | 15.8 / 56.0% |
+| 2020 | €500 | 18.2 / 34.5% | 21.0 / 24.0% | 17.4 / 35.6% |
+| | €20k | 18.8 / 41.5% | 20.2 / 26.8% | 16.8 / 41.8% |
+| 2022 | €500 | 18.8 / 23.8% | 23.3 / 15.5% | 18.6 / 30.4% |
+| | €20k | 17.4 / 32.5% | 19.0 / 22.9% | 15.7 / 31.2% |
+| 2025 | €500 | 20.4 / 17.1% | 23.6 / 13.2% | 20.4 / 12.4% |
+| | €20k | 19.8 / 18.4% | 26.9 / 12.5% | 17.0 / 22.4% |
+
+All 19 page portfolios were then run with 2.5% lots. Counts are out of 8 runs; XIRR is the average over the 8 runs.
+
+| Portfolio (D1 instruments) | 2.5% beats buy & hold | 2.5% beats p50 | Average XIRR: 2.5% / p50 / buy & hold |
+|---|---|---|---|
+| Solid mix (20) | 8 | 8 | 21.5 / 18.6 / 17.3 |
+| ETFs (44) | 8 | 3 | 15.7 / 16.7 / 12.2 |
+| Volatile half ETFs (19) | 7 | 1 | 12.9 / 15.5 / 11.9 |
+| Vol20 (20) | 5 | 7 | 18.7 / 17.8 / 19.5 |
+| EU solid stocks (10) | 5 | 3 | 18.2 / 18.8 / 16.8 |
+| Half (32) | 5 | 3 | 11.1 / 12.7 / 11.2 |
+| All (89) | 4 | 4 | 13.6 / 13.2 / 12.7 |
+| Stocks (45) | 3 | 3 | 12.2 / 12.9 / 12.9 |
+| Half ETFs (19) | 3 | 0 | 11.4 / 13.5 / 11.6 |
+| US solid stocks (10) | 3 | 0 | 11.1 / 16.6 / 11.7 |
+| Volatile half (32) | 2 | 2 | 12.3 / 15.5 / 12.5 |
+| Weighted mix, metals held (80) | 1 | 2 | 12.6 / 13.3 / 13.1 |
+| Weighted mix, metals traded (80) | 0 | 1 | 12.1 / 12.9 / 13.1 |
+| Half stocks (13) | 0 | 1 | 4.8 / 6.3 / 11.1 |
+| Volatile half stocks (13) | 0 | 0 | 7.3 / 14.9 / 12.9 |
+| US solid ETFs (8) | 0 | 0 | 8.0 / 11.3 / 14.6 |
+| EU solid ETFs (8) | 0 | 0 | 9.3 / 12.3 / 14.3 |
+| Original four (4) | 0 | 0 | 2.9 / 10.3 / 9.0 |
+| Metals (1) | 0 | 1 | 2.4 / 9.7 / 14.0 |
+
+- **Fixed lots fall behind as the account grows.** €500 won only from 2025, the window it was picked in. Earlier, it trailed buy & hold by 2–5 points a year: the account outgrows the lot and most of the money sits in XEON.
+- **Equity ÷ p50 is the robust default.** It is ahead of buy & hold on average in almost every window and setup, at a similar average drawdown. Its worst case per window is deep, though: a 54–69% money drawdown.
+- **A share of equity suits mid-sized solid or ETF lists.** A full R1–R3 ladder holds about 13% of equity, so with N instruments at most N × 13% is invested. Below about 10 instruments most of the money stays idle. On large lists, signals overlap and cash runs short anyway. On volatile stock lists, p50's bigger lots catch the moves that matter.
+- 2.5% was the best of three shares tried on the same data, so its edge on the solid mix is an upper bound; 4% came close. The page's lot size field takes a share of equity for this, with 0 meaning equity ÷ p50.
+
+### Screener score entry
+
+The former 2026 single-instrument page (now `ma-slope-per-instrument.html`, which runs the portfolio rules and has no score entry) offered a screener-score entry instead of the MA signal. It buys on the first day of a run of days with score ≥ 2, and the MA sell rule is unchanged. Scores come from `screenSignals` in `tools/ladder_portfolio_backtest.mjs`, without the candle trigger, on D1 bars from the local databases.
+
+All 19 portfolios were run on D1 with rungs, €500 a month and no tax, to 2026-12-08, where the local daily data stops. Each cell is XIRR averaged over the 19 portfolios, then how many of the 19 beat buy & hold.
+
+| Start | From | MA, p50 | MA, 2.5% | Score, p50 | Score, 2.5% | Buy & hold |
+|---|---|---|---|---|---|---|
+| €500 | 2017 | 12.7 (9) | 10.2 (4) | 10.1 (5) | 11.8 (10) | 12.4 |
+| | 2020 | 13.8 (13) | 11.3 (6) | 8.2 (4) | 11.7 (5) | 13.1 |
+| | 2022 | 14.3 (11) | 13.0 (9) | 10.1 (5) | 14.1 (9) | 14.0 |
+| | 2025 | 15.4 (6) | 12.8 (6) | 11.2 (5) | 15.6 (5) | 16.7 |
+| €20k | 2017 | 12.5 (12) | 9.7 (5) | 8.9 (8) | 11.4 (11) | 11.8 |
+| | 2020 | 12.3 (8) | 10.4 (5) | 10.3 (6) | 11.6 (8) | 12.4 |
+| | 2022 | 13.3 (12) | 11.3 (9) | 9.7 (5) | 11.6 (12) | 11.9 |
+| | 2025 | 16.4 (11) | 13.1 (6) | 8.5 (4) | 14.0 (7) | 15.7 |
+
+- **The MA entry stays ahead.** MA with p50 sizing had the best XIRR in 66 of 152 runs, against 39 for score with 2.5% lots. On the solid mix, MA with 2.5% averages 21.3% a year, against 19.4% for score with 2.5% and 17.2% for buy & hold.
+- **Score fires too often for p50 lots.** A score ≥ 2 run starts about ten times as often as an MA up-turn. With p50 sizing about 90% of signals go unfunded, and the ones bought are often dips that keep falling. It is the weakest variant in every window, with the deepest drawdowns.
+- **With 2.5% lots, score and MA are close.** They differ by ±1.5 points a year on average. Score keeps more money invested but adds 4–12 points of drawdown.
+- **Score only helps where the MA entry leaves cash idle.** On US solid ETFs, half stocks and the original four, it lifts 2.5% lots from 3–8% a year to 11–14%. That still only matches buy & hold.
+
+### Selling at any price with share-of-equity lots
+
+The any-price exits above were tested with equal lots. This one was rerun with 2.5% lots and rungs: when the fast MA falls two days running, every lot of that instrument is sold, at a gain or a loss. All 19 portfolios were run on D1 from each start year to 2026-12-18, with €500 a month and no tax.
+
+Each cell averages the 19 portfolios: XIRR (number beating buy & hold), then money drawdown. Losing sales and realised losses are per portfolio.
+
+| Start | From | Hold losers | Any price | Buy & hold | Losing sales, any price | Realised losses, any price |
+|---|---|---|---|---|---|---|
+| €500 | 2017 | 10.2 (4) / 24.5% | 5.1 (0) / 10.7% | 12.3 / 34.3% | 386 | −€13,383 |
+| | 2020 | 11.3 (7) / 18.0% | 6.0 (0) / 8.3% | 13.0 / 26.4% | 317 | −€6,940 |
+| | 2022 | 13.0 (10) / 16.0% | 7.0 (1) / 7.2% | 13.7 / 22.9% | 249 | −€3,488 |
+| | 2025 | 12.6 (6) / 7.6% | 6.6 (0) / 4.2% | 16.0 / 12.5% | 83 | −€612 |
+| €20k | 2017 | 9.7 (6) / 29.7% | 4.5 (0) / 11.8% | 11.8 / 42.2% | 386 | −€21,009 |
+| | 2020 | 10.4 (5) / 23.1% | 5.6 (0) / 10.8% | 12.4 / 31.1% | 315 | −€13,434 |
+| | 2022 | 11.3 (9) / 18.2% | 5.9 (0) / 8.0% | 11.7 / 24.3% | 247 | −€8,031 |
+| | 2025 | 13.1 (8) / 9.3% | 8.1 (1) / 6.1% | 15.3 / 18.8% | 81 | −€2,228 |
+
+- **About 60% of sales become losses.** The fast MA turns down in ordinary dips, so lots are sold near the bottom of pullbacks they would have recovered from.
+- **It loses about 5–6 points a year in every window.** It beats holding losers in only 16 of 152 runs, mostly on metals and the original four, where 2.5% lots barely trade. On the solid mix, XIRR falls from 21.5% to 8.5%.
+- **The only gain is a drawdown roughly half as deep.** At 4–8% a year, that is not worth the lost return. The MA750 cut on D1 is the loss rule that held up: it sells only when the longer trend breaks.
+
+### Dropping the slow MA
+
+Two looser entries were tested on the solid mix on D1, with rungs, no reserve and no tax:
+
+- **No fast > slow:** the slow MA must still rise two days running.
+- **No slow MA:** buy when the fast MA rises two days running. Warm-up drops from 1,502 to 72 bars, so more instruments can trade early, and buy & hold includes them too.
+
+Full windows run from each start year to 2026-12-18. The figures average 8 runs (four start years, each with €500 + €500/month and €20k + €500/month): XIRR, gap over buy & hold, runs beating buy & hold, money drawdown.
+
+| Lots | Entry | XIRR | Gap | Beats | Drawdown |
+|---|---|---|---|---|---|
+| p50 | Both MAs | 18.6 | +1.3 | 7/8 | 32.6% |
+| p50 | No fast > slow | 18.6 | +1.4 | 7/8 | 29.9% |
+| p50 | No slow MA | 20.7 | +2.0 | 6/8 | 23.7% |
+| 2.5% | Both MAs | 21.5 | +4.2 | 8/8 | 22.1% |
+| 2.5% | No fast > slow | 20.8 | +3.5 | 8/8 | 24.0% |
+| 2.5% | No slow MA | 21.4 | +2.8 | 7/8 | 25.1% |
+
+Bear windows use 2.5% lots, averaged over the two account setups. Each cell gives XIRR (gap over buy & hold), then money drawdown. Short windows are annualised, which inflates the figures.
+
+| Window | Instruments (both MAs / no slow MA) | Both MAs | No slow MA |
+|---|---|---|---|
+| Oct 2007 – Mar 2009 | 4 / 4 | −11.9 (−7.7) / 20.8% | −17.9 (−10.9) / 30.5% |
+| 2008 | 4 / 4 | −9.7 (−3.6) / 12.2% | −23.4 (−12.5) / 22.6% |
+| 2011 | 4 / 10 | −0.1 (+0.8) / 6.5% | 6.7 (+6.3) / 10.5% |
+| Aug 2015 – Feb 2016 | 7 / 15 | 1.0 (−1.3) / 4.6% | −10.3 (−3.6) / 14.6% |
+| 2018 | 11 / 20 | −6.8 (−3.3) / 8.8% | −8.0 (−2.1) / 11.4% |
+| 2020 | 11 / 20 | 19.6 (−0.3) / 8.2% | 25.6 (−1.8) / 10.2% |
+| 2022 | 18 / 20 | −10.9 (−0.5) / 13.9% | −9.5 (+1.6) / 13.6% |
+
+- **Dropping only fast > slow changes little.** With 2.5% lots it is slightly worse.
+- **Without the slow MA, buys roughly double.**
+  - With p50 lots, the extra buys fill p50 slots that would otherwise sit empty, so it helps.
+  - With 2.5% lots, those slots are already full, so the extra buys are weaker entries and the gap falls from +4.2 to +2.8.
+- **The slow MA is the bear-market filter.**
+  - In 2008 and 2007–09, both versions had the same four stocks, and the slow MA more than halved the loss.
+  - In 2015–16, without it the strategy kept buying rallies inside the downtrend.
+  - Its apparent gains in 2011 and 2020 come mostly from trading more instruments.
+- **Neither version protects in a bear market.** Losing lots are held, so both track buy & hold down.
+
+### Chosen setup
+
+The setup chosen from these tests is MA 70/1500 on D1 on the solid mix, with 2.5% lots and rungs.
+
+Rules:
+- **Cash:** idle money sits in XEON. Monthly top-ups go to XEON.
+- **Buying:**
+  - Buy on the first day both SMAs have risen two days running with the fast above the slow.
+  - Every new signal buys again, even on an instrument already held.
+- **Lot size:** 2.5% of equity, which is XEON plus open lots at market value.
+- **Rungs:** the instrument's open-lot count sets the size: ×1, ×1.625, then ×2.625. That is about 2.5%, 4.1% and 6.6% of equity.
+- **Cash shortfall:** a signal XEON cannot fund is skipped. No reserve is kept.
+- **Selling:** each lot is sold when the fast SMA falls two days running, but only if that lot is in profit. Losing lots are held.
+
+Why:
+- **It beat buy & hold in all 8 full-window runs,** by +4.2 points a year, with the lowest drawdown tested (22% against 35%).
+- **One percentage replaces the p50 shadow run and the start ramp,** and lots scale with the account.
+- **The slow MA filters bear-market rallies.**
+- **Selling only in profit is worth about 5–6 points a year** over selling at any price.
+
+Costs:
+- **No crash protection.** Losing lots are held. In the bear windows it trailed buy & hold by 0.3–7.7 points, and capital sits in losers until the next profitable fall signal.
+- **The edge comes from the list.** On lists under about 10 instruments, p50 or buy & hold did better. The solid mix was chosen with hindsight.
+- **The 1,500-day warm-up keeps new listings out for about six years.**
+- **Trade count is high.** About 450 buys from 2017 make fees and the 6% / 3% income tax matter. These runs charged no tax.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.

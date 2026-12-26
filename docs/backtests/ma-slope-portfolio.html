@@ -354,7 +354,7 @@ function twr(days, key, cap) {
 // Long D1 runs span decades, so beyond three years the per-year gains move to a hover title to keep the tile readable.
 function render() {
   const { CAP, SL, days, trades, taken, skipped, deposits, flows, fees, taxes, unrealised, cassPaid } = state;
-  if (!days.length) { $("tiles").innerHTML = `<div class='tile'>${state.sel.length ? "No data after the start date." : `No ${TF.toUpperCase()} data for this selection.`}</div>`; return; }
+  if (!days.length) { hover = null; $("tradeTbl").innerHTML = `<tbody><tr><td class="l">No trades.</td></tr></tbody>`; drawAll(); $("tiles").innerHTML = `<div class='tile'>${state.sel.length ? "No data after the start date." : `No ${TF.toUpperCase()} data for this selection.`}</div>`; return; }
   const end = days[days.length - 1], tw = twr(days, "eq", CAP), paid = CAP + deposits, ret = paid > 0 ? 100 * (end.eq / paid - 1) : 0, bhr = paid > 0 ? 100 * (end.bh / paid - 1) : 0;
   state.tw = tw;
   // Largest fall of value minus money paid in so far, as a share of money paid in at the trough, so a fall on a small early balance weighs little.
