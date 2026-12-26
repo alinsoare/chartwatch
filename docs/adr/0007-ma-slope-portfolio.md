@@ -2,11 +2,12 @@
 
 **Status:** accepted. The chosen setup (see "Chosen setup") is:
 - SMA 70/1500 on D1 closes, on the solid mix of 20 instruments.
+- Buy once both SMAs have risen 3 bars running; sell once the fast SMA has fallen 2 bars running (3/2).
 - Lots of 2.5% of equity, with rungs of ×1 / 1.625 / 2.625.
 - No reserve; idle cash sits in XEON.
 - Only lots in profit are sold.
 
-From start years 2017–2025 with monthly top-ups and no tax, it averages 21.5% XIRR against 17.3% for the page's buy & hold, beats it in 8 of 8 runs, and has a 22% money drawdown against 35%. Against a buy & hold that spreads every deposit over all 20 instruments from the start, it is 22.0 against 19.4, with 6 of 8 runs and a 22% drawdown against 39% (see "Every ADR on the solid mix"). On broad lists the edge shrinks: it about ties buy & hold on all 89 and trails p50 or 4% lots on the half. It is the reference that ADRs 0008–0010 were measured against.
+From start years 2017–2025 with monthly top-ups and no tax, it averages 20.5% XIRR against 17.3% for the page's buy & hold, beats it in 8 of 8 runs, and has an 18% money drawdown (worst 28%) against 35% (worst 56%). The 2/2 rule it replaced made 21.5% with a 22% drawdown (worst 35%); see "Rise and fall bar counts". With 2/2, against a buy & hold that spreads every deposit over all 20 instruments from the start, it was 22.0 against 19.4, with 6 of 8 runs and a 22% drawdown against 39% (see "Every ADR on the solid mix"). On broad lists the edge shrinks: it about ties buy & hold on all 89 and trails p50 or 4% lots on the half. It is the reference that ADRs 0008–0010 were measured against.
 
 The page `docs/backtests/ma-slope-portfolio.html` runs every variant here, from its original H1 default. When the lot size is 0, the page sizes lots as equity ÷ p75 of the open-lot count; it used p50 until the percentile sweep below. The main open risks:
 - Losing lots are never sold, so a crash is not cushioned.
@@ -828,12 +829,12 @@ Bear windows use 2.5% lots, averaged over the two account setups. Each cell give
 
 ### Chosen setup
 
-The setup chosen from these tests is MA 70/1500 on D1 on the solid mix, with 2.5% lots and rungs.
+The setup chosen from these tests is MA 70/1500 on D1 on the solid mix, with 2.5% lots, rungs and a 3/2 bar rule. It was chosen with a 2/2 bar rule; the switch to 3/2 is explained in "Rise and fall bar counts". The figures under Why are for 2/2.
 
 Rules:
 - **Cash:** idle money sits in XEON. Monthly top-ups go to XEON.
 - **Buying:**
-  - Buy on the first day both SMAs have risen two days running with the fast above the slow.
+  - Buy on the first day both SMAs have risen three days running with the fast above the slow.
   - Every new signal buys again, even on an instrument already held.
 - **Lot size:** 2.5% of equity, which is XEON plus open lots at market value.
 - **Rungs:** the instrument's open-lot count sets the size: ×1, ×1.625, then ×2.625. That is about 2.5%, 4.1% and 6.6% of equity.
@@ -1052,6 +1053,42 @@ The runs use the same setup as above: 2.5% lots, rungs, no tax, and 8 D1 runs pe
 - **H1 gains a little from a small band.** 0.001% buy / 0.002% sell lifts the overall gap from +8.1 to +9.7 at the same drawdown. It rests on two start years.
 - **Wider bands starve the entry.** The slow SMA must also clear ε_buy, and an SMA 1500 rarely rises 0.02% a bar. At 0.02% / 0.1%, purchases fall to a sixth on H1, idle cash sits in XEON, and no H1 run beats B&H.
 - **The pages keep ε = 0.**
+
+### Rise and fall bar counts
+
+The entry needed both SMAs to rise 2 bars running and the exit needed the fast SMA to fall 2 bars running. Longer streaks were tested as buy bars / sell bars, with the same setup and runs as the dead-band test. Each D1 cell gives XIRR · gap · runs beating B&H · drawdown:
+
+**D1**
+
+| Buy / sell bars | Solid 20 | Half 32 | All 89 | All three: gap · beats · dd / worst | Lots bought |
+|---|---|---|---|---|---|
+| 2/2 | 21.5 · +4.2 · 8/8 · 22.1% | 11.1 · −0.1 · 5/8 · 14.1% | 13.6 · +1.0 · 4/8 · 18.4% | +1.68 · 17/24 · 18.2% / 35% | 314 |
+| 3/2 | 20.5 · +3.3 · 8/8 · 17.8% | 11.0 · −0.2 · 3/8 · 14.3% | 13.1 · +0.5 · 5/8 · 19.6% | +1.18 · 16/24 · 17.2% / 28% | 293 |
+| 3/3 | 20.7 · +3.4 · 8/8 · 17.4% | 10.1 · −1.1 · 0/8 · 15.5% | 13.4 · +0.7 · 4/8 · 19.6% | +1.02 · 12/24 · 17.5% / 33% | 272 |
+| 2/3 | 20.8 · +3.5 · 8/8 · 27.1% | 11.0 · −0.2 · 2/8 · 14.5% | 14.0 · +1.4 · 5/8 · 23.8% | +1.57 · 15/24 · 21.8% / 60% | 290 |
+| 2/4 | 20.5 · +3.3 · 8/8 · 25.0% | 9.5 · −1.7 · 0/8 · 16.8% | 14.4 · +1.7 · 4/8 · 23.0% | +1.11 · 12/24 · 21.6% / 57% | 265 |
+| 4/4 | 17.8 · +0.5 · 4/8 · 17.1% | 9.6 · −1.6 · 0/8 · 15.6% | 13.7 · +1.0 · 6/8 · 21.6% | −0.01 · 10/24 · 18.1% / 37% | 248 |
+| 5/5 | 20.0 · +2.7 · 7/8 · 17.6% | 9.0 · −2.2 · 0/8 · 16.0% | 13.2 · +0.6 · 4/8 · 20.7% | +0.36 · 11/24 · 18.1% / 38% | 228 |
+
+**H1** (XIRR · gap)
+
+| Buy / sell bars | Solid 20 | Half 32 | All 89 | All three: gap · beats · dd / worst | Lots bought |
+|---|---|---|---|---|---|
+| 2/2 | 22.9 · +3.7 | 23.4 · +6.2 | 30.3 · +14.4 | +8.08 · 11/12 · 11.2% / 22% | 500 |
+| 3/2 | 24.5 · +5.3 | 24.8 · +7.6 | 36.2 · +20.3 | +11.06 · 11/12 · 10.8% / 22% | 473 |
+| 3/3 | 27.4 · +8.2 | 20.0 · +2.8 | 35.1 · +19.2 | +10.05 · 11/12 · 10.9% / 22% | 442 |
+| 2/3 | 25.0 · +5.9 | 23.5 · +6.3 | 26.3 · +10.4 | +7.51 · 10/12 · 11.0% / 23% | 455 |
+| 4/4 | 18.1 · −1.1 | 22.0 · +4.8 | 31.3 · +15.4 | +6.35 · 10/12 · 10.8% / 21% | 389 |
+| 8/8 | 21.3 · +2.1 | 15.5 · −1.7 | 25.4 · +9.5 | +3.27 · 9/12 · 9.3% / 18% | 317 |
+| 12/12 | 16.6 · −2.6 | 16.7 · −0.6 | 25.4 · +9.5 | +2.11 · 5/12 · 8.8% / 17% | 284 |
+
+- **3/2 is now the chosen rule.**
+  - On the solid mix (D1) it gives up 1 point a year against 2/2. In return, drawdown falls from 22% to 18% and the worst from 35% to 28%. It still beats buy & hold in 8 of 8 runs.
+  - On H1 it is the best setting tested, at +11.1 against +8.1 for 2/2, with no added drawdown. H1 covers only two start years.
+- **Longer sell streaks hurt.** At 2/3 and 2/4, drawdown rises and the worst on all 89 reaches 57–60%. The likely cause is that waiting longer lets profitable lots slip back under entry, where they are no longer sold.
+- **The half gets worse with every longer streak on D1.** At 3/3 and above it beats buy & hold in 0 of 8 runs.
+- **Beyond 3 bars the results stop being monotonic.** For example, the solid mix does worse at 4/4 than at 5/5, so the differences there are noise.
+- **Both pages default to 3/2.** The buy and sell bar counts are inputs on both.
 
 ### Risks and open questions
 
