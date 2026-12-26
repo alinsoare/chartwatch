@@ -1,6 +1,6 @@
 # ADR 0002: Ladder behaviour on a persistent decliner (Nike)
 
-**Status:** proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA entry gate, P/L-trend sizing, half-size deep rungs, a no-re-entry rule, swing-structure gates (ADR 0003), stop-losses, fewer rungs, other rung spacings and quarter-size A and C; all of them repeated on UnitedHealth, McDonald's, Prosus, Walmart and Siemens, and on all 80 stocks and the top 50 by score as one €40k portfolio, and over the last year with score gates; decision pending.
+**Status:** abandoned. On the solid mix (ADR 0007, "Every ADR on the solid mix"), Ref, A and C trail buy & hold by 5.8–13.6 points a year on average and lose all 8 runs; B is the ADR 0001 ladder. Earlier status: proposed — Nike tests run for the four rule sets, rung gates (MA, MACD, OB), OB-touch rungs, an MA entry gate, P/L-trend sizing, half-size deep rungs, a no-re-entry rule, swing-structure gates (ADR 0003), stop-losses, fewer rungs, other rung spacings and quarter-size A and C; all of them repeated on UnitedHealth, McDonald's, Prosus, Walmart and Siemens, and on all 80 stocks and the top 50 by score as one €40k portfolio, and over the last year with score gates; decision pending.
 
 **Note (2026-12-06):** the figures in this ADR were produced before
 `tools/ladder_portfolio_backtest.mjs` counted rungs by exact invested amount and valued open ladders
