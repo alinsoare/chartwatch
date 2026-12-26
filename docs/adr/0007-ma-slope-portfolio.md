@@ -1020,6 +1020,39 @@ The runs are the 8 D1 runs used above, with 2.5% lots, rungs and no tax. Each ce
   - A broad list absorbs the losing sales, and the quick exits free cash for the next signal.
   - It is the lower-risk option for all 89. The solid mix keeps the current exit.
 
+### Dead-band on the slope
+
+The slope tests are strict comparisons, so a flat bar counts as neither rising nor falling. One example is VWCE.DE on H1 at 2025-09-25 14:00, where MA70 repeated 138.780. A dead-band ε relative to the SMA's level would ignore moves too small to matter, at the same scale on a €140 ETF as on a €10 one:
+- **Buy:** both SMAs rise more than ε_buy × SMA per bar, two bars running.
+- **Sell:** the fast SMA falls more than ε_sell × SMA per bar, two bars running.
+
+The runs use the same setup as above: 2.5% lots, rungs, no tax, and 8 D1 runs per list. H1 adds 4 runs per list, starting in 2025 and 2026. Each cell gives XIRR · gap · runs beating B&H · drawdown:
+
+**D1**
+
+| ε buy / sell | Solid 20 | Half 32 | All 89 | All three: gap · beats · dd / worst | Lots bought |
+|---|---|---|---|---|---|
+| 0 / 0 | 21.5 · +4.2 · 8/8 · 22.1% | 11.1 · −0.1 · 5/8 · 14.1% | 13.6 · +1.0 · 4/8 · 18.4% | +1.68 · 17/24 · 18.2% / 35% | 314 |
+| 0.001% / 0.001% | 21.3 · +4.1 · 8/8 · 23.2% | 11.4 · +0.2 · 4/8 · 14.3% | 13.1 · +0.4 · 3/8 · 17.9% | +1.56 · 15/24 · 18.5% / 37% | 308 |
+| 0.001% / 0.002% | 21.7 · +4.4 · 8/8 · 20.2% | 11.4 · +0.2 · 5/8 · 15.2% | 12.5 · −0.2 · 3/8 · 21.1% | +1.47 · 16/24 · 18.8% / 48% | 309 |
+| 0.002% / 0.01% | 20.1 · +2.9 · 8/8 · 23.6% | 11.5 · +0.3 · 2/8 · 14.7% | 14.2 · +1.5 · 6/8 · 18.8% | +1.58 · 16/24 · 19.0% / 36% | 269 |
+| 0.02% / 0.1% | 17.0 · −0.3 · 2/8 · 16.9% | 12.0 · +0.8 · 7/8 · 17.0% | 13.6 · +0.9 · 6/8 · 21.5% | +0.48 · 15/24 · 18.5% / 40% | 134 |
+
+**H1**
+
+| ε buy / sell | Solid 20 | Half 32 | All 89 | All three: gap · beats · dd / worst | Lots bought |
+|---|---|---|---|---|---|
+| 0 / 0 | 22.9 · +3.7 · 3/4 · 13.4% | 23.4 · +6.2 · 4/4 · 9.1% | 30.3 · +14.4 · 4/4 · 11.1% | +8.08 · 11/12 · 11.2% / 22% | 500 |
+| 0.001% / 0.001% | 23.0 · +3.9 · 3/4 · 13.1% | 24.3 · +7.1 · 4/4 · 8.9% | 30.0 · +14.1 · 4/4 · 11.3% | +8.33 · 11/12 · 11.1% / 22% | 479 |
+| 0.001% / 0.002% | 23.4 · +4.2 · 3/4 · 12.3% | 27.0 · +9.8 · 4/4 · 9.6% | 31.1 · +15.3 · 4/4 · 11.0% | +9.74 · 11/12 · 11.0% / 20% | 453 |
+| 0.002% / 0.01% | 27.7 · +8.5 · 4/4 · 11.3% | 20.4 · +3.2 · 3/4 · 9.4% | 29.5 · +13.6 · 4/4 · 11.4% | +8.43 · 11/12 · 10.7% / 21% | 346 |
+| 0.02% / 0.1% | 10.6 · −8.6 · 0/4 · 19.3% | 4.9 · −12.3 · 0/4 · 11.5% | 6.5 · −9.4 · 0/4 · 16.5% | −10.10 · 0/12 · 15.7% / 22% | 85 |
+
+- **D1 keeps the strict rule.** No dead-band beats it across the three lists. Each band helps one list and hurts another, which reads as noise rather than an edge.
+- **H1 gains a little from a small band.** 0.001% buy / 0.002% sell lifts the overall gap from +8.1 to +9.7 at the same drawdown. It rests on two start years.
+- **Wider bands starve the entry.** The slow SMA must also clear ε_buy, and an SMA 1500 rarely rises 0.02% a bar. At 0.02% / 0.1%, purchases fall to a sixth on H1, idle cash sits in XEON, and no H1 run beats B&H.
+- **The pages keep ε = 0.**
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
