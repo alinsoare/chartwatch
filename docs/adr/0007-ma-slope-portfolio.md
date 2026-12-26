@@ -1214,6 +1214,33 @@ The bear windows from "Dropping the slow MA" were rerun with the same setup. Eac
   - Bear windows get worse, for example 2018 falls to −15.2 at +10% against −6.5. The one gain is a V-shaped rebound like 2020.
 - **Selling at any profit stays.** Lowering the bar costs return; raising it adds risk without return.
 
+### p75 against 2.5% with the 3/2 rule
+
+The lot-size percentile sweep ran with the 2/2 rule. This test reruns p75 against 2.5% with 3/2 on the three lists, with rungs, no tax and both account setups. D1 has 8 runs per list and H1 has 4. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst:
+
+| List | D1, p75 | D1, 2.5% | H1, p75 | H1, 2.5% |
+|---|---|---|---|---|
+| Solid 20 | 20.7 · +3.5 · 8/8 · 19.2% / 41% | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 24.5 · +5.3 · 4/4 · 12.4% | 24.5 · +5.3 · 3/4 · 14.0% |
+| Half 32 | 10.3 · −0.8 · 2/8 · 15.0% / 22% | 11.0 · −0.2 · 3/8 · 14.3% / 18% | 25.1 · +7.9 · 4/4 · 8.3% | 24.8 · +7.6 · 4/4 · 8.4% |
+| All 89 | 14.4 · +1.8 · 6/8 · 19.6% / 29% | 13.1 · +0.5 · 5/8 · 19.6% / 28% | 24.1 · +8.2 · 4/4 · 10.4% | 36.2 · +20.3 · 4/4 · 9.8% |
+| All three | 15.2 · +1.5 · 16/24 · 17.9% / 41% | 14.9 · +1.2 · 16/24 · 17.2% / 28% | 24.6 · +7.2 · 12/12 · 10.4% | 28.5 · +11.1 · 11/12 · 10.8% |
+
+The solid mix on D1, split by starting capital:
+
+| Start | p75 | 2.5% |
+|---|---|---|
+| €500 + €500/month | 21.8 · +3.6 · 4/4 · 15.6% / 24% | 21.0 · +2.8 · 4/4 · 16.6% / 24% |
+| €20,000 + €500/month | 19.7 · +3.4 · 4/4 · 22.8% / 41% | 20.1 · +3.8 · 4/4 · 19.0% / 28% |
+
+- **On the solid mix the averages tie, but the starting capital decides.**
+  - From €500, p75 leads by 0.8 points with less drawdown, as in "Small start: p75 against 2.5%".
+  - From €20,000, 2.5% leads by 0.4 points. p75 deploys the lump sum in larger lots (about 30 slots in the percentile sweep, or 3.3% of equity), and its worst drawdown reaches 41% against 28%.
+- **On all 89 the timeframes split.**
+  - On D1, p75's smaller lots fund more signals (574 buys against 360) and gain 1.3 points.
+  - On H1, they make about 2,000 buys, dilute the strong moves, and trail 2.5% by 12 points.
+- **On the half, 2.5% is slightly better on D1, and the two tie on H1.**
+- **2.5% stays the chosen lot size.** It matches p75's return on the solid mix and caps the worst drawdown at 28%. p75 is the better choice only for an account built from small deposits.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
