@@ -1146,6 +1146,8 @@ The runs use 3/2 bars, 2.5% lots, rungs, no tax and both account setups. D1 has 
 
 ### Keltner channel exit
 
+**Status:** not accepted.
+
 This replaces the falling-MA exit with a Keltner channel built the way Yahoo Finance's chart (ChartIQ) builds it: middle = MA(close, Period), upper = middle + Shift × ATR(Period), with a Wilder-smoothed ATR. Yahoo's defaults are 10 / 5 / EMA. The test used SMA 70 and Shift 7, so upper = SMA70 + 7 × ATR(70).
 - **Sell:** a lot in profit sells when the close crosses above the upper band (previous close at or below it, this close above).
 - **Buy:** the 3-bar signal as before, taken only if the close is below the upper band.
@@ -1168,6 +1170,49 @@ The runs use 3/2 bars, 2.5% lots, rungs, no tax and both account setups. D1 has 
 - **On H1 it loses everywhere.** The band is only a few percent above a 70-hour average, so the exit fires on short spikes and sells winners early. No H1 run beats buy & hold.
 - **The buy filter rarely bites.** It blocks about 1–1.5% of buy signals on D1 and 4–5% on H1.
 - **The falling-MA exit stays.**
+
+### Sell threshold against the entry price
+
+A lot sells on a signal only if its close is above its entry close. Two variations were tested:
+- **Loss allowance:** the lot may also sell up to 1/2/5/10% below its entry.
+- **Minimum profit:** the lot must be at least 1/2/5/10% above its entry.
+
+The setup is the solid mix on D1, with 3/2 bars, 2.5% lots, rungs and no tax. There are 18 runs: start years 2017–2025, each with €500 and with €20,000 to start, both topping up €500 a month. Each row gives XIRR · gap · runs beating B&H · drawdown / worst, plus lots bought and lots still open at the end:
+
+| Sell when the close is above | Result | Bought | Open at end |
+|---|---|---|---|
+| entry − 10% | 8.7 · −9.1 · 0/18 · 10.4% / 19% | 364 | 12 |
+| entry − 5% | 11.0 · −6.8 · 0/18 · 10.9% / 20% | 362 | 16 |
+| entry − 2% | 17.0 · −0.8 · 6/18 · 14.7% / 29% | 336 | 18 |
+| entry − 1% | 18.5 · +0.8 · 12/18 · 17.5% / 27% | 308 | 18 |
+| entry (current) | 20.2 · +2.4 · 18/18 · 17.6% / 28% | 268 | 19 |
+| entry + 1% | 20.2 · +2.5 · 18/18 · 19.0% / 29% | 242 | 23 |
+| entry + 2% | 19.4 · +1.6 · 18/18 · 20.0% / 34% | 215 | 26 |
+| entry + 5% | 19.7 · +1.9 · 18/18 · 19.7% / 32% | 183 | 27 |
+| entry + 10% | 20.1 · +2.3 · 17/18 · 19.6% / 29% | 151 | 28 |
+
+The bear windows from "Dropping the slow MA" were rerun with the same setup. Each cell gives XIRR (gap) / drawdown:
+
+| Window | −10% | −5% | −2% | −1% | 0 (current) | +1% | +2% | +5% | +10% |
+|---|---|---|---|---|---|---|---|---|---|
+| Oct 2007 – Mar 2009 | −1.4 (+2.8) / 2.5% | −2.8 (+1.4) / 5.0% | −7.2 (−3.0) / 12.0% | −9.8 (−5.6) / 17.0% | −9.7 (−5.5) / 16.9% | −9.6 (−5.3) / 16.8% | −9.6 (−5.3) / 17.6% | −10.3 (−6.2) / 19.7% | −13.5 (−9.3) / 24.6% |
+| 2008 | −1.8 (+4.3) / 2.5% | −3.7 (+2.4) / 4.7% | −7.2 (−1.1) / 9.0% | −8.2 (−2.1) / 10.2% | −8.0 (−1.9) / 10.1% | −8.0 (−1.9) / 10.0% | −7.7 (−1.6) / 9.8% | −8.6 (−2.5) / 10.8% | −13.2 (−7.1) / 15.6% |
+| 2011 | −0.1 (+0.8) / 0.6% | 0.1 (+1.0) / 0.7% | 0.0 (+0.9) / 1.4% | −1.0 (0.0) / 2.6% | −0.5 (+0.6) / 4.2% | 0.4 (+1.4) / 6.6% | 0.7 (+1.6) / 7.2% | −0.8 (+0.3) / 7.2% | −1.8 (−0.8) / 7.2% |
+| Aug 2015 – Feb 2016 | −3.6 (−5.9) / 2.1% | −2.3 (−4.6) / 3.6% | −1.0 (−3.3) / 3.6% | −0.3 (−2.6) / 3.9% | 0.1 (−2.2) / 4.0% | 0.6 (−1.6) / 4.2% | −0.2 (−2.5) / 4.8% | −0.7 (−2.9) / 5.5% | −0.7 (−2.9) / 5.5% |
+| 2018 | −2.8 (+0.8) / 2.3% | −3.4 (+0.1) / 3.3% | −3.0 (+0.6) / 3.5% | −3.7 (−0.2) / 4.2% | −6.5 (−3.0) / 7.5% | −9.2 (−5.7) / 10.7% | −10.8 (−7.3) / 11.7% | −13.1 (−9.5) / 14.4% | −15.2 (−11.7) / 16.6% |
+| 2020 | 7.8 (−12.2) / 4.5% | 8.3 (−11.6) / 4.5% | 11.9 (−8.1) / 4.4% | 14.4 (−5.5) / 5.0% | 16.1 (−3.8) / 5.1% | 18.3 (−1.7) / 5.5% | 20.1 (+0.2) / 6.3% | 23.5 (+3.6) / 7.3% | 26.7 (+6.8) / 8.6% |
+| 2022 | −8.3 (+2.1) / 6.9% | −7.2 (+3.2) / 8.0% | −7.0 (+3.3) / 11.9% | −7.4 (+3.0) / 12.5% | −10.7 (−0.3) / 13.9% | −9.8 (+0.6) / 13.5% | −9.2 (+1.2) / 12.3% | −10.3 (+0.1) / 12.9% | −10.4 (0.0) / 12.7% |
+| Average | −1.5 (−1.0) / 3.1% | −1.6 (−1.1) / 4.2% | −1.9 (−1.5) / 6.6% | −2.3 (−1.9) / 7.9% | −2.7 (−2.3) / 8.8% | −2.5 (−2.0) / 9.6% | −2.4 (−1.9) / 10.0% | −2.9 (−2.4) / 11.1% | −4.0 (−3.6) / 13.0% |
+
+- **Allowing losses costs return in normal years.**
+  - Even 1% turns about 100 lots a run into realised losses, many of them sold soon after a buy that had not moved yet.
+  - At 5–10% the strategy becomes a trend follower that cuts losers. It beats buy & hold in 2007–09 and 2008, with drawdowns of 2.5–5%, but no full-period run beats buy & hold, and it misses 2020's rebound by up to 12 points.
+  - It is not a stop-loss: at 10%, about 12 lots per run are still held at the end, more than 10% under their entry.
+- **Demanding a minimum profit leaves return about the same and adds risk.**
+  - Lots ride through sell signals until a bigger gain, so more stay open and drawdown rises 1.4–6 points.
+  - Cash stays in waiting lots, so up to 44% fewer lots are bought.
+  - Bear windows get worse, for example 2018 falls to −15.2 at +10% against −6.5. The one gain is a V-shaped rebound like 2020.
+- **Selling at any profit stays.** Lowering the bar costs return; raising it adds risk without return.
 
 ### Risks and open questions
 
