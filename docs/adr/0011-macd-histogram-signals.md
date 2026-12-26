@@ -93,6 +93,37 @@ Bear windows on D1, averaged over the windows. Each cell gives XIRR (gap) / draw
 - **The MACD buy with the current sell (b) is the gentlest in bear windows.** The EMA version averages +0.9 on the solid mix and loses −4.3 in 2008, but over full D1 windows it trails buy & hold.
 - **The SMA version is worse than the EMA version on the solid mix**, by 7.5 points for (a). Only all 89 gains, with worst drawdowns of 50–56%.
 
+### Histogram sell after 3 bars
+
+The MACD sell was retested with the histogram falling 3 bars running instead of 2. The MACD buy already waits 3 bars, so this is 3/3 for (a). Variant (b) uses the current sell and is unchanged. Runs and settings are as above.
+
+D1, in the same format as the first table:
+
+| Variant | Solid 20 | Half 32 | All 89 | All three: gap · beats |
+|---|---|---|---|---|
+| Current | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 11.0 · −0.2 · 3/8 · 14.3% / 18% | 13.1 · +0.5 · 5/8 · 19.6% / 28% | +1.2 · 16/24 |
+| EMA (a) 3/3 | 22.1 · +4.8 · 8/8 · 21.0% / 35% | 9.0 · −2.1 · 0/8 · 16.6% / 28% | 13.2 · +0.6 · 5/8 · 17.5% / 25% | +1.1 · 13/24 |
+| EMA (c) 3/3 | 14.5 · −2.7 · 1/8 · 9.8% / 17% | 7.0 · −4.2 · 0/8 · 15.8% / 27% | 13.7 · +1.1 · 4/8 · 19.4% / 47% | −2.0 · 5/24 |
+| SMA (a) 3/3 | 15.1 · −2.2 · 0/8 · 19.1% / 28% | 10.0 · −1.1 · 0/8 · 14.3% / 23% | 15.0 · +2.4 · 7/8 · 22.1% / 57% | −0.3 · 7/24 |
+| SMA (c) 3/3 | 13.2 · −4.0 · 0/8 · 11.0% / 18% | 7.3 · −3.9 · 0/8 · 12.6% / 23% | 14.8 · +2.1 · 6/8 · 18.6% / 25% | −1.9 · 6/24 |
+
+Over the solid mix's 18 D1 runs, EMA (a) 3/3 gives 22.1 · +4.3 · 18/18 · 20.8% / 35%, against 22.4 · +4.6 · 18/18 · 19.7% / 33% with a 2-bar sell.
+
+H1 and bear windows, in the same formats as above:
+
+| Variant | H1: Solid 20 | H1: Half 32 | H1: All 89 | H1 all three | Bear: Solid 20 | Bear: 2008 | Bear: Half 32 | Bear: All 89 |
+|---|---|---|---|---|---|---|---|---|
+| Current | 24.5 · +5.3 · 3/4 | 24.8 · +7.6 · 4/4 | 36.2 · +20.3 · 4/4 | +11.1 · 11/12 | −2.7 (−2.3) / 8.8% | −8.0 | −1.9 (+0.7) / 5.4% | −8.1 (−6.7) / 16.3% |
+| EMA (a) 3/3 | 20.1 · +0.9 · 1/4 | 17.1 · −0.1 · 2/4 | 19.7 · +3.7 · 3/4 | +1.5 · 6/12 | −3.6 (−3.2) / 15.1% | −16.5 | −2.4 (+0.2) / 7.5% | −10.6 (−9.2) / 21.0% |
+| EMA (c) 3/3 | 11.3 · −7.9 · 0/4 | 18.3 · +1.0 · 4/4 | 13.9 · −2.0 · 2/4 | −2.9 · 6/12 | −3.3 (−2.9) / 8.6% | −10.4 | −3.8 (−1.1) / 5.6% | −11.0 (−9.7) / 16.8% |
+| SMA (a) 3/3 | 21.6 · +2.4 · 3/4 | 19.8 · +2.5 · 4/4 | 27.6 · +11.7 · 4/4 | +5.6 · 11/12 | −2.9 (−2.5) / 9.5% | −6.2 | −2.1 (+0.6) / 7.1% | −9.4 (−8.0) / 19.0% |
+| SMA (c) 3/3 | 11.1 · −8.0 · 0/4 | 19.3 · +2.1 · 3/4 | 22.2 · +6.3 · 3/4 | +0.1 · 6/12 | −3.2 (−2.8) / 8.1% | −9.1 | −1.9 (+0.7) / 4.9% | −9.3 (−7.9) / 16.5% |
+
+- **EMA (a) 3/3 keeps most of its solid-mix lead on D1 but with deeper drawdowns.** It trades about 9% less than with a 2-bar sell (446 buys per run against 488). Its worst drawdown rises to 35%, and in 2008 it loses −16.5% against −8.0% for the current setup.
+- **H1 improves for (a) but stays well behind the current setup.** EMA (a) goes from −0.6 to +1.5 points of gap and SMA (a) from +4.3 to +5.6, against +11.1 for the current setup.
+- **Every 3/3 variant does worse in the bear windows than its 2-bar version.**
+- **The MACD exit alone (c) barely changes.** The solid mix keeps 11 open lots, against 19 for the current setup.
+
 ## Consequences
 
 - ADR 0007's MA-slope signals stay, and the pages are unchanged.
