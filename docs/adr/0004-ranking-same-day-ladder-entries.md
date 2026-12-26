@@ -1,6 +1,6 @@
 # ADR 0004: Ranking same-day ladder entries
 
-**Status:** proposed — two rankings tested (a swing-rise gate and a shadow-ladder score) and neither beats the references; no ranking adopted. Decision pending.
+**Status:** abandoned. On the solid mix (ADR 0007, "Every ADR on the solid mix"), the p33 rise gate trails buy & hold by 7.1 points a year on average and loses all 8 runs. Earlier status: proposed — two rankings tested (a swing-rise gate and a shadow-ladder score) and neither beats the references; no ranking adopted. Decision pending.
 
 ## Context
 

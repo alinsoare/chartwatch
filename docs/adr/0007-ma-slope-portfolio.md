@@ -1,6 +1,16 @@
 # ADR 0007: MA slope portfolio on H1 with XEON parking and median lot sizing
 
-**Status:** accepted for the backtest page `docs/backtests/ma-slope-portfolio.html` — SMA 70/1500 on H1 closes, lots of equity ÷ median open-lot count, idle cash in XEON. Before costs it beats buy & hold on stocks and on volatile instruments; on ETFs and calm instruments it does no better than holding. After income tax and CASS the stock portfolios still clearly beat holding, and the full portfolio beats it only when both are sold at the end. The main open risk is that losing lots are never sold.
+**Status:** accepted. The chosen setup (see "Chosen setup") is:
+- SMA 70/1500 on D1 closes, on the solid mix of 20 instruments.
+- Lots of 2.5% of equity, with rungs of ×1 / 1.625 / 2.625.
+- No reserve; idle cash sits in XEON.
+- Only lots in profit are sold.
+
+From start years 2017–2025 with monthly top-ups and no tax, it averages 21.5% XIRR against 17.3% for the page's buy & hold, beats it in 8 of 8 runs, and has a 22% money drawdown against 35%. Against a buy & hold that spreads every deposit over all 20 instruments from the start, it is 22.0 against 19.4, with 6 of 8 runs and a 22% drawdown against 39% (see "Every ADR on the solid mix"). On broad lists the edge shrinks: it about ties buy & hold on all 89 and trails p50 or 4% lots on the half. It is the reference that ADRs 0008–0010 were measured against.
+
+The page `docs/backtests/ma-slope-portfolio.html` runs every variant here, from its original H1 default of lots sized as equity ÷ median open-lot count. The main open risks:
+- Losing lots are never sold, so a crash is not cushioned.
+- The solid list was chosen with hindsight.
 
 ## Context
 
@@ -831,7 +841,7 @@ Rules:
 - **Selling:** each lot is sold when the fast SMA falls two days running, but only if that lot is in profit. Losing lots are held.
 
 Why:
-- **It beat buy & hold in all 8 full-window runs,** by +4.2 points a year, with the lowest drawdown tested (22% against 35%).
+- **It beat the page's buy & hold in all 8 full-window runs,** by +4.2 points a year, with the lowest drawdown tested (22% against 35%). Against an equal-spread buy & hold it wins 6 of 8, by +2.6 points (see "Every ADR on the solid mix").
 - **One percentage replaces the p50 shadow run and the start ramp,** and lots scale with the account.
 - **The slow MA filters bear-market rallies.**
 - **Selling only in profit is worth about 5–6 points a year** over selling at any price.
@@ -905,6 +915,50 @@ The half and the solid mix were run as two sleeves in one account, using the sam
   - Its cost is about 7 more points of drawdown, from 20 instruments instead of 48.
   - The list was also chosen with hindsight: buy & hold on it already returns 17.3, against 11–13 for the other lists.
 - **The combination is the lower-risk choice.** It keeps the half's drawdown, beats buy & hold in every run, and depends less on how one list was picked.
+
+### Every ADR on the solid mix
+
+Each ADR's headline strategy was rerun on the solid mix with the same money rules, to compare like with like:
+- **Runs:** 8 D1 runs, from the start years 2017, 2020, 2022 and 2025, each with €500 + €500/month and with €20k + €500/month. Every run ends on 2026-12-03 and charges no tax.
+- **Ladder ADRs (0001–0005):** run through `runPortfolio` and `runMulti`, in a scratch copy with the 10% tax set to zero. Their idle cash earns nothing.
+- **ADRs 0006, 0009 and 0010:** rebuilt on D1 bars with idle cash in XEON. ADR 0010's pivots were recomputed bar by bar.
+- **Buy & hold:** spreads every deposit equally over the 20 instruments from the start date.
+- **ADR 0008** weights several lists, so on the solid mix alone it is this ADR.
+
+Averages over the 8 runs:
+
+| ADR | Strategy | XIRR | Gap | Beats B&H | Drawdown | Worst drawdown | Worst XIRR |
+|---|---|---|---|---|---|---|---|
+| — | Buy & hold, equal spread | 19.4 | — | — | 39.2% | 80% | 16.0 |
+| 0007 | MA slope, 2.5% lots | 22.0 | +2.6 | 6/8 | 22.1% | 35% | 18.1 |
+| 0007 | MA slope, p50 lots | 18.9 | −0.5 | 3/8 | 32.6% | 48% | 17.4 |
+| 0009 | RSI < 30, any day | 24.0 | +4.6 | 6/8 | 36.9% | 56% | 15.8 |
+| 0009 | RSI < 20, any day | 22.8 | +3.4 | 6/8 | 46.7% | 99% | 6.9 |
+| 0009 | RSI < 20, deposit day | 0.4 | −19.0 | 0/8 | 31.5% | 48% | −8.6 |
+| 0001 | Ladder decision, 8/13/21% | 19.7 | +0.3 | 5/8 | 38.8% | 71% | 17.0 |
+| 0002 | B (8/13/21% @ 8/5/3) | 19.7 | +0.3 | 5/8 | 38.7% | 70% | 17.0 |
+| 0002 | A | 13.6 | −5.8 | 0/8 | 23.2% | 38% | 11.0 |
+| 0002 | C | 7.4 | −12.0 | 0/8 | 9.4% | 13% | 5.4 |
+| 0002 | Ref, static € rungs | 5.8 | −13.6 | 0/8 | 6.8% | 11% | 2.8 |
+| 0003 | A, scaled, swing HH-HL trigger | 14.8 | −4.6 | 0/8 | 21.3% | 33% | 14.0 |
+| 0004 | Rise gate p33 | 12.3 | −7.1 | 0/8 | 12.4% | 19% | 11.1 |
+| 0005 | Cap 5, R2-gated | 7.7 | −11.7 | 0/8 | 8.1% | 12% | 3.6 |
+| 0005 | Cap 1 | 6.8 | −12.6 | 0/8 | 7.2% | 11% | 3.1 |
+| 0006 | Monthly DCA, take-profit 60% | 18.9 | −0.5 | 6/8 | 33.9% | 55% | 16.2 |
+| 0006 | Monthly DCA, take-profit 25% | 19.0 | −0.4 | 5/8 | 33.3% | 53% | 16.4 |
+| 0010 | Pivot retest at H1, hold | 7.9 | −11.5 | 0/8 | 10.9% | 16% | 6.1 |
+| 0010 | Pivot retest at the midpoint, stop at L | 2.8 | −16.6 | 0/8 | 4.2% | 7% | 2.1 |
+
+- **MA slope with 2.5% lots is the only strategy that beats buy & hold while roughly halving its drawdown.** Its worst run, at 18.1, is also the best worst case in the table.
+- **RSI < 30 bought on any day has the highest XIRR, with close to buy & hold's drawdown.**
+  - It puts all available cash into the few instruments that are oversold, which concentrates the money.
+  - Its edge also depends on the deposit day (ADR 0009).
+- **The 8/13/21% ladder ties buy & hold with the same deep drawdowns.** The small-rung ladders show low drawdowns only because most of their money sits idle and earns nothing.
+- **A take-profit on DCA lots changes almost nothing.** The pivot retest stays far behind.
+- **The page's buy & hold understates holding.**
+  - It keeps an instrument's money as idle cash until its 1,500-day MA exists, and several solid ETFs only reach that in 2021–22.
+  - Against the equal-spread buy & hold, MA slope 2.5% loses both 2017 runs: 19.9 against 20.4, and 18.1 against 22.1.
+  - Its "8 of 8" above is therefore 6 of 8.
 
 ### Risks and open questions
 

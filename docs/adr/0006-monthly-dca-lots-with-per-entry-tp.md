@@ -1,6 +1,6 @@
 # ADR 0006: Monthly DCA per instrument with one take-profit per entry
 
-**Status:** proposed — tested on 2015–2026 and 2020–2026 with 30 random 10 ETF + 10 stock draws. Holding every lot beats every take-profit level on XIRR, with or without reinvesting the sold money, and the entry signal does not help. Not adopted. A single S&P 500 ETF bought monthly beats every configuration tested on XIRR.
+**Status:** abandoned. On the solid mix (ADR 0007, "Every ADR on the solid mix"), a take-profit per lot gives the same result as plain equal-spread DCA (−0.4 to −0.5 points). Earlier status: proposed — tested on 2015–2026 and 2020–2026 with 30 random 10 ETF + 10 stock draws. Holding every lot beats every take-profit level on XIRR, with or without reinvesting the sold money, and the entry signal does not help. Not adopted. A single S&P 500 ETF bought monthly beats every configuration tested on XIRR.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR 0005: Concurrent ladders on one instrument
 
-**Status:** proposed — tested on the 91-instrument list over three windows; cap 5 R2-gated needs far less capital than cap 5 and, at €40k with the smaller rungs, beats a single ladder in all three windows. Not adopted.
+**Status:** abandoned. On the solid mix (ADR 0007, "Every ADR on the solid mix"), cap 5 R2-gated trails buy & hold by 11.7 points a year on average and loses all 8 runs. Earlier status: proposed — tested on the 91-instrument list over three windows; cap 5 R2-gated needs far less capital than cap 5 and, at €40k with the smaller rungs, beats a single ladder in all three windows. Not adopted.
 
 ## Context
 

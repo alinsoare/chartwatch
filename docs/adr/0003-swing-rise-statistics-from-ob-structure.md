@@ -1,6 +1,6 @@
 # ADR 0003: How far a rise goes, measured on the OB indicator's swings
 
-**Status:** proposed — measurements, plus two tests of the swing structure: as a ladder gate (ADR 0002) it does not protect entries, and as the ladder trigger no configuration beat the Ref baseline on both P/L and stuck money from both early starts. Not tested as a TP or rung-distance rule.
+**Status:** abandoned. On the solid mix (ADR 0007, "Every ADR on the solid mix"), the scaled swing-trigger ladder trails buy & hold by 4.6 points a year on average and loses all 8 runs. Earlier status: proposed — measurements, plus two tests of the swing structure: as a ladder gate (ADR 0002) it does not protect entries, and as the ladder trigger no configuration beat the Ref baseline on both P/L and stuck money from both early starts. Not tested as a TP or rung-distance rule.
 
 ## Context
 
