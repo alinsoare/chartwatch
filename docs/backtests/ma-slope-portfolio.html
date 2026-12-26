@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MA slope portfolio — XEON parking, p50 lot sizing</title>
+<title>MA slope portfolio — XEON parking, p75 lot sizing</title>
 <style>
 .viz-root {
   color-scheme: light;
@@ -61,8 +61,8 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
 </head>
 <body>
 <div class="viz-root"><div class="wrap">
-<h1>MA slope portfolio — XEON parking, p50 lot sizing</h1>
-<p class="sub">One account: idle cash sits in XEON; each buy takes equity ÷ p50, or a set % of equity, from XEON; signals are skipped when XEON can’t fund a lot. H1 or D1 data, times in Europe/Berlin.</p>
+<h1>MA slope portfolio — XEON parking, p75 lot sizing</h1>
+<p class="sub">One account: idle cash sits in XEON; each buy takes equity ÷ p75, or a set % of equity, from XEON; signals are skipped when XEON can’t fund a lot. H1 or D1 data, times in Europe/Berlin.</p>
 
 <div class="card controls">
   <label>Instrument<select id="sym"></select></label>
@@ -77,7 +77,7 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
   <label class="chk"><input id="closeEnd" type="checkbox">Close all positions at the end</label>
   <label class="chk"><input id="rungs" type="checkbox">Rungs (repeat buys 1× / 1.6× / 2.6×)</label>
   <label>XEON kept for repeat buys (% of equity)<input id="reserve" type="number" min="0" max="90" step="5" value="0"></label>
-  <label>Lot size (% of equity, 0 = equity ÷ p50)<input id="lotpct" type="number" min="0" max="100" step="0.5" value="0"></label>
+  <label>Lot size (% of equity, 0 = equity ÷ p75)<input id="lotpct" type="number" min="0" max="100" step="0.5" value="0"></label>
 </div>
 
 <div class="tiles" id="tiles"></div>
@@ -91,10 +91,10 @@ th { font-size: 12px; color: var(--text-secondary); font-weight: 500; position: 
     <span class="dash" style="--c:var(--text-primary)">Money paid in</span>
   </div>
   <div class="chartWrap"><canvas id="cvEq"></canvas><div class="tip" id="tipEq"></div></div>
-  <h2 style="margin-top:16px">Open lots vs p50</h2>
+  <h2 style="margin-top:16px">Open lots vs p75</h2>
   <div class="legend">
     <span style="--c:var(--s3)">Open lots</span>
-    <span style="--c:var(--text-secondary)">p50 (lot slots)</span>
+    <span style="--c:var(--text-secondary)">p75 (lot slots)</span>
     <span style="--c:var(--s2)">Lots opened that day</span>
   </div>
   <div class="chartWrap"><canvas id="cvLots"></canvas><div class="tip" id="tipLots"></div></div>
@@ -215,9 +215,9 @@ function compute() {
   const sb = broker(), bb = broker();
   const flows = [], bhCash = {}; SL.forEach(g => g.syms.forEach(s => bhCash[s] = CAP * g.w / g.syms.length));
   const last = {}, lastI = {}, bhU = {}, bhLots = {}, trades = [], days = [];
-  const p50 = g => {
+  const lotSlots = g => {
     let tot = 0; for (const v of g.hist) tot += v || 0; if (!tot) return 1;
-    let acc = 0; for (let k = 0; k < g.hist.length; k++) { acc += g.hist[k] || 0; if (acc / tot >= 0.5) return Math.max(1, k); } return 1;
+    let acc = 0; for (let k = 0; k < g.hist.length; k++) { acc += g.hist[k] || 0; if (acc / tot >= LOT_PCTL) return Math.max(1, k); } return 1;
   };
   const posOf = g => g.real.reduce((a, t) => a + t.u * last[t.s], 0), eqOf = g => g.xu * X + posOf(g);
   const freeOf = g => g.xu * X - g.syms.reduce((a, s) => a + g.pend[s], 0);
@@ -271,13 +271,13 @@ function compute() {
     if (sig && !G.hold) {
       if (every || !G.sh[s].length) { G.sh[s].push(i); G.shn++; }
       if (started && (every || !G.real.some(t => t.s === s))) {
-        const q = p50(G);
+        const q = lotSlots(G);
         const eq = eqOf(G);
         let lot = LP > 0 ? LP * eq : eq / q, d = false;
         // A rung is the instrument's open-lot count; sizes follow the ladder's 8/13/21% ratios.
         const rk = G.real.filter(t => t.s === s && !t.hold).length;
         if (RUNGS) lot *= [1, 1.625, 2.625][Math.min(rk, 2)];
-        // The double-lot start exists to fill p50 slots quickly; a set % of equity keeps every R1 the same share.
+        // The double-lot start exists to fill p75 slots quickly; a set % of equity keeps every R1 the same share.
         if (G.ramp && !LP) { if (G.xu * X >= 2 * lot + sb.peek(2 * lot, day) - 1e-9) { lot *= 2; d = true; } else { G.ramp = false; G.rampEnd = day; } }
         // A one-instrument sleeve's lot is most or all of equity, so with XEON kept back it would never fill; trim it to what XEON can spend instead, ignoring scraps under 1% of equity.
         if (RES > 0 && G.syms.length === 1) { const av = G.xu * X - (rk === 0 ? RES * eq : 0); lot = Math.min(lot, av - sb.peek(av, day)); if (lot < 0.01 * eq) lot = 0; }
@@ -312,17 +312,19 @@ function compute() {
   const real = SL.flatMap(g => g.real);
   const realised = trades.reduce((a, t) => a + Math.max(0, t.g), 0), unrealised = real.reduce((a, t) => a + t.u * last[t.s] - t.lot - t.bf, 0);
   const rampEnd = SL.some(g => g.ramp && !g.hold) ? null : SL.filter(g => !g.hold).map(g => g.rampEnd).sort().at(-1);
-  state = { CAP, RUNGS, sel, SL, hiOrders: sb.hi, hiMonths: sb.months.size, realised, unrealised, cassPaid, incY, trades: trades.concat(real.map(t => ({ ...t, x: null, pnl: t.u * last[t.s] - t.lot - t.bf }))), fees, taxes, days, taken, skipped, interest, rampEnd, real, startDay, every, endP50: SL.reduce((a, g) => a + (g.hold ? 0 : p50(g)), 0), deposits, flows };
-  dailyP50(ev, every, SL, SOF);
+  state = { CAP, RUNGS, sel, SL, hiOrders: sb.hi, hiMonths: sb.months.size, realised, unrealised, cassPaid, incY, trades: trades.concat(real.map(t => ({ ...t, x: null, pnl: t.u * last[t.s] - t.lot - t.bf }))), fees, taxes, days, taken, skipped, interest, rampEnd, real, startDay, every, endSlots: SL.reduce((a, g) => a + (g.hold ? 0 : lotSlots(g)), 0), deposits, flows };
+  dailySlots(ev, every, SL, SOF);
   render();
 }
 
-function dailyP50(ev, every, SL, SOF) {
+// Lots are sized from the 75th percentile of the open-lot count rather than the median: on the solid mix the median sized lots near 6% of equity and deepened drawdowns, while p75 came closest to a flat 2.5%.
+const LOT_PCTL = 0.75;
+function dailySlots(ev, every, SL, SOF) {
   const { days } = state, idx = new Map(days.map((d, k) => [d.day, k]));
   const R = SL.map(g => ({ hold: g.hold, HF: g.HF, hist: [], sh: Object.fromEntries(g.syms.map(s => [s, []])), shn: 0, tot: 0 })), RO = {};
   SL.forEach((g, n) => g.syms.forEach(s => RO[s] = R[n]));
   let lastm = null;
-  const q = r => { if (!r.tot) return 1; let acc = 0; for (let k = 0; k < r.hist.length; k++) { acc += r.hist[k] || 0; if (acc / r.tot >= 0.5) return Math.max(1, k); } return 1; };
+  const q = r => { if (!r.tot) return 1; let acc = 0; for (let k = 0; k < r.hist.length; k++) { acc += r.hist[k] || 0; if (acc / r.tot >= LOT_PCTL) return Math.max(1, k); } return 1; };
   for (const [m, , s, i, fl, sig, day] of ev) {
     const { C } = INST[s], r = RO[s];
     if (lastm !== null) for (const x of R) if (m > x.HF) { const dt = m - Math.max(lastm, x.HF); x.hist[x.shn] = (x.hist[x.shn] || 0) + dt; x.tot += dt; }
@@ -372,7 +374,7 @@ function render() {
     tile("Signals taken / skipped", `${taken} / ${skipped}`) + tile("Avg capital in trades", util.toFixed(0) + "%") +
     tile("Fees paid", eur0(fees)) + tile("Income tax (6% / 3%)", eur0(taxes)) + tile("CASS", eur0(cassPaid)) + tile("Unrealised P&L", eur0(unrealised), cls(unrealised)) + (SL.length > 1 ? tile("Sleeves now vs target", SL.map((g, n) => `${g.name} ${(end.eq > 0 ? 100 * end.sw[n] / end.eq : 0).toFixed(0)}% (${(100 * g.w).toFixed(0)}%)`).join("<br>")) : "");
   const rows = trades.slice().sort((a, b) => INST[a.s].M[a.e] - INST[b.s].M[b.e]);
-  let h = `<thead><tr><th class="l">Instrument</th><th class="l">Entry</th><th>Entry €</th><th>p50</th><th>Lot €</th><th class="l">Exit</th><th>Exit €</th><th>Days</th><th>P&L</th><th>P&L %</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th class="l">Instrument</th><th class="l">Entry</th><th>Entry €</th><th>p75</th><th>Lot €</th><th class="l">Exit</th><th>Exit €</th><th>Days</th><th>P&L</th><th>P&L %</th></tr></thead><tbody>`;
   for (const t of rows) {
     const I = INST[t.s], xi = t.x ?? I.C.length - 1, days_ = (I.M[xi] - I.M[t.e]) / 1440;
     h += `<tr><td class="l">${t.s}</td><td class="l">${label(I.M[t.e])}</td><td>${I.C[t.e].toFixed(3)}</td><td>${t.q}${t.d ? " ×2" : ""}${state.RUNGS && t.r > 1 ? ` R${Math.min(t.r, 3)}` : ""}</td><td>${eur0(t.lot)}</td><td class="l">${t.x === null ? "open" : label(I.M[t.x])}</td><td>${I.C[xi].toFixed(3)}</td><td>${days_.toFixed(1)}</td><td class="${cls(t.pnl)}">${eur(t.pnl)}</td><td class="${cls(t.pnl)}">${pct(100 * t.pnl / t.lot)}</td></tr>`;
@@ -428,7 +430,7 @@ function bindHover(cv, tip) {
     const { days } = state, n = days.length, pw = cv.clientWidth - M.l - M.r; if (!n) return;
     hover = Math.max(0, Math.min(n - 1, Math.round((e.offsetX - M.l) / pw * (n - 1))));
     const d = days[hover];
-    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (state.tw[hover] - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Money paid in ${eur0(state.CAP + state.days.slice(0, hover + 1).reduce((a, x) => a + x.dep, 0))}<br>Open lots ${d.lots} · opened ${d.opened} · p50 ${d.q ?? "–"} · in trades ${(d.eq > 0 ? 100 * d.inv / d.eq : 0).toFixed(0)}%`;
+    tip.innerHTML = `<b>${d.day}</b><br>Strategy ${eur0(d.eq)} (${pct(100 * (state.tw[hover] - 1))})<br>Buy &amp; hold ${eur0(d.bh)} · XEON ${eur0(d.xe)}<br>Money paid in ${eur0(state.CAP + state.days.slice(0, hover + 1).reduce((a, x) => a + x.dep, 0))}<br>Open lots ${d.lots} · opened ${d.opened} · p75 ${d.q ?? "–"} · in trades ${(d.eq > 0 ? 100 * d.inv / d.eq : 0).toFixed(0)}%`;
     tip.style.display = "block"; const x = M.l + hover / Math.max(1, n - 1) * pw, w = tip.offsetWidth;
     tip.style.left = (x + 12 + w > cv.clientWidth ? x - 12 - w : x + 12) + "px"; tip.style.top = "8px";
     drawAll();
