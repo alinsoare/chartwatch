@@ -1,6 +1,6 @@
 # ADR 0010: H/L pivot breakout retest on H1
 
-**Status:** not adopted. Buying the retest of a broken pivot high, with a take-profit 2% above the new high, trails buy & hold in 47 of 48 runs and MA slope 70/1500 in all 48. Holding losers wins every closed trade but leaves too little money invested. A stop at the pivot low cuts drawdown to 1–4% and the return with it.
+**Status:** abandoned. It is not profitable compared to MA slope (ADR 0007). Buying the retest of a broken pivot high, with a take-profit 2% above the new high, trails buy & hold in 47 of 48 runs and MA slope 70/1500 in all 48. Holding losers wins every closed trade but leaves too little money invested. A stop at the pivot low cuts drawdown to 1–4% and the return with it.
 
 ## Context
 
@@ -81,7 +81,7 @@ Baselines on the same runs (XIRR / money drawdown):
 
 ## Consequences
 
-- **The H/L pivot retest is not adopted.** MA slope 70/1500 with 2.5% lots (ADR 0007) stays the strategy.
+- **The H/L pivot retest is abandoned.** MA slope 70/1500 with 2.5% lots (ADR 0007) stays the strategy.
 - **Possible follow-ups, all untested:**
   - Larger lots, so the strategy is invested more of the time.
   - A take-profit scaled to the H1–H2 distance instead of a fixed 2%.
