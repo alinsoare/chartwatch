@@ -72,6 +72,8 @@ button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid va
   <label>Timeframe<select id="tf" style="width:90px"><option value="h1">H1</option><option value="d1">D1</option></select></label>
   <label>Fast MA<input id="fast" type="number" min="2" max="5000" value="70"></label>
   <label>Slow MA<input id="slow" type="number" min="2" max="5000" value="1500"></label>
+  <label>Buy after MAs rise (bars)<input id="upBars" type="number" min="1" max="50" value="3"></label>
+  <label>Sell after fast MA falls (bars)<input id="downBars" type="number" min="1" max="50" value="2"></label>
   <label>Starting capital (€)<input id="cap" type="number" min="0" step="1000" value="20000"></label>
   <label>Monthly top-up (€)<input id="topup" type="number" min="0" step="50" value="0"></label>
   <label>Fee per side under €100k/month (%)<input id="fee" type="number" min="0" step="0.05" value="0"></label>
@@ -158,20 +160,22 @@ const eur = v => (v >= 0 ? "+" : "−") + "€" + Math.abs(v).toLocaleString("en
 const pct = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "%";
 const cls = v => v > 0 ? "good" : v < 0 ? "bad" : "";
 
-function signals(s, fast, slow) {
+// Bars before the series start give NaN, which fails the comparison, so early streaks never trigger.
+const run = (sm, n, i, k, d) => { for (let j = 0; j < k; j++) if (!(d * (sm(n, i - j) - sm(n, i - j - 1)) > 0)) return false; return true; };
+
+function signals(s, fast, slow, up, down) {
   const { cs, M } = INST[s], N = M.length, sm = (n, i) => cs[i + 1] - cs[i + 1 - n];
   const both = new Uint8Array(N), fall = new Uint8Array(N);
   for (let i = slow + 1; i < N; i++) {
-    const f0 = sm(fast, i), f1 = sm(fast, i - 1), f2 = sm(fast, i - 2), s0 = sm(slow, i), s1 = sm(slow, i - 1), s2 = sm(slow, i - 2);
-    both[i] = s0 > s1 && s1 > s2 && f0 > f1 && f1 > f2 && f0 * slow > s0 * fast;
-    fall[i] = f0 < f1 && f1 < f2;
+    both[i] = run(sm, slow, i, up, 1) && run(sm, fast, i, up, 1) && sm(fast, i) * slow > sm(slow, i) * fast;
+    fall[i] = run(sm, fast, i, down, -1);
   }
   return { both, fall };
 }
 
 let state;
 function compute() {
-  const fast = Math.max(2, +$("fast").value || 70), slow = Math.max(fast + 1, +$("slow").value || 1500);
+  const fast = Math.max(2, +$("fast").value || 70), slow = Math.max(fast + 1, +$("slow").value || 1500), up = Math.max(1, Math.round(+$("upBars").value) || 3), down = Math.max(1, Math.round(+$("downBars").value) || 2);
   const CAP = $("cap").value === "" ? 20000 : Math.max(0, +$("cap").value || 0), TOPUP = Math.max(0, +$("topup").value || 0), FEE = Math.max(0, +$("fee").value || 0) / 100, START = $("start").value || "2025-01-01", every = $("every").checked, closeEnd = $("closeEnd").checked;
   const RUNGS = !!$("rungs").checked, RES = Math.min(90, Math.max(0, +$("reserve").value || 0)) / 100, LP = Math.min(100, Math.max(0, +$("lotpct").value || 0)) / 100;
   setTF($("tf").value === "d1" ? "d1" : "h1");
@@ -190,7 +194,7 @@ function compute() {
   SL.forEach(g => g.syms.forEach(s => { SOF[s] = g; g.sh[s] = []; g.pend[s] = 0; g.HF = Math.min(...g.syms.map(s => INST[s].M[slow + 2] ?? Infinity)) + 30 * 1440; }));
   const ev = [];
   sel.forEach((s, k) => {
-    const { both, fall } = signals(s, fast, slow), M = INST[s].M;
+    const { both, fall } = signals(s, fast, slow, up, down), M = INST[s].M;
     const D = INST[s].D;
     for (let i = slow + 2; i < M.length; i++) ev.push([M[i], k, s, i, fall[i], both[i] && !both[i - 1], D[i]]);
   });
@@ -512,7 +516,7 @@ function drawPx() {
   cv.addEventListener("dblclick", reset); $("reset").onclick = reset;
 }
 [...new Set(SYMS.concat(Object.keys(DATA_D1.bars)))].forEach(s => $("sym").add(new Option(`${s} — ${DATA.names[s] ?? s}`, s)));
-["tf", "sym", "fast", "slow", "cap", "topup", "fee", "start", "every", "closeEnd", "rungs", "reserve", "lotpct"].forEach(id => $(id).addEventListener("change", compute));
+["tf", "sym", "fast", "slow", "upBars", "downBars", "cap", "topup", "fee", "start", "every", "closeEnd", "rungs", "reserve", "lotpct"].forEach(id => $(id).addEventListener("change", compute));
 window.addEventListener("resize", drawAll);
 compute();
 </script>
