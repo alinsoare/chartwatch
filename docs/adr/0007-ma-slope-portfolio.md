@@ -842,6 +842,45 @@ Costs:
 - **The 1,500-day warm-up keeps new listings out for about six years.**
 - **Trade count is high.** About 450 buys from 2017 make fees and the 6% / 3% income tax matter. These runs charged no tax.
 
+### Three mixed lists: lot size and the reports-page ladder
+
+These runs used three lists: all 89, the half (32) and the solid mix (20). Each ran on D1 with rungs and no reserve, from each of the four start years to 2026-12-18. There were two account setups, €500 + €500/month and €20k + €500/month, so each list has 8 runs.
+
+The lot-size table gives the gap over buy & hold in XIRR points, averaged per list:
+
+| Lots | All 89 | Half 32 | Solid 20 | Average gap | Runs beating B&H | Worst gap | Average drawdown | Worst drawdown |
+|---|---|---|---|---|---|---|---|---|
+| p50 | +0.5 | +1.5 | +1.3 | +1.1 | 16/24 | −1.6 | 23.9% | 49% |
+| 2% | −0.3 | −1.1 | +3.0 | +0.5 | 10/24 | −3.0 | 17.7% | 32% |
+| 2.5% | +0.9 | −0.1 | +4.2 | +1.7 | 17/24 | −2.1 | 18.2% | 35% |
+| 3% | −0.5 | +0.8 | +3.8 | +1.4 | 16/24 | −2.5 | 19.8% | 40% |
+| 3.5% | +1.0 | +0.9 | +3.7 | +1.8 | 18/24 | −2.9 | 20.4% | 42% |
+| 4% | +0.2 | +1.7 | +3.3 | +1.8 | 17/24 | −3.2 | 20.5% | 46% |
+
+- **2.5% is the compromise.** Its gap is within 0.2 points of the best, and its drawdown is second lowest, behind 2%, which gains only +0.5.
+- **The gap does not change smoothly with lot size,** so differences of a few tenths are noise.
+- **List by list:**
+  - On all 89, every setting roughly ties buy & hold.
+  - On the half, 4% or p50 did better by about 1.5 points.
+  - The edge is on the solid mix.
+
+The reports-page ladder was run on the same lists, account setups and start years. Its rules are:
+- **Entry:** screener score ≥ 2.
+- **Lots:** 8/13/21% of equity.
+- **Exit:** either an ATR 2.5 exit or take-profit.
+
+It used `runPortfolio` with no tax. Each cell gives XIRR · runs beating buy & hold · money drawdown:
+
+| List | Ladder, ATR 2.5 | Ladder, take-profit | MA slope 2.5% | Buy & hold |
+|---|---|---|---|---|
+| All 89 | 13.4 · 5/8 · 24.7% | 11.9 · 3/8 · 21.4% | 13.6 · 4/8 · 18.4% | 12.7 · 19.6% |
+| Half 32 | 11.7 · 4/8 · 18.1% | 11.9 · 5/8 · 18.7% | 11.1 · 5/8 · 14.1% | 11.2 · 15.7% |
+| Solid 20 | 15.7 · 3/8 · 38.3% | 17.1 · 5/8 · 38.5% | 21.5 · 8/8 · 22.1% | 17.3 · 34.6% |
+
+- **On the solid mix, the ladder trails MA slope by 4–6 points a year,** with drawdowns of about 38%. In the 2017 runs these reached 62–67%. Lots of 8–21% hit hard when a few names fall together.
+- **On all 89 and the half, the two are about level on XIRR.** The ladder's drawdown is 4–6 points deeper, and its results swing more between windows: +5 to +7 points in 2020, but −10 points in 2025 with €20k.
+- **The comparison slightly favours MA slope.** The ladder's idle cash earns nothing, while MA slope's sits in XEON. The local database also ends on 2026-12-08, against 2026-12-18 for the page.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
