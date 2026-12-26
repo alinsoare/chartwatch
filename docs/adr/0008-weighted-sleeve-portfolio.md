@@ -156,6 +156,24 @@ The same comparison with each €500 deposit split into at most five €100 buys
 - **Cash stays invested.** "Trend on" averaged 4.6–5 buys a month and ended with at most €1,034 unspent, on the volatile-half stocks from 2025; "fresh signal" also averaged 4.6–5, with at most €1,037 unspent.
 - **Drawdowns are similar.** "Fresh signal" was shallower on stocks from 2025 (−10.7% against −16.0%), not a pattern across portfolios.
 
+### Lots sized from the target weight
+
+A sleeve that has grown also buys bigger lots, since its lot is its own equity ÷ its p50. Sizing each lot from the target instead (target weight × total equity ÷ p50) should make overweight sleeves buy less and underweight ones more, pulling weights back through the normal signals and exits without forced sales. Weighted mix with the metals traded, 2025-01-02 to 2026-12-18, no income tax or CASS (return on money paid in / drawdown on money paid in):
+
+| Setup | Sizing | H1 | D1 |
+|---|---|---|---|
+| €500 + €500 a month, equal lots | own equity | 20.8% / −6.6% | 15.8% / −5.1% |
+| | target weight | 19.6% / −6.5% | 14.8% / −5.1% |
+| €500 + €500 a month, rungs + reserve | own equity | 24.4% / −6.0% | 16.5% / −5.8% |
+| | target weight | 25.2% / −6.2% | 16.4% / −5.2% |
+| €20,000, equal lots | own equity | 37.1% / −15.9% | 40.4% / −12.0% |
+| | target weight | 36.5% / −15.9% | 39.9% / −12.0% |
+| Buy & hold, €500 a month | | 19.7% / −7.8% | 18.3% / −7.5% |
+
+- **No effect.** Over 16 runs (metals traded or held, both timeframes, both fundings, equal lots or rungs with reserve) target sizing wins 7, by about a point either way. Weights end within 1–3 points of target with either sizing.
+- **Cash flows already do the work.** Top-ups to the furthest-below sleeve and the yearly XEON move keep weights close. A bigger lot in an underweight sleeve is still paid from that sleeve's own XEON, so more of its signals are skipped (928 against 842 on H1 with equal lots) and it does not catch up faster.
+- **Monthly deposits drift more early on.** With €500 a month the sleeves sit about 8% away from target on average, against 2–3% with a lump sum, because each deposit lands in one sleeve while the account is small.
+
 ## Risks and open questions
 
 - **Groups are fixed.** Volatility was measured once on 2022–2024; instruments that changed character since (defence, gold miners) stay where they were. Re-grouping each year on the trailing three years is untested.
