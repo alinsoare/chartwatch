@@ -8,7 +8,7 @@
 
 From start years 2017–2025 with monthly top-ups and no tax, it averages 21.5% XIRR against 17.3% for the page's buy & hold, beats it in 8 of 8 runs, and has a 22% money drawdown against 35%. Against a buy & hold that spreads every deposit over all 20 instruments from the start, it is 22.0 against 19.4, with 6 of 8 runs and a 22% drawdown against 39% (see "Every ADR on the solid mix"). On broad lists the edge shrinks: it about ties buy & hold on all 89 and trails p50 or 4% lots on the half. It is the reference that ADRs 0008–0010 were measured against.
 
-The page `docs/backtests/ma-slope-portfolio.html` runs every variant here, from its original H1 default of lots sized as equity ÷ median open-lot count. The main open risks:
+The page `docs/backtests/ma-slope-portfolio.html` runs every variant here, from its original H1 default. When the lot size is 0, the page sizes lots as equity ÷ p75 of the open-lot count; it used p50 until the percentile sweep below. The main open risks:
 - Losing lots are never sold, so a crash is not cushioned.
 - The solid list was chosen with hindsight.
 
@@ -22,7 +22,7 @@ All figures below come from the page's own script run headless in node, so they 
 
 - **Signals:** SMA 70 and SMA 1500 of H1 closes. Buy when both are rising (MA[t] > MA[t−1] > MA[t−2]) and fast > slow, on the first bar this holds. Sell a lot when the fast MA is falling and the close is above that lot's entry. Lots at a loss are held.
 - **Cash:** the account starts fully in XEON. Each buy sells XEON; each sale goes back to XEON. A signal is skipped when XEON can't fund a lot.
-- **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money.
+- **Lot size:** equity ÷ p50, where p50 is the time-weighted median open-lot count of a background run that takes every signal with unlimited money. The page now uses p75 (see "Lot-size percentile").
 - **Ramp-up:** double lots from the start while XEON can fund two; after the first time it can't, single lots for good.
 - **Top-up:** a configurable amount (default 0) goes into XEON on the first Monday of each month. Return is final equity over money paid in, for the strategy, buy & hold and all in XEON alike, so it matches the euro amounts; max drawdown is the largest fall of value minus money paid in so far, as a share of money paid in at the trough, for the strategy and buy & hold; XIRR counts each top-up as a flow.
 - **Costs:** a fee per side (default 0), plus the broker rule that orders after a calendar month's turnover passes €100,000 pay 0.2% with a €10 minimum. Income tax of 6% on each sale's gain net of fees, 3% if the lot was held more than 365 days. CASS once a year on that year's net realised gains: nothing up to €4,500, then €450, €900 or €1,800 above €9,000 and €18,000. An option sells everything at the last close so both the strategy and buy & hold pay their tax.
@@ -959,6 +959,66 @@ Averages over the 8 runs:
   - It keeps an instrument's money as idle cash until its 1,500-day MA exists, and several solid ETFs only reach that in 2021–22.
   - Against the equal-spread buy & hold, MA slope 2.5% loses both 2017 runs: 19.9 against 20.4, and 18.1 against 22.1.
   - Its "8 of 8" above is therefore 6 of 8.
+
+### Lot-size percentile
+
+The p50 rule sizes lots at about 1 ÷ the number of instruments. On the solid mix, its 16 slots make each lot 6.3% of equity, against 3.7% on the half and 1.5% on all 89. The sweep below replaces the median with other percentiles of the same open-lot count, so each lot is equity ÷ pN. The runs are the 8 D1 runs used above, with rungs and no tax.
+
+The solid mix, giving XIRR · gap over B&H · runs beating B&H · drawdown / worst:
+
+| Sizing | Slots | Result |
+|---|---|---|
+| 2.5% of equity | — | 21.5 · +4.2 · 8/8 · 22.1% / 35% |
+| p50 | 16 | 18.6 · +1.3 · 7/8 · 32.6% / 48% |
+| p70 | 26 | 19.6 · +2.3 · 8/8 · 24.2% / 37% |
+| p75 | 30 | 21.0 · +3.8 · 8/8 · 24.4% / 38% |
+| p90 | 41 | 20.7 · +3.4 · 7/8 · 22.7% / 39% |
+| p95 | 49 | 20.4 · +3.1 · 8/8 · 21.5% / 34% |
+| p100 | 73 | 17.7 · +0.5 · 5/8 · 18.5% / 40% |
+
+All three lists together (24 runs):
+
+| Sizing | XIRR | Gap | Beats B&H | Drawdown | Worst drawdown |
+|---|---|---|---|---|---|
+| 2.5% of equity | 15.4 | +1.68 | 17/24 | 18.2% | 35% |
+| p50 | 14.8 | +1.11 | 16/24 | 23.9% | 49% |
+| p60 | 14.4 | +0.73 | 18/24 | 21.0% | 45% |
+| p75 | 15.1 | +1.41 | 15/24 | 19.5% | 38% |
+| p85 | 14.8 | +1.10 | 14/24 | 18.3% | 38% |
+| p90 | 14.8 | +1.11 | 14/24 | 18.1% | 39% |
+| p95 | 14.6 | +0.86 | 12/24 | 17.7% | 34% |
+
+- **No percentile beats a flat 2.5%.**
+  - p75 comes closest on return: on the solid mix it gives up 0.5 points a year, still wins 8/8, and has 2 points more drawdown.
+  - p95 has a slightly lower drawdown than 2.5% on the solid mix, but gives up 1.1 points a year.
+- **Each list prefers a different percentile:** the half is best at p50 (+1.5), all 89 at p85, and the solid mix at p75.
+  - The percentile follows each list's history, not its size. On the half, p60 is already 48 slots for 32 instruments.
+- **The page now uses p75 when the lot size is 0.** It is the closest dynamic match to 2.5%. A flat 2.5% stays the chosen setup.
+
+### Exit on a close below MA70
+
+The current exit sells profitable lots when the fast SMA falls two days running. Two alternatives were tested:
+- **Cross below, in profit:** sells profitable lots on the day the close crosses below MA70.
+- **Cross below, any price:** sells every lot on the crossdown.
+
+The runs are the 8 D1 runs used above, with 2.5% lots, rungs and no tax. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst:
+
+| List | Slope fall, in profit | Cross below, in profit | Cross below, any price |
+|---|---|---|---|
+| Solid 20 | 21.5 · +4.2 · 8/8 · 22.1% / 35% | 18.9 · +1.7 · 7/8 · 27.9% / 42% | 9.5 · −7.8 · 0/8 · 6.7% / 12% |
+| Half 32 | 11.1 · −0.1 · 5/8 · 14.1% / 19% | 9.7 · −1.4 · 1/8 · 14.0% / 21% | 4.8 · −6.4 · 0/8 · 6.3% / 9% |
+| All 89 | 13.6 · +0.9 · 4/8 · 18.4% / 27% | 13.9 · +1.3 · 7/8 · 19.8% / 43% | 13.6 · +0.9 · 5/8 · 11.9% / 15% |
+| All three | 15.4 · +1.68 · 17/24 · 18.2% / 35% | 14.2 · +0.51 · 15/24 · 20.6% / 43% | 9.3 · −4.40 · 5/24 · 8.3% / 15% |
+
+- **A crossdown triggers earlier than a falling MA.**
+  - With in-profit sales, that cuts trends short and leaves more lots stuck below their entry. On the solid mix, open lots end at −€1.8k against +€8.6k.
+  - It costs 2.6 points a year on the solid mix and 1.4 on the half.
+- **Selling at any price on the crossdown repeats the earlier any-price result.**
+  - About half the sales are losses (218 of 430 on the solid mix), and drawdown falls to 6–12% along with the return.
+- **All 89 is the exception.**
+  - The any-price crossdown matches the current exit's XIRR, 13.6, with about two-thirds of the drawdown: 11.9% against 18.4%, and a worst of 15% against 27%.
+  - A broad list absorbs the losing sales, and the quick exits free cash for the next signal.
+  - It is the lower-risk option for all 89. The solid mix keeps the current exit.
 
 ### Risks and open questions
 
