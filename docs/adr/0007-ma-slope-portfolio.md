@@ -1241,6 +1241,133 @@ The solid mix on D1, split by starting capital:
 - **On the half, 2.5% is slightly better on D1, and the two tie on H1.**
 - **2.5% stays the chosen lot size.** It matches p75's return on the solid mix and caps the worst drawdown at 28%. p75 is the better choice only for an account built from small deposits.
 
+### Slow MA with the 3/2 rule: buy gate or sell gate
+
+"Dropping the slow MA" was tested with 2/2 on the solid mix only. This reruns it with 3/2 on the three lists, comparing three variants:
+- **Current:** buy needs both SMAs rising 3 bars and fast > slow.
+- **No slow MA:** buy needs only the fast SMA rising 3 bars. The sell rule is unchanged.
+- **Sell gate:** buy as in "No slow MA". A profitable lot sells on the fast-MA signal only while fast > slow, so below the slow MA lots are held. Before the slow MA exists (its first 1,500 bars) the gate is open, so lots bought in the 72-bar warm-up can still sell.
+
+Without the slow MA, more instruments trade early, and buy & hold includes them too, so the gap is the fair comparison rather than raw XIRR. The runs use 2.5% lots, rungs, no tax and both account setups. D1 has 8 runs per list, H1 has 4. Each cell gives XIRR · gap · runs beating B&H · drawdown:
+
+**D1**
+
+| List | Current | No slow MA | Sell gate |
+|---|---|---|---|
+| Solid 20 | 20.5 · +3.3 · 8/8 · 17.8% | 20.0 · +1.3 · 6/8 · 17.6% | 19.5 · +0.9 · 5/8 · 17.1% |
+| Half 32 | 11.0 · −0.2 · 3/8 · 14.3% | 12.8 · +0.7 · 7/8 · 15.1% | 13.7 · +1.6 · 8/8 · 14.0% |
+| All 89 | 13.1 · +0.5 · 5/8 · 19.6% | 15.5 · +0.8 · 3/8 · 18.4% | 14.7 · −0.1 · 3/8 · 17.2% |
+| All three | 14.9 · +1.2 · 16/24 · 17.2% | 16.1 · +1.0 · 16/24 · 17.0% | 16.0 · +0.8 · 16/24 · 16.1% |
+
+**H1**
+
+| List | Current | No slow MA | Sell gate |
+|---|---|---|---|
+| Solid 20 | 24.5 · +5.3 · 3/4 · 14.0% | 19.9 · +1.6 · 2/4 · 13.8% | 17.4 · −0.8 · 2/4 · 13.5% |
+| Half 32 | 24.8 · +7.6 · 4/4 · 8.4% | 23.0 · +5.6 · 4/4 · 8.7% | 24.9 · +7.5 · 4/4 · 7.8% |
+| All 89 | 36.2 · +20.3 · 4/4 · 9.8% | 29.1 · +13.1 · 4/4 · 10.8% | 26.2 · +10.3 · 4/4 · 10.6% |
+| All three | 28.5 · +11.1 · 11/12 · 10.8% | 24.0 · +6.8 · 10/12 · 11.1% | 22.9 · +5.6 · 10/12 · 10.6% |
+
+The bear windows of "Dropping the slow MA", averaged over the 7 windows. Each cell gives XIRR (gap) / drawdown:
+
+| List | Current | No slow MA | Sell gate |
+|---|---|---|---|
+| Solid 20 | −2.7 (−2.3) / 8.8% | −5.6 (−3.7) / 14.3% | −5.7 (−3.8) / 14.0% |
+| All 89 | −8.1 (−6.7) / 16.3% | −10.8 (−8.4) / 21.7% | −11.6 (−9.2) / 22.5% |
+
+- **The slow MA still filters bear markets with 3/2.** Without it, the solid mix loses −23.4 in 2008 against −8.0, and −17.4 in 2007–09 against −9.7.
+- **A sell gate cannot undo bad buys.** The damage comes from buying bear-market rallies. Holding those lots below the slow MA only keeps them longer, so the bear windows stay as deep as with no slow MA. In 6 of the 7 solid-mix windows the gate changed no sale, and the results match no slow MA exactly.
+- **On H1, both variants lose on every list except the half**, where the sell gate ties the current setup.
+- **The half on D1 is the exception.** With the sell gate it beats buy & hold in 8 of 8 runs, its best result so far, at less drawdown than now. In its bear windows, though, 2015–16 and 2018 reach 11–13% drawdowns against 1–3%.
+- **The slow MA stays a buy gate in the chosen setup.**
+
+### Entry checks on the slow MA with the 3/2 rule
+
+The entry checks two things on SMA1500: its slope (rising 3 bars) and its level (SMA70 above it). Each check was dropped in turn, with the same setup and runs as above. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst:
+
+| List | D1, current | D1, no level check | D1, no slope check | H1, current | H1, no level check | H1, no slope check |
+|---|---|---|---|---|---|---|
+| Solid 20 | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 20.1 · +2.9 · 8/8 · 17.4% / 28% | 20.6 · +3.4 · 8/8 · 17.3% / 28% | 24.5 · +5.3 · 3/4 · 14.0% | 22.3 · +3.1 · 3/4 · 13.2% | 25.4 · +6.2 · 4/4 · 12.0% |
+| Half 32 | 11.0 · −0.2 · 3/8 · 14.3% / 18% | 11.0 · −0.1 · 4/8 · 15.1% / 23% | 10.9 · −0.2 · 3/8 · 15.1% / 22% | 24.8 · +7.6 · 4/4 · 8.4% | 23.4 · +6.2 · 4/4 · 8.6% | 22.0 · +4.8 · 3/4 · 8.6% |
+| All 89 | 13.1 · +0.5 · 5/8 · 19.6% / 28% | 14.1 · +1.5 · 7/8 · 20.0% / 29% | 13.5 · +0.8 · 5/8 · 18.8% / 26% | 36.2 · +20.3 · 4/4 · 9.8% | 31.9 · +16.0 · 4/4 · 10.2% | 34.4 · +18.5 · 4/4 · 9.8% |
+| All three | 14.9 · +1.2 · 16/24 · 17.2% / 28% | 15.1 · +1.4 · 19/24 · 17.5% / 29% | 15.0 · +1.3 · 16/24 · 17.0% / 28% | 28.5 · +11.1 · 11/12 · 10.8% | 25.9 · +8.4 · 11/12 · 10.7% | 27.3 · +9.8 · 11/12 · 10.1% |
+
+Bear windows, averaged over the 7 windows. Each cell gives XIRR (gap) / drawdown:
+
+| List | Current | No level check | No slope check |
+|---|---|---|---|
+| Solid 20 | −2.7 (−2.3) / 8.8% | −2.6 (−2.2) / 8.8% | −2.6 (−2.2) / 8.9% |
+| Half 32 (from 2015) | −1.9 (+0.7) / 5.4% | −2.6 (+0.1) / 6.3% | −1.0 (+1.6) / 5.3% |
+| All 89 | −8.1 (−6.7) / 16.3% | −10.5 (−9.1) / 18.5% | −7.6 (−6.2) / 16.9% |
+
+- **Both checks change purchases by under 3%.** When both MAs have risen 3 bars, SMA70 is usually above SMA1500, and when SMA70 is above SMA1500 and rising, SMA1500 is usually rising too.
+- **Dropping the level check costs 1.4–4.3 points of gap on H1.** It adds buys while SMA70 is still below a rising SMA1500, usually early recoveries. On all 89 on D1 they help (7 of 8 runs beat B&H against 5), but in its deep bears they are failed rallies: 2008 loses −32.1 against −25.3.
+- **Dropping the slope check is neutral to slightly positive on the solid mix.** On H1 it lifts the solid mix (+6.2, 4 of 4 runs) but costs the half 2.8 points. 5 of the 7 solid-mix bear windows are identical.
+- **Both checks stay.** For the chosen setup either entry gives the same result within 0.4 points.
+
+### Slow MA length with the 3/2 rule
+
+The slow MA was swept from 200 to 2000 with the current entry and exit, the same setup and runs as above. The slow MA also sets the warm-up, so shorter lengths let younger instruments trade, and enter buy & hold, sooner. The gap is the fair comparison. D1, each cell gives XIRR · gap · runs beating B&H · drawdown:
+
+| Slow MA | Solid 20 | Half 32 | All 89 | All three: gap · beats |
+|---|---|---|---|---|
+| 200 | 13.6 · −5.0 · 0/8 · 14.4% | 12.5 · +0.4 · 5/8 · 14.5% | 15.5 · +0.8 · 4/8 · 19.9% | −1.3 · 9/24 |
+| 300 | 13.5 · −5.2 · 0/8 · 14.5% | 11.3 · −0.7 · 3/8 · 14.6% | 15.4 · +0.8 · 6/8 · 20.1% | −1.7 · 9/24 |
+| 500 | 16.2 · −2.4 · 1/8 · 13.8% | 9.3 · −2.7 · 0/8 · 15.1% | 13.1 · −1.4 · 1/8 · 21.9% | −2.2 · 2/24 |
+| 750 | 17.0 · −1.5 · 2/8 · 13.3% | 10.9 · −1.0 · 0/8 · 13.9% | 14.8 · +0.4 · 5/8 · 19.3% | −0.7 · 7/24 |
+| 1000 | 17.1 · −0.7 · 1/8 · 14.3% | 11.3 · −0.4 · 2/8 · 14.7% | 15.6 · +2.0 · 8/8 · 19.3% | +0.3 · 11/24 |
+| 1500 (current) | 20.5 · +3.3 · 8/8 · 17.8% | 11.0 · −0.2 · 3/8 · 14.3% | 13.1 · +0.5 · 5/8 · 19.6% | +1.2 · 16/24 |
+| 2000 | 20.2 · +3.6 · 8/8 · 17.9% | 10.3 · +0.3 · 4/8 · 14.9% | 13.2 · +2.0 · 8/8 · 19.6% | +2.0 · 20/24 |
+
+H1 gap over B&H, and the bear windows on D1, where each bear cell gives average XIRR (gap) / drawdown and then 2008's XIRR:
+
+| Slow MA | H1 solid mix | H1 half | H1 all 89 | H1 all three · beats | Bear, solid mix | Bear, all 89 |
+|---|---|---|---|---|---|---|
+| 200 | +3.1 | +2.4 | +8.4 | +4.6 · 11/12 | 0.1 (+1.7) / 4.7% · 2008: 0.2 | −2.1 (−0.1) / 10.7% · 2008: −3.0 |
+| 500 | −5.1 | +7.8 | +6.8 | +3.2 · 8/12 | −0.7 (−0.2) / 6.0% · 2008: 0.7 | −0.4 (+1.4) / 9.6% · 2008: −0.9 |
+| 750 | −2.2 | +3.4 | +15.4 | +5.5 · 9/12 | 0.1 (+0.4) / 6.5% · 2008: 0.7 | 0.1 (+1.8) / 9.9% · 2008: −2.0 |
+| 1000 | +8.2 | +3.7 | +14.9 | +8.9 · 11/12 | −2.5 (−2.3) / 8.3% · 2008: −5.4 | −2.5 (−0.9) / 11.9% · 2008: −10.1 |
+| 1500 (current) | +5.3 | +7.6 | +20.3 | +11.1 · 11/12 | −2.7 (−2.3) / 8.8% · 2008: −8.0 | −8.1 (−6.7) / 16.3% · 2008: −25.3 |
+| 2000 | +9.3 | +2.6 | +14.2 | +8.7 · 12/12 | −2.7 (−1.6) / 8.2% · 2008: −7.4 | −8.7 (−6.9) / 15.5% · 2008: −21.8 |
+
+- **There is a trade-off between bear protection and normal years.**
+  - A short slow MA (200–750) turns down early in a crash and stops buying: 2008 is about flat on the solid mix against −8%, and −1% to −3% on all 89 against −25%.
+  - The same short MA blocks buys in ordinary pullbacks, so over full windows the solid mix trails B&H by 1.5–5 points a year.
+- **On the solid mix (D1) only 1500 and 2000 work.** Both beat B&H in 8 of 8 runs, while 1000 and below lose to it. Part of the jump comes from the warm-up keeping younger instruments out.
+- **2000 is about as good as 1500.** On D1 it gains 0.3 points on the solid mix and fixes all 89 (8 of 8 runs). On H1 it leads on the solid mix but trails overall. "Separate buy and sell MAs" reaches the same conclusion.
+- **Neighbouring lengths jump by several points**, for example the solid mix at 500 and 750 on H1, so settings between 200 and 1000 read as noise.
+- **1500 stays.**
+
+### Separate buy and sell MAs
+
+The buy and the sell both use SMA70. This test gives them separate lines:
+- **Buy pair:** fast 50, 70 or 100, with slow 1500 or 2000.
+- **Sell MA:** SMA 50, 70, 100 or 150 falling 2 bars, or a pair where SMA70 and SMA200 must both fall.
+
+That is 30 combinations, run with 3/2 bars, 2.5% lots, rungs, no tax and both account setups. D1 has 8 runs per list, and H1 has 4. The table shows the leaders and the closest variants of the current setup. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst; the H1 cells give XIRR · gap · runs beating B&H:
+
+| Buy / sell | D1 solid mix | D1 half | D1 all 89 | D1 all three: gap · beats | H1 solid mix | H1 all three: gap · beats |
+|---|---|---|---|---|---|---|
+| 70/2000, sell 70 | 20.2 · +3.6 · 8/8 · 17.9% / 27% | 10.3 · +0.3 · 4/8 | 13.2 · +2.0 · 8/8 | +2.0 · 20/24 | 27.5 · +9.3 · 4/4 | +8.7 · 12/12 |
+| 70/1500, sell 70 (current) | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 11.0 · −0.2 · 3/8 | 13.1 · +0.5 · 5/8 | +1.2 · 16/24 | 24.5 · +5.3 · 3/4 | +11.1 · 11/12 |
+| 50/2000, sell 70 | 17.3 · +0.7 · 7/8 · 24.0% / 33% | 10.2 · +0.1 · 6/8 | 14.6 · +3.4 · 8/8 · worst 60% | +1.4 · 21/24 | 25.3 · +7.0 · 4/4 | +4.5 · 12/12 |
+| 100/2000, sell 70 and 200 | 17.2 · +0.5 · 5/8 · 33.3% / 75% | 10.4 · +0.4 · 6/8 | 14.8 · +3.6 · 8/8 · worst 91% | +1.5 · 19/24 | 15.0 · −3.2 · 0/4 | −2.0 · 2/12 |
+| 70/1500, sell 70 and 200 | 17.2 · 0.0 · 3/8 · 28.7% / 65% | 11.3 · +0.1 · 3/8 | 12.7 · 0.0 · 4/8 | +0.1 · 10/24 | 18.2 · −1.0 · 1/4 | +2.5 · 9/12 |
+| 70/1500, sell 100 | 15.3 · −2.0 · 1/8 · 17.0% / 27% | 9.0 · −2.2 · 0/8 | 14.5 · +1.9 · 6/8 | −0.8 · 7/24 | 16.6 · −2.6 · 1/4 | +2.6 · 8/12 |
+| 70/1500, sell 50 | 13.5 · −3.7 · 0/8 · 15.5% / 22% | 8.1 · −3.1 · 0/8 | 13.7 · +1.0 · 6/8 | −1.9 · 6/24 | 19.5 · +0.3 · 2/4 | +3.0 · 7/12 |
+| 70/1500, sell 150 | 11.7 · −5.5 · 0/8 · 27.9% / 46% | 10.2 · −1.0 · 2/8 | 14.6 · +1.9 · 7/8 | −1.5 · 9/24 | 17.5 · −1.7 · 2/4 | +2.5 · 10/12 |
+
+- **The buy and sell work best on the same line.** Buying on SMA70's rise and selling on its fall catches one swing from start to end. No combination with a different sell MA beats the current setup on the solid mix.
+  - **A shorter sell MA (50)** turns down in ordinary pullbacks soon after a buy and sells winners early, costing 7 points on the solid mix.
+  - **A longer sell MA (100–150)** waits too long, and profitable lots slip back below entry. With 150, the solid mix's worst drawdowns reach 46–60%.
+- **Requiring SMA200 to fall too holds through most pullbacks.** Worst drawdowns reach 65–91%.
+- **All 89 has its own pattern.** Several splits give it gaps of +3.5 to +5.7, but with worst drawdowns of 50–91%.
+- **Only 70/2000 beats the current setup, by changing the slow MA alone.**
+  - On D1 it gains 0.3 points on the solid mix, and across the three lists it beats buy & hold in 20 of 24 runs against 16.
+  - On H1 it leads on the solid mix but trails overall.
+  - Its warm-up is about 8 years against 6, and it buys about 10% fewer lots.
+  - The gain is small, so 70/1500 with a 70 sell stays.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
