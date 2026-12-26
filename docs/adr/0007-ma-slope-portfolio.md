@@ -619,6 +619,58 @@ A lump sum puts buy & hold fully in the market on day one, so in a rising period
 - **The same weak spots.** The US and EU solid ETF lists trail holding in every variant, and metals stay near zero. Fast MA 70 is still the best length.
 - The MA750 cut and the 15% filter apply to real buys only, not to the p50 background run. One two-year window, mostly rising.
 
+### Fixed lots, instrument pots and rung direction
+
+Equity ÷ p50 lots skip most signals in a 20-instrument list, so the solid mix was rerun on D1 with fixed lot sizes, from 2025-01-02 to 2026-12-18 with rungs, no income tax, no CASS and no fee. A fixed R1 lot of €X makes R2 1.625X and R3 2.625X, and drops the double-lot start. A 10% reserve is held back for R1 buys only.
+
+| Start / monthly | Sizing | Return | Drawdown | Taken / skipped |
+|---|---|---|---|---|
+| €500 / €500 | Equity ÷ p50 | 21.9% | 17.1% | 70 / 68 |
+| | Equity ÷ p50, 10% reserve | 17.7% | 17.2% | 58 / 80 |
+| | €1,200 R1 | 19.0% | 24.9% | 36 / 102 |
+| | €1,200 R1, 10% reserve | 25.5% | 16.5% | 31 / 107 |
+| | €500 R1 | 30.2% | 10.9% | 71 / 67 |
+| | €500 R1, 10% reserve | 19.8% | 18.1% | 55 / 83 |
+| | Buy & hold | 21.9% | 12.4% | |
+| €20k / none | Equity ÷ p50 | 39.9% | 23.9% | 38 / 100 |
+| | Equity ÷ p50, 10% reserve | 34.5% | 18.9% | 29 / 109 |
+| | €1,200 R1 | 36.3% | 20.5% | 62 / 76 |
+| | €1,200 R1, 10% reserve | 32.4% | 24.4% | 48 / 90 |
+| | €500 R1 | 50.9% | 15.4% | 107 / 31 |
+| | €500 R1, 10% reserve | 49.8% | 15.3% | 95 / 43 |
+| | Buy & hold | 33.8% | 22.9% | |
+| €20k / €500 | Equity ÷ p50 | 34.1% | 18.4% | 49 / 89 |
+| | Equity ÷ p50, 10% reserve | 30.2% | 18.5% | 39 / 99 |
+| | €1,200 R1 | 41.7% | 10.6% | 82 / 56 |
+| | €1,200 R1, 10% reserve | 40.3% | 12.5% | 64 / 74 |
+| | €500 R1 | 39.0% | 11.1% | 124 / 14 |
+| | €500 R1, 10% reserve | 36.6% | 11.8% | 113 / 25 |
+| | Buy & hold | 29.1% | 22.4% | |
+
+Return and drawdown are on money paid in, as in the previous section.
+
+With €20k plus €500 a month, two more rules were tested on top of €500 lots:
+- **Instrument pots:** each of the 20 instruments owns €1k of XEON. A buy spends its own pot first and then the shared rest, never another instrument's pot. Sale proceeds refill the pot to €1k and the excess joins the shared rest.
+- **Reversed rungs:** R2 is 0.66 × R1 and R3 is 0.66 × R2.
+
+| R1 lot | Rungs | Pots | Return | Drawdown | Taken / skipped | Average lot R1 / R2 / R3 |
+|---|---|---|---|---|---|---|
+| €500 | normal | none | 39.0% | 11.1% | 124 / 14 | |
+| €500 | normal | €1k | 30.6% | 8.8% | 116 / 22 | |
+| €500 | reversed | none or €1k | 19.2% | 4.4% | 138 / 0 | €500 / €330 / €218 |
+| Equity ÷ p50 | reversed | none | 31.5% | 16.9% | 67 / 71 | €2,260 / €1,540 / €883 |
+| Equity ÷ p50 | reversed | €1k | 22.4% | 10.3% | 14 / 124 | €4,184 / €3,156 / – |
+| Equity ÷ p50 | normal | none | 34.1% | 18.4% | 49 / 89 | €2,343 / €4,320 / €5,382 |
+| Equity ÷ p50 | normal | €1k | 21.9% | 10.5% | 12 / 126 | €4,196 / €7,809 / – |
+| Buy & hold | | | 29.1% | 22.4% | | |
+
+- **Small fixed lots fund more signals.** €500 R1 lots beat equity ÷ p50 sizing in every setup, on both return and drawdown. They take 2–3× as many trades, and most of the gain comes from repeat buys below earlier entries.
+- **Bigger fixed lots need money in the account.** €1,200 lots skip most signals with €500 a month. They edge out €500 lots only once €20k is invested and deposits keep coming.
+- **The reserve rarely helps.** It hurts €500 lots everywhere. It only helps €1,200 lots when money is tight.
+- **Pots buy calm with idle cash.** Since 20 × €1k uses the whole €20k start, about €10k is still parked in pots at the end: drawdown drops to 8.8%, but return falls by 8 points. With equity ÷ p50 lots, a lot is bigger than a pot and other pots lock up the rest, so almost nothing is bought.
+- **Reversed rungs cut the gain.** They shrink the repeat buys that carry the return, leaving most of the money in XEON. With €500 lots they return less than holding. Sizing R1 from p50 brings them back above holding (31.5%), but still below normal rungs.
+- Fixed lots are not rescaled as the account grows, and every size was picked from this one rising window.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
