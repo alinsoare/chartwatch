@@ -881,6 +881,31 @@ It used `runPortfolio` with no tax. Each cell gives XIRR · runs beating buy & h
 - **On all 89 and the half, the two are about level on XIRR.** The ladder's drawdown is 4–6 points deeper, and its results swing more between windows: +5 to +7 points in 2020, but −10 points in 2025 with €20k.
 - **The comparison slightly favours MA slope.** The ladder's idle cash earns nothing, while MA slope's sits in XEON. The local database also ends on 2026-12-08, against 2026-12-18 for the page.
 
+### Half at 4% and solid at 2.5% in one account
+
+The half and the solid mix were run as two sleeves in one account, using the same 8 runs as above.
+
+- **Cash and top-ups:** each sleeve keeps its own XEON. Top-ups go to the sleeve below its target weight, and free XEON is rebalanced once a year.
+- **Lot size:** lots are a share of the sleeve's equity, not the account's, so 4% of a 50% sleeve is about 2% of the account.
+- **Shared instruments:** QDVI, ZPDI, ZPRV and CEMS trade only in the solid sleeve, which leaves 28 + 20 instruments.
+- **Page support:** the page has no per-sleeve lot size, so these runs used the test harness.
+
+| Setup | XIRR | Gap | Beats B&H | Worst gap | Drawdown | Worst drawdown |
+|---|---|---|---|---|---|---|
+| Half 4% alone | 12.9 | +1.7 | 7/8 | −0.4 | 15.7% | 23.7% |
+| Solid 2.5% alone | 21.5 | +4.2 | 8/8 | +2.2 | 22.1% | 34.8% |
+| Half 4% + solid 2.5%, 50/50 | 16.0 | +2.1 | 8/8 | +1.2 | 15.2% | 27.6% |
+| Same, 58/42 by instrument count | 15.0 | +1.6 | 8/8 | +0.6 | 15.8% | 27.4% |
+| Both 2.5%, 50/50 | 15.3 | +1.3 | 8/8 | +0.3 | 15.3% | 26.2% |
+| Both 4%, 50/50 | 15.8 | +1.9 | 8/8 | +0.8 | 14.0% | 28.9% |
+
+- **Per-sleeve lot sizes help a little.** The 4% / 2.5% split beats a single size on both sleeves, and every combined run beat buy & hold.
+- **A 50/50 split beats weighting by instrument count,** because more weight goes to the solid sleeve.
+- **The solid mix alone is still best on return,** about 5 points a year ahead of the 50/50 combination, with the largest gap over buy & hold and the best worst case.
+  - Its cost is about 7 more points of drawdown, from 20 instruments instead of 48.
+  - The list was also chosen with hindsight: buy & hold on it already returns 17.3, against 11–13 for the other lists.
+- **The combination is the lower-risk choice.** It keeps the half's drawdown, beats buy & hold in every run, and depends less on how one list was picked.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
