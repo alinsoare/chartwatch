@@ -1090,6 +1090,85 @@ The entry needed both SMAs to rise 2 bars running and the exit needed the fast S
 - **Beyond 3 bars the results stop being monotonic.** For example, the solid mix does worse at 4/4 than at 5/5, so the differences there are noise.
 - **Both pages default to 3/2.** The buy and sell bar counts are inputs on both.
 
+### Small start: p75 against 2.5%
+
+The sweeps above average two accounts: €500 and €20,000 to start, both topping up €500 a month. This test takes only the small start, €500 plus €500 a month, with the 3/2 rule, rungs and no tax. D1 has one run per start year, 2017–2025 (9 runs per list). H1 starts in 2025 and 2026. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst:
+
+**D1**
+
+| List | p75 | 2.5% |
+|---|---|---|
+| Solid 20 | 22.1 · +4.0 · 9/9 · 15.7% / 24% | 20.5 · +2.3 · 9/9 · 16.1% / 24% |
+| Half 32 | 11.2 · −0.8 · 1/9 · 14.5% / 19% | 11.7 · −0.2 · 1/9 · 14.6% / 18% |
+| All 89 | 15.4 · +2.3 · 9/9 · 18.5% / 25% | 13.8 · +0.7 · 5/9 · 18.9% / 26% |
+| All three | 16.2 · +1.8 · 19/27 · 16.2% | 15.3 · +0.9 · 15/27 · 16.5% |
+
+**H1**
+
+| List | p75 | 2.5% |
+|---|---|---|
+| Solid 20 | 27.1 · +8.6 · 2/2 · 8.6% | 27.1 · +8.6 · 2/2 · 10.8% |
+| Half 32 | 25.8 · +8.2 · 2/2 · 4.2% | 25.9 · +8.3 · 2/2 · 4.4% |
+| All 89 | 24.3 · +9.0 · 2/2 · 7.2% | 36.5 · +21.3 · 2/2 · 6.8% |
+| All three | 25.7 · +8.6 · 6/6 · 6.7% | 29.8 · +12.7 · 6/6 · 7.3% |
+
+- **On the solid mix (D1), p75 beats 2.5% when starting small.**
+  - It wins 8 of 9 start years, by 1.6 points a year on average, at the same drawdown.
+  - p75 gives about 30 slots, so each lot is about 3.3% of equity. Larger lots put the deposits to work sooner, even though more signals go unfunded (174 against 90 per run).
+  - In the two-account average with 2/2, p75 trailed 2.5% by 0.5 points (see "Lot-size percentile"). The advantage comes from the small start.
+- **All 89 splits by timeframe.**
+  - On D1, p75 lots are smaller than 2.5% and fund more signals (623 buys against 391), which wins 9 of 9.
+  - On H1, p75 makes about 2,090 buys and dilutes the strong moves, and 2.5% leads by 12 points.
+- **The half is about the same with either sizing.** Both trail buy & hold in 8 of 9 D1 runs.
+- **The chosen setup keeps 2.5%.** For an account built from small monthly deposits on the solid mix, p75 (Lot size 0 on the pages) is the better D1 choice.
+
+### Take-profit at the recent high
+
+The current exit sells a profitable lot at the close of the sell-signal bar. The alternative tested holds out for a better price:
+- **Setting the TP:** on a sell signal, each lot in profit at that close gets a take-profit. The TP is the highest close of the last 3 × sell bars, which is 6 bars with 3/2, counting the signal bar. The data has closes only, so no intrabar highs are used.
+- **Filling:** the lot sells at the TP on the first later bar that closes at or above it.
+- **Resetting:** each new sell signal resets the TP of every lot then in profit. Lots without a TP are held as before.
+
+The runs use 3/2 bars, 2.5% lots, rungs, no tax and both account setups. D1 has 8 runs per list. H1 has 4 runs per list, starting in 2025 and 2026. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst:
+
+| List | D1, sell at signal | D1, TP at 6-bar high | H1, sell at signal | H1, TP at 6-bar high |
+|---|---|---|---|---|
+| Solid 20 | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 19.8 · +2.6 · 8/8 · 18.2% / 30% | 24.5 · +5.3 · 3/4 · 14.0% | 12.6 · −6.5 · 1/4 · 15.7% |
+| Half 32 | 11.0 · −0.2 · 3/8 · 14.3% / 18% | 10.2 · −1.0 · 1/8 · 15.6% / 34% | 24.8 · +7.6 · 4/4 · 8.4% | 17.6 · +0.4 · 2/4 · 9.4% |
+| All 89 | 13.1 · +0.5 · 5/8 · 19.6% / 28% | 13.2 · +0.6 · 2/8 · 18.7% / 29% | 36.2 · +20.3 · 4/4 · 9.8% | 26.3 · +10.4 · 4/4 · 10.7% |
+| All three | 14.9 · +1.2 · 16/24 · 17.2% / 28% | 14.4 · +0.7 · 11/24 · 17.5% / 34% | 28.5 · +11.1 · 11/12 · 10.8% | 18.8 · +1.4 · 7/12 · 11.9% |
+
+- **The TP is worse everywhere.** It costs about 0.5 points a year on D1 and 10 points on H1. No list improves: All 89 on D1 ties on XIRR but beats buy & hold in 2 of 8 runs against 5 of 8.
+- **A sell signal comes after the peak.** The fast MA has already turned down, so the price seldom climbs back to the recent high soon. On H1 the 6 bars are 6 hours, and the next leg down usually comes first.
+- **Waiting lots starve new buys.** Buy on every signal stays on, and both exits see the same signals, since signals depend only on prices. But a waiting lot keeps its cash out of XEON, and it still counts as an open lot, so the instrument's next buy is a larger rung. More signals go unfunded: about 7% fewer buys on D1 and 11% fewer on H1.
+- **Some TPs never fill.** About 2 lots per run on D1 and 7 on H1 are still waiting at the end.
+- **The exit stays at the signal close.**
+
+### Keltner channel exit
+
+This replaces the falling-MA exit with a Keltner channel built the way Yahoo Finance's chart (ChartIQ) builds it: middle = MA(close, Period), upper = middle + Shift × ATR(Period), with a Wilder-smoothed ATR. Yahoo's defaults are 10 / 5 / EMA. The test used SMA 70 and Shift 7, so upper = SMA70 + 7 × ATR(70).
+- **Sell:** a lot in profit sells when the close crosses above the upper band (previous close at or below it, this close above).
+- **Buy:** the 3-bar signal as before, taken only if the close is below the upper band.
+- **True range:** the page holds closes only, so highs and lows come from the local databases. They cover 98% of D1 bars, and 99% of H1 bars from 2025. H1 in 2024 is older than Yahoo's 730-day limit, so those bars use the close-to-close move scaled by each instrument's measured true-range ratio. They only warm up the ATR before the 2025 start.
+
+The runs use 3/2 bars, 2.5% lots, rungs, no tax and both account setups. D1 has 8 runs per list, and H1 has 4. Each cell gives XIRR · gap · runs beating B&H · drawdown / worst:
+
+| List | D1, falling MA | D1, Keltner | H1, falling MA | H1, Keltner |
+|---|---|---|---|---|
+| Solid 20 | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 18.9 · +1.6 · 7/8 · 30.2% / 50% | 24.5 · +5.3 · 3/4 · 14.0% | 12.2 · −7.0 · 0/4 · 13.1% |
+| Half 32 | 11.0 · −0.2 · 3/8 · 14.3% / 18% | 12.2 · +1.0 · 6/8 · 13.1% / 21% | 24.8 · +7.6 · 4/4 · 8.4% | 14.6 · −2.6 · 0/4 · 11.0% |
+| All 89 | 13.1 · +0.5 · 5/8 · 19.6% / 28% | 13.9 · +1.3 · 6/8 · 19.7% / 40% | 36.2 · +20.3 · 4/4 · 9.8% | 11.8 · −4.1 · 0/4 · 12.3% |
+| All three | 14.9 · +1.2 · 16/24 · 17.2% / 28% | 15.0 · +1.3 · 19/24 · 21.0% / 50% | 28.5 · +11.1 · 11/12 · 10.8% | 12.9 · −4.6 · 0/12 · 12.2% |
+
+- **On D1 it ties overall but hurts the solid mix.**
+  - 7 × ATR(70) sits well above SMA70, so lots wait for a strong rally and ride through the pullbacks the falling-MA exit sells into.
+  - That helps the half (6 of 8 runs beat buy & hold, against 3) and all 89.
+  - On the solid mix, drawdown rises from 18% to 30% and the worst from 28% to 50%.
+  - Fewer sales leave less cash in XEON, so about 30% fewer buys are made.
+- **On H1 it loses everywhere.** The band is only a few percent above a 70-hour average, so the exit fires on short spikes and sells winners early. No H1 run beats buy & hold.
+- **The buy filter rarely bites.** It blocks about 1–1.5% of buy signals on D1 and 4–5% on H1.
+- **The falling-MA exit stays.**
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
