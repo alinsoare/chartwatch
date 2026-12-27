@@ -14,6 +14,9 @@ _Avoid_: MACD buy signal, red morning star
 The mirror of the MACD entry event: three consecutive D1 histogram bars all positive with the middle one highest. Never contributes to the entry score and never drives a ladder exit; the exit comes from the **Trailing level**.
 _Avoid_: MACD sell signal, inverse trough
 
+**MA slope buy signal**:
+The ADR 0007 buy rule: SMA 70 and SMA 1500 have each risen three bars running and SMA 70 is above SMA 1500, on the first bar of that run. Defined on D1 or H1; the newest stored bar is excluded as still forming. Distinct from the ladder's **Sell signal**; the app issues no sell output.
+
 ### Ladder
 
 **Ladder**:

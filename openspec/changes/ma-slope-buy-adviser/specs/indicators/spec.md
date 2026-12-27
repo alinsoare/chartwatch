@@ -66,7 +66,7 @@ A registered indicator with registry id `ma-slope` and toolbar label `MA slope` 
 - It SHALL compute on whatever timeframe the chart displays (H1, D1 or W1), over the slice the display limit admits, like every other indicator.
 - It SHALL declare a minimum of 1,505 bars. Below that, the standard insufficient-history warning names 1,505 required against the number displayed, and neither lines nor markers are drawn.
 
-Because a signal at a bar depends only on the 1,504 bars before it, every ▲ the indicator draws is a signal that the full stored history also reports at that bar.
+Because a signal at a bar depends only on the 1,504 bars ending at it (`t−1503 … t`), every ▲ the indicator draws is a signal that the full stored history also reports at that bar.
 
 #### Scenario: Lines and signals on a D1 chart
 

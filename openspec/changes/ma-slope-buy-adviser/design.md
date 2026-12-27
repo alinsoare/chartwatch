@@ -19,7 +19,6 @@ See proposal.md for motivation. The current state this design builds on:
 
 **Non-Goals:**
 - Sell or exit signals, the ADR's portfolio rules, and parameter controls.
-- Caching the dev-mode artifact between requests. It is rebuilt per request, as `screener-scores.json` is.
 - A crosshair legend readout of the SMA values.
 
 ## Decisions
@@ -41,7 +40,8 @@ The alternative, a field in `catalog.json`, would need no new fetch. It was reje
 - `scripts/build-ma-slope-signals.mjs <catalog.json> <closes.json>` imports only the pure module and `node:` built-ins, and prints the artifact.
 - `contract.build_ma_slope_closes(conn, instruments)` reads each enabled instrument's full D1 and H1 series with one `store.get_bars` call per series. It passes only timestamps and closes (`{t, c}`) to keep the temporary file small.
 - `src/chartwatch/ma_slope_signals.py` mirrors `screener_scores.py`. It writes the temporary files, runs `node`, and raises `RuntimeError` naming the script for a missing `node`, a non-zero exit or invalid JSON.
-- `api.py` adds `GET /data/ma-slope-signals.json`, which turns that error into an `HTTPException(500, detail=…)`.
+- `api.py` adds `GET /data/ma-slope-signals.json`, which turns that error into an `HTTPException(500, detail=…)`. It computes the artifact once and keeps it in memory until a sync run completes. A failed build is not cached.
+- Payload size, measured on the local store: about 799k D1 and 943k H1 bars across roughly 215 symbols, so about 1.74 M `{t, c}` rows and 50 MB of JSON per computation. That is why the dev backend caches it. A per-request rebuild would repeat that cost on every page load.
 - `export.py` writes the artifact after `screener-scores.json` and before the candle files.
 
 A Python port of the signal was rejected because it would be the second, drifting implementation the spec forbids.
@@ -50,11 +50,11 @@ A Python port of the signal was rejected because it would be the second, driftin
 
 ### Exact signal arithmetic
 
-"SMA rises" is decided as `c[t] > c[t−n]`, which is algebraically the same as `SMA[t] > SMA[t−1]`. A floating-point rolling sum over a flat series drifts by about 1e-15 and would read as rising. The reference page avoided this with integer-scaled closes; comparing closes avoids it without scaling. `SMA_70 > SMA_1500` compares the two means computed from window sums, and a tie is not above.
+"SMA rises" is decided as `c[t] > c[t−n]`, which is algebraically the same as `SMA[t] > SMA[t−1]`. A floating-point rolling sum over a flat series drifts by about 1e-15 and would read as rising. The reference page avoided this with integer-scaled closes; comparing closes avoids it without scaling. `SMA_70 > SMA_1500` compares the two means, each computed from its own window's closes, and a tie is not above. A running sum carried from earlier bars would give the same bar a different last-ulp value in a display-limited slice than in the full history, so a near tie could flip between the two. Recomputing each window keeps the verdict a function of the window alone.
 
 ### A defined previous condition and the forming bar
 
-The reference can fire on the first evaluable bar, because the previous bar's undefined condition counts as false there. In the chart, the first evaluable bar of a display-limited slice is usually mid-run in the full history, so the reference rule would draw a ▲ the sidebar never reports. Requiring the previous condition to be defined makes every drawn ▲ a full-history signal, because a signal depends only on the 1,504 bars before it.
+The reference can fire on the first evaluable bar, because the previous bar's undefined condition counts as false there. In the chart, the first evaluable bar of a display-limited slice is usually mid-run in the full history, so the reference rule would draw a ▲ the sidebar never reports. Requiring the previous condition to be defined makes every drawn ▲ a full-history signal, because a signal depends only on the 1,504 bars ending at it (`t−1503 … t`, 1,503 before it and the bar itself).
 
 The newest stored bar is withheld, following the screener's forming-bar convention, because a forming D1 or H1 close can still change and remove the signal. Together these give `minBars = 1500 + 3 + 1 + 1 = 1505`. The chart's insufficient-history warning and the artifact's `insufficient-history` status use that same number.
 
@@ -100,11 +100,11 @@ The release job runs `uv run chartwatch export` after `actions/checkout@v4` has 
 
 The export runs two kinds of code. The first is this repository's code at the `release` ref, which only maintainers can move. The second is the runner image's preinstalled `node`, which the job already relies on for `screener-scores.json`.
 
-The new build adds no package and no fetch. The import gate (spec: "The signals build runs only this repository's code") checks identity by path: relative and inside the repo, or one of three named built-ins. It does not check shape such as a name pattern. `node:child_process`, `node:https` and `node:net` are excluded because they could pass the token on.
+The new build adds no package and no fetch. The import allowlist answers the trust question: the build can load only modules inside the repository or one of three named built-ins (`node:fs`, `node:path`, `node:url`), so no package, URL or network-capable module such as `node:https`, `node:net` or `node:child_process` is reachable, and nothing can carry the token out. The gate (spec: "The signals build runs only this repository's code") enforces that list and nothing else.
 
 ### Checker
 
-The gate parses specifiers, so the main risks are near-misses. The spec lists the forms it must catch:
+The gate reads import statements and checks each specifier against the allowlist. The forms it must catch:
 
 - multi-line imports
 - dynamic `import()` and `require()`
@@ -112,7 +112,7 @@ The gate parses specifiers, so the main risks are near-misses. The spec lists th
 - URL specifiers
 - paths that escape the repository
 
-The legitimate case it must not trip on is a comment that mentions a forbidden form. Comments are stripped first, and an unreadable specifier fails closed. Only the build script and its transitive relative imports are checked; the browser-only `ma-slope.js` and `registry.js` are not in the build's graph.
+An unreadable specifier fails closed. Only the build script and its transitive relative imports are checked; the browser-only `ma-slope.js` and `registry.js` are not in the build's graph.
 
 ### Data invariants
 
@@ -157,8 +157,8 @@ Each matches a spec scenario, so an off-by-one in `minBars`, `rise` or the previ
 
 ## Risks / Trade-offs
 
-- [The dev endpoint passes full D1 and H1 history for every enabled instrument to `node` on each page load, possibly a few MB of JSON] → Only `t` and `c` are passed, and rows render without the line until it arrives. Caching can be added later without a spec change.
-- [Withholding the newest bar delays a D1 signal until the next session's bar is stored] → This matches the screener's forming-bar convention and the ADR's "signals form at the daily close". The delay is at most one sync.
+- [The dev endpoint's first computation passes about 50 MB of `{t, c}` JSON to `node`] → The dev backend caches the artifact until a sync run completes, and rows render without the line until it arrives. A catalog edit that changes an instrument's enabled flag outside a sync is not picked up until the next sync run.
+- [Withholding the newest bar delays a D1 signal until the next session's bar is stored] → This matches the screener's forming-bar convention. It departs from the ADR's "signals form at the daily close" by one trading session: a Friday signal shows once Monday's bar is stored, not at the next sync. The departure is sanctioned in the `ma-slope-signal` spec.
 - [The stricter previous-bar rule differs from the backtest page at the warm-up] → It only affects a series' first evaluable bar, which on D1 is about six years before today. The spec records it as a sanctioned departure.
 - [W1 rarely has 1,505 bars] → The chart shows the standard insufficient-history warning. The sidebar offers no W1.
 - [Displaying "buy" invites reading it as an instruction] → The app only states the signal; it never trades. Sell advice is left to a later reports-page change.

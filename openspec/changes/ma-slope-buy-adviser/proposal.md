@@ -42,6 +42,8 @@ Seams:
 
 No new dependency. Node is already required to build `data/screener-scores.json`. The new build adds no package, no network access and no store-schema change.
 
+The four delta specs carry 15 requirement blocks, above the reviewability bound of 12: seven define the new `ma-slope-signal` capability, and eight are additive changes to three living specs, so the count reflects the seams the change touches rather than extra behaviour. The README edit overlaps textually with the ready-to-merge `reports-benchmark-and-pct-sizing` change, which also edits `README.md` in other sections; the later merge resolves it.
+
 ## Verification plan
 
 - `orchestration.gate_quick` runs every `tests/js/run_*.mjs`, including the four new or extended JS suites above.

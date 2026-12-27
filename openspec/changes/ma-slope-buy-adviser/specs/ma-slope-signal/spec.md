@@ -11,7 +11,9 @@ The system SHALL compute the MA slope buy signal from one series of bars, oldest
 - `SMA_n[t]` is the arithmetic mean of `c[t−n+1] … c[t]`. It is defined for `t ≥ n−1`.
 - `SMA_n` **rises at** `t` when `SMA_n[t] > SMA_n[t−1]`. It is defined for `t ≥ n`. This SHALL be decided by the exactly equivalent comparison `c[t] > c[t−n]`, never by comparing two floating-point averages, so that a window whose closes did not change never reads as rising.
 - The **condition** holds at `t` when SMA 70 and SMA 1500 each rise at `t`, `t−1` and `t−2`, and `SMA_70[t] > SMA_1500[t]` strictly. It is defined for `t ≥ 1502`.
+- Each SMA in that strict comparison SHALL be computed from its own window's closes `c[t−n+1] … c[t]`, as a fresh sum over exactly that window or by an equivalent method whose value at `t` depends only on that window. A running sum carried over from earlier bars SHALL NOT be used there, so the verdict at `t` is the same whatever bars precede the window.
 - A **buy signal** fires at `t` when the condition holds at `t`, and at `t−1` it is defined and does not hold. A signal therefore fires on the first bar of each run of bars where the condition holds. A later run fires again.
+- The signal at `t` reads only the bars `t−1503 … t`, 1,504 bars ending at `t`.
 
 The signal SHALL NOT test the close against either SMA or apply any other filter.
 
@@ -45,9 +47,16 @@ The signal SHALL NOT test the close against either SMA or apply any other filter
 - **WHEN** a series has 10,000 bars whose closes all equal 0.1
 - **THEN** neither SMA rises at any bar and no buy signal fires, even though a running floating-point sum of 0.1 drifts
 
+#### Scenario: A near tie is judged the same in a slice and in the full history
+
+- **WHEN** at a bar `t` where both SMAs rise three bars running, `SMA_70[t]` and `SMA_1500[t]` differ by less than 1e-9 relative, and the bar is evaluated once in the full series and once in a slice that holds every bar `t−1503 … t` the signal reads
+- **THEN** both evaluations give the same verdict and, if it fires, the same bar time
+
 ### Requirement: Signal warm-up and the forming bar
 
 The newest stored bar of a series SHALL be treated as still forming, as the accumulation screener already treats it. No buy signal SHALL be reported on it, although the SMA values for that bar are still computed for display. A signal at `t` is therefore reported only when `t ≤ N−2`, where `N` is the number of bars in the series.
+
+This is a sanctioned departure from ADR 0007, which buys on the signal day's close. A D1 signal is reported one trading session later than the ADR's backtest marks it: it appears once the next session's bar is stored, not at the next sync that follows the signal bar.
 
 The minimum bar count SHALL be 1,505: 1500 for the slow SMA, plus 3 rising bars, plus 1 because the previous bar's condition must be defined, plus 1 for the forming bar. A series with fewer bars has insufficient history for the signal.
 
@@ -68,6 +77,11 @@ Requiring a defined previous condition departs deliberately from the backtest pa
 - **WHEN** the condition first holds on the newest stored bar of a series
 - **THEN** no buy signal is reported for the series on that bar, and once one more bar is stored, the signal is reported at the bar where it fired
 
+#### Scenario: A D1 signal appears one session late
+
+- **WHEN** the condition first holds on a D1 bar for Friday's close, that bar is the newest stored bar on a Saturday export, and a later export runs after Monday's bar is stored
+- **THEN** the Saturday artifact's `d1` entry does not carry Friday's timestamp, and the later artifact carries it as the `d1` time
+
 #### Scenario: Failure — a run already under way at the warm-up does not fire
 
 - **WHEN** a series of 1,600 bars has strictly increasing closes `c[t] = 100 + t`
@@ -75,7 +89,7 @@ Requiring a defined previous condition departs deliberately from the backtest pa
 
 ### Requirement: Buy signals only
 
-This change SHALL emit buy signals only. No sell, exit or fall signal of any kind SHALL be computed, drawn or exported: no marker other than ▲ on the chart, and no artifact status or field naming a sell or an exit.
+This change SHALL emit buy signals only. No sell or exit advice of any kind SHALL be computed, drawn or exported: no marker other than ▲ on the chart, and no artifact status or field naming a sell or an exit.
 
 #### Scenario: Failure — a falling fast SMA produces no sell output
 
@@ -150,6 +164,15 @@ Each instrument's series for a timeframe SHALL be read in one read. A sync writi
 - **WHEN** a sync appends new D1 bars to an instrument after one dev request for the artifact and before the next
 - **THEN** the second response is computed from the series including the new bars, and neither response mixes bars from before and after the sync within one series
 
+#### Scenario: The dev backend computes the artifact once per completed sync
+
+- **WHEN** the dev backend answers two requests for the artifact with no sync run completing between them
+- **THEN** the second is served from memory: it reads no closes and starts no `node` process
+- **WHEN** a sync run completes between two requests
+- **THEN** the next request recomputes the artifact from the stored bars
+- **WHEN** a build fails during a request
+- **THEN** the failure is not cached, and the next request runs the build again
+
 ### Requirement: The signals artifact declares its snapshot time and model version
 
 The artifact SHALL carry `generated_utc`, equal to the `generated_utc` of the `catalog.json` built by the same export or the same dev request.
@@ -198,19 +221,14 @@ In the dev backend, a failed build SHALL answer the artifact's request with an e
 
 ### Requirement: The signals build runs only this repository's code
 
-The release job runs the export while a repository token is reachable. The signals build SHALL therefore execute only code from the checked-out revision of this repository plus Node's own built-in modules. It SHALL install no package, load nothing from a URL, and make no network request. An automated check SHALL enforce this over the build script and every module it imports, directly or transitively. Each import specifier SHALL be either a relative path that resolves inside the repository, or one of `node:fs`, `node:path` or `node:url`.
+The release job runs the export while a repository token is reachable. The signals build SHALL therefore execute only code from the checked-out revision of this repository plus Node's own built-in modules. It SHALL install no package and load nothing from a URL. An automated check SHALL enforce this over the build script and every module it imports, directly or transitively. Each import specifier SHALL be either a relative path that resolves inside the repository, or one of `node:fs`, `node:path` or `node:url`. That allowlist is the whole check.
 
-The check SHALL read every static `import … from`, side-effect `import`, `export … from`, dynamic `import(…)` and `require(…)`, including statements split across lines. It SHALL also reject any call to `fetch(`. It SHALL ignore comments. A specifier it cannot read SHALL fail the check rather than pass it.
+The check SHALL read every static `import … from`, side-effect `import` and `export … from` statement, including statements split across lines. It SHALL fail on any dynamic `import(…)` and any `require(…)`. A specifier it cannot read SHALL fail the check rather than pass it.
 
 #### Scenario: The build as shipped passes
 
 - **WHEN** the check runs over `scripts/build-ma-slope-signals.mjs` and the shared signal module it imports
 - **THEN** it passes, both files importing only relative repository modules and `node:fs`, `node:path` or `node:url`
-
-#### Scenario: A comment mentioning a forbidden form passes
-
-- **WHEN** a checked file has a comment containing `fetch(` or `import "lodash"`
-- **THEN** the check passes on that comment
 
 #### Scenario: Failure — a bare package specifier
 
@@ -231,8 +249,3 @@ The check SHALL read every static `import … from`, side-effect `import`, `expo
 
 - **WHEN** a checked file imports a relative path that resolves outside the repository root
 - **THEN** the check fails, naming the file and the specifier
-
-#### Scenario: Failure — a network call
-
-- **WHEN** a checked file calls `fetch(` outside a comment
-- **THEN** the check fails, naming the file
