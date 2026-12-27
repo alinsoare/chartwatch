@@ -187,3 +187,87 @@ def test_dev_failure_is_500_naming_script_others_load(seeded, client, tmp_path, 
     assert "build-ma-slope-signals.mjs" in response.json()["detail"]
     assert client.get("/data/catalog.json").status_code == 200
     assert client.get("/data/candles/ABEA.DE/d1.json").status_code == 200
+
+
+@pytest.fixture(autouse=True)
+def _fresh_cache():
+    api.reset_ma_slope_cache()
+    yield
+    api.reset_ma_slope_cache()
+
+
+@pytest.fixture
+def counted(seeded, client, monkeypatch):
+    calls = {"closes": 0, "build": 0, "fail": False}
+    real_closes = contract.build_ma_slope_closes
+
+    def closes(conn, instruments):
+        calls["closes"] += 1
+        return real_closes(conn, instruments)
+
+    def build(catalog, closes_):
+        calls["build"] += 1
+        if calls["fail"]:
+            raise RuntimeError("build-ma-slope-signals.mjs failed")
+        return {"generated_utc": catalog["generated_utc"], "n": calls["build"]}
+
+    monkeypatch.setattr(contract, "build_ma_slope_closes", closes)
+    monkeypatch.setattr(ma_slope_signals, "build_ma_slope_signals", build)
+    return calls
+
+
+def _complete_sync(monkeypatch, stamp):
+    from chartwatch.sync import SyncProgress, runner
+
+    monkeypatch.setattr(
+        runner, "_progress", SyncProgress(started_utc=stamp, finished_utc=stamp + "1")
+    )
+
+
+def test_dev_artifact_computed_once_without_sync(counted, client):
+    first = client.get("/data/ma-slope-signals.json")
+    second = client.get("/data/ma-slope-signals.json")
+    assert first.status_code == second.status_code == 200
+    assert first.json() == second.json()
+    assert counted["build"] == 1
+    assert counted["closes"] == 1
+
+
+def test_completed_sync_between_requests_recomputes(counted, client, monkeypatch):
+    first = client.get("/data/ma-slope-signals.json")
+    _complete_sync(monkeypatch, "2026-01-01T00:00:0")
+    second = client.get("/data/ma-slope-signals.json")
+    assert (first.json()["n"], second.json()["n"]) == (1, 2)
+    third = client.get("/data/ma-slope-signals.json")
+    assert third.json()["n"] == 2
+    assert counted["build"] == 2
+
+
+def test_failed_build_is_not_cached(counted, client):
+    counted["fail"] = True
+    assert client.get("/data/ma-slope-signals.json").status_code == 500
+    assert client.get("/data/ma-slope-signals.json").status_code == 500
+    assert counted["build"] == 2
+    counted["fail"] = False
+    ok = client.get("/data/ma-slope-signals.json")
+    assert ok.status_code == 200
+    assert client.get("/data/ma-slope-signals.json").json() == ok.json()
+    assert counted["build"] == 3
+
+
+def test_build_started_before_sync_does_not_overwrite_newer(counted, client, monkeypatch):
+    from chartwatch.sync import runner
+
+    real = ma_slope_signals.build_ma_slope_signals
+
+    def build_then_sync(catalog, closes_):
+        result = real(catalog, closes_)
+        _complete_sync(monkeypatch, "2026-02-01T00:00:0")
+        return result
+
+    monkeypatch.setattr(ma_slope_signals, "build_ma_slope_signals", build_then_sync)
+    client.get("/data/ma-slope-signals.json")
+    monkeypatch.setattr(ma_slope_signals, "build_ma_slope_signals", real)
+    client.get("/data/ma-slope-signals.json")
+    assert counted["build"] == 1
+    assert runner.snapshot()["finished_utc"] is not None
