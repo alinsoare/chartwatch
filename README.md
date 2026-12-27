@@ -214,7 +214,8 @@ Six deliberate deviations from the source indicator, recorded in `OB_PARAMS`:
   refinements are not modelled.
 
 **MA slope** draws SMA 70 and SMA 1500 of the displayed closes over the candles
-and marks each buy signal with a ▲ below the bar. It reports buy signals only —
+and marks each buy signal with a ▲ below the bar: the first bar of each run
+where both SMAs have risen 3 bars running and SMA 70 is above SMA 1500. It reports buy signals only —
 no sell. It needs 1,505 displayed bars; below that it shows the
 insufficient-history warning and draws nothing. A D1 signal is reported one
 session late: it appears once the next session's bar is stored. The sidebar
