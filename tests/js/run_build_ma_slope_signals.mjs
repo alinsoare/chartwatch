@@ -3,10 +3,10 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildMaSlopeSignals } from "../../scripts/build-ma-slope-signals.mjs";
 import { signalIndices } from "../../web/indicators/ma-slope-signal.js";
@@ -238,15 +238,15 @@ function stripComments(source) {
   return out;
 }
 
-/* Returns { violations: [{file, specifier, reason}], relative: [absolute paths] }. */
-function checkImportSource(file, source, root) {
+function scanCode(file, code, root, fallback) {
   const violations = [];
   const relative = [];
-  const code = stripComments(source);
   const handled = new Set();
+  const judgedRanges = [];
 
-  const judge = (specifier, index) => {
-    handled.add(index);
+  const judge = (specifier, m) => {
+    handled.add(m.index);
+    judgedRanges.push([m.index, m.index + m[0].length]);
     if (ALLOWED_BUILTINS.has(specifier)) return;
     if (specifier.startsWith("./") || specifier.startsWith("../")) {
       const resolved = path.resolve(path.dirname(file), specifier);
@@ -269,27 +269,44 @@ function checkImportSource(file, source, root) {
     violations.push({ file, specifier: "require(", reason: "require" });
   }
   for (const m of code.matchAll(/\bimport\b(?!\s*[.(])\s*(?:[^"'`;]*?\bfrom\s*)?(["'])([^"'\n]*)\1/g)) {
-    judge(m[2], m.index);
+    judge(m[2], m);
   }
-  const judgedRanges = [];
   for (const m of code.matchAll(/\bexport\s*(?:\*(?:\s*as\s+(?:"[^"]*"|'[^']*'|[^\s"'`;]+))?|\{[^}]*\})\s*from\s*(["'])([^"'\n]*)\1/g)) {
-    judge(m[2], m.index);
-    judgedRanges.push([m.index, m.index + m[0].length]);
+    judge(m[2], m);
   }
-  for (const m of code.matchAll(/\bimport\b(?!\s*[.(])\s*(?:[^"'`;]*?\bfrom\s*)?(["'])([^"'\n]*)\1/g)) {
-    judgedRanges.push([m.index, m.index + m[0].length]);
-  }
-  for (const m of code.matchAll(/\bfrom\s*["'`]/g)) {
-    if (!judgedRanges.some(([lo, hi]) => m.index >= lo && m.index < hi)) {
-      violations.push({ file, specifier: "(unreadable)", reason: "unreadable from clause" });
+  if (fallback) {
+    for (const m of code.matchAll(/\bfrom\s*["'`]/g)) {
+      if (!judgedRanges.some(([lo, hi]) => m.index >= lo && m.index < hi)) {
+        violations.push({ file, specifier: "(unreadable)", reason: "unreadable from clause" });
+      }
     }
-  }
-  for (const m of code.matchAll(/\bimport\b(?!\s*[.(])/g)) {
-    if (!handled.has(m.index)) {
-      violations.push({ file, specifier: "(unreadable)", reason: "unreadable import" });
+    for (const m of code.matchAll(/\bimport\b(?!\s*[.(])/g)) {
+      if (!handled.has(m.index)) {
+        violations.push({ file, specifier: "(unreadable)", reason: "unreadable import" });
+      }
     }
   }
   return { violations, relative };
+}
+
+/* The comment-stripped scan reads statements and fails on anything it cannot
+ * read. The unstripped scan is a conservative backstop: whatever the stripper
+ * misjudges (regex literals, nested templates), a statement-shaped match in
+ * the raw text is still judged, so a commented-out forbidden import also
+ * fails. The loader gate below is the authoritative check. */
+function checkImportSource(file, source, root) {
+  const stripped = scanCode(file, stripComments(source), root, true);
+  const raw = scanCode(file, source, root, false);
+  const seen = new Set();
+  const violations = [];
+  for (const v of [...stripped.violations, ...raw.violations]) {
+    const key = `${v.specifier}|${v.reason}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      violations.push(v);
+    }
+  }
+  return { violations, relative: [...new Set([...stripped.relative, ...raw.relative])] };
 }
 
 function checkGraph(entry, root, read) {
@@ -324,8 +341,8 @@ function checkGraph(entry, root, read) {
 
   ok('import { a } from "../web/indicators/ma-slope-signal.js";', "in-repo relative import");
   ok('import { a } from "./sibling.js";', "sibling import");
-  ok('import { readFileSync } from "node:fs";\nimport path from "node:path";\nimport { fileURLToPath } from "node:url";', "allowed built-ins");
-  ok('// import x from "lodash"\n/* require("x") */\nconst a = 1;', "imports inside comments");
+  ok('import { readFileSync } from "node:fs";\nimport path from "node:path";\nimport { fileURLToPath, pathToFileURL } from "node:url";', "allowed built-ins");
+  ok("// prose about imports and import-free modules\nconst a = 1;", "comment prose");
   ok('import "./side-effect.js";', "side-effect relative import");
   ok('export { a } from "./a.js";\nexport * from "./b.js";', "relative re-exports");
 
@@ -349,6 +366,11 @@ function checkGraph(entry, root, read) {
   bad('export * as "ns" from "lodash";', "string export namespace", "lodash");
   bad('export * as ñ from "node:net";', "non-ASCII export namespace", "node:net");
   bad("export { a } from `lodash`;", "template export specifier");
+  bad('const SEP = /\\//; import net from "node:net";', "import after a regex literal with //", "node:net");
+  bad('const STARS = /\\/*/g;\nimport net from "node:net";\n/** probe */', "import after a regex literal with /*", "node:net");
+  bad('const T = `${`//`}`; import net from "node:net";', "import after a nested template //", "node:net");
+  bad('const T = `${`/*`}`;\nimport net from "node:net";\nconst U = `*/`;', "import after a nested template /*", "node:net");
+  bad('// import x from "lodash"\nconst a = 1;', "commented-out forbidden import fails closed", "lodash");
 }
 
 // Real build graph.
@@ -361,6 +383,119 @@ function checkGraph(entry, root, read) {
     ["scripts/build-ma-slope-signals.mjs", "web/indicators/ma-slope-signal.js"],
     "real build graph files",
   );
+}
+
+// Loader gate: run the build under Node's resolve hook and check every
+// specifier it actually resolves.
+const HOOK_SOURCE = `
+import { registerHooks } from "node:module";
+import { appendFileSync } from "node:fs";
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const result = nextResolve(specifier, context);
+    appendFileSync(process.env.LOADER_GATE_LOG, JSON.stringify({ specifier, url: result.url }) + "\\n");
+    return result;
+  },
+});
+`;
+
+function runLoaderGate(script, root, workDir) {
+  const hook = path.join(workDir, "loader-gate-hook.mjs");
+  const log = path.join(workDir, "loader-gate.log");
+  const cat = path.join(workDir, "gate-catalog.json");
+  const closes = path.join(workDir, "gate-closes.json");
+  writeFileSync(hook, HOOK_SOURCE);
+  writeFileSync(log, "");
+  writeFileSync(cat, JSON.stringify({ generated_utc: "g", symbols: [{ ticker: "A", enabled: true }] }));
+  writeFileSync(closes, JSON.stringify({ symbols: {} }));
+  execFileSync(
+    "node",
+    ["--import", hook, script, cat, closes, "--output", path.join(workDir, "gate-out.json")],
+    { env: { ...process.env, LOADER_GATE_LOG: log }, stdio: "pipe" },
+  );
+  const realRoot = realpathSync(root);
+  const resolved = readFileSync(log, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const violations = [];
+  for (const { specifier, url } of resolved) {
+    if (url.startsWith("node:")) {
+      if (!ALLOWED_BUILTINS.has(url)) violations.push({ specifier, url });
+    } else if (url.startsWith("file:")) {
+      const rel = path.relative(realRoot, fileURLToPath(url));
+      if (rel.startsWith("..") || path.isAbsolute(rel)) violations.push({ specifier, url });
+    } else {
+      violations.push({ specifier, url });
+    }
+  }
+  return { violations, resolved };
+}
+
+{
+  const dir = mkdtempSync(path.join(tmpdir(), "ma-slope-gate-"));
+  try {
+    const real = runLoaderGate(scriptPath, repoRoot, dir);
+    if (real.violations.length) fail(`loader gate: real graph violates: ${JSON.stringify(real.violations)}`);
+    const urls = real.resolved.map((r) => r.url);
+    if (!urls.some((u) => u.endsWith("/web/indicators/ma-slope-signal.js"))) {
+      fail("loader gate did not observe the shared module being resolved");
+    }
+
+    const copyRoot = path.join(dir, "copy");
+    mkdirSync(path.join(copyRoot, "scripts"), { recursive: true });
+    mkdirSync(path.join(copyRoot, "web", "indicators"), { recursive: true });
+    const copiedScript = path.join(copyRoot, "scripts", "build-ma-slope-signals.mjs");
+    const copiedModule = path.join(copyRoot, "web", "indicators", "ma-slope-signal.js");
+    writeFileSync(copiedScript, readFileSync(scriptPath));
+    const moduleSource = readFileSync(path.join(repoRoot, "web", "indicators", "ma-slope-signal.js"), "utf8");
+    writeFileSync(copiedModule, moduleSource);
+    const clean = runLoaderGate(copiedScript, copyRoot, dir);
+    if (clean.violations.length) fail(`loader gate: clean copy violates: ${JSON.stringify(clean.violations)}`);
+
+    for (const [label, line] of [
+      ["regex literal with //", 'const SEP = /\\//; import net from "node:net";'],
+      ["regex literal with /*", 'const STARS = /\\/*/g;\nimport net from "node:net";\n/** probe */'],
+      ["nested template", 'const T = `${`//`}`; import net from "node:net";'],
+    ]) {
+      writeFileSync(copiedModule, `${moduleSource}\n${line}\n`);
+      const r = runLoaderGate(copiedScript, copyRoot, dir);
+      if (!r.violations.some((v) => v.url === "node:net")) {
+        fail(`loader gate should reject node:net after ${label}: ${JSON.stringify(r.violations)}`);
+      }
+      const staticResult = checkGraph(copiedScript, copyRoot, (f) => readFileSync(f, "utf8"));
+      if (!staticResult.violations.some((v) => v.specifier === "node:net")) {
+        fail(`static gate should reject node:net after ${label}`);
+      }
+    }
+
+    writeFileSync(copiedModule, `${moduleSource}\nimport "../../escape.js";\n`);
+    writeFileSync(path.join(dir, "escape.js"), "export {};\n");
+    writeFileSync(path.join(copyRoot, "escape.js"), "export {};\n");
+    const ok = runLoaderGate(copiedScript, copyRoot, dir);
+    if (ok.violations.length) fail(`loader gate: in-repo extra module should pass: ${JSON.stringify(ok.violations)}`);
+    writeFileSync(copiedModule, `${moduleSource}\nimport "../../../escape.js";\n`);
+    const escaped = runLoaderGate(copiedScript, copyRoot, dir);
+    if (!escaped.violations.length) fail("loader gate should reject a module outside the repository root");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// Importing the module must not run main() or throw under a non-file argv[1].
+{
+  const url = pathToFileURL(scriptPath).href;
+  const out = execFileSync(
+    "node",
+    [
+      "--input-type=module",
+      "-e",
+      `const m = await import(${JSON.stringify(url)}); console.log(typeof m.buildMaSlopeSignals);`,
+      "somearg",
+    ],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+  );
+  assertEqual(out.trim(), "function", "import with a non-file argv[1]");
 }
 
 if (failures > 0) {
