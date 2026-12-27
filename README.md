@@ -75,9 +75,11 @@ Tabs: **Open lots**, **Instrument ranking**, **Buy signals today** and
   `data/candles/VWCE.DE/d1.json`, on every page load and again after each
   import. If one fails, the page names it, keeps the last cached copies and
   offers a retry. Cached data renders immediately while the refresh runs.
-- **Open lots** — one row per opening order (legs sharing ticker, open time and
-  open price merge), with its rung and MA-slope sell status: SELL, HOLD (at
-  loss), KEEP or NO DATA.
+- **Open lots** — one row per instrument ladder; expand it to see each rung (an
+  opening order: legs sharing ticker, open time and open price merge). The
+  MA-slope sell status judges the whole ladder: SELL when the sell condition
+  holds and the ladder is in profit at the latest close, else HOLD (at loss),
+  KEEP or NO DATA.
 - **Buy signals today** — instruments with a buy signal inside the freshness
   window, each sized as a percentage of Account equity times the rung
   multiplier; flagged cash short when the amount exceeds available cash.

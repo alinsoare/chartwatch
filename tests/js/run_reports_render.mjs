@@ -345,9 +345,9 @@ for (const gone of ["flagChips", "formatTpLine", "renderExitCallout", "ladderSor
   check("buy amount asc -> insufficient row last", order(buyRows, "amount", "asc", { keyed: true }) === "A,B,H");
 
   const lotRows = [
-    render.lotRowModel({ ticker: "K", name: "K", status: "KEEP", rungIndex: 0, entry: 1 }),
-    render.lotRowModel({ ticker: "S", name: "S", status: "SELL", rungIndex: 1, entry: 2 }),
-    render.lotRowModel({ ticker: "N", name: "N", status: "NO DATA", rungIndex: 2, entry: 3 }),
+    render.ladderRowModel({ ticker: "K", name: "K", status: "KEEP", lotCount: 1, avgEntry: 1 }),
+    render.ladderRowModel({ ticker: "S", name: "S", status: "SELL", lotCount: 2, avgEntry: 2 }),
+    render.ladderRowModel({ ticker: "N", name: "N", status: "NO DATA", lotCount: 3, avgEntry: 3 }),
   ];
   check("status sorts by its text asc", order(lotRows, "status", "asc", { keyed: true }) === "K,N,S");
   check("status sorts by its text desc", order(lotRows, "status", "desc", { keyed: true }) === "S,N,K");
@@ -395,6 +395,27 @@ const baseData = (symbols, extra = {}) => ({
   check("ArrowRight moves to the next tab", m2.els["tab-panels"].children[0].id === "panel-nohist");
   m2.els.root.fire("keydown", { key: "ArrowLeft", target: m2.els["tab-bar"] });
   check("ArrowLeft moves back", m2.els["tab-panels"].children[0].id === "panel-buy");
+}
+
+// --- ladders --------------------------------------------------------------------------
+
+{
+  const catalog = { symbols: [inst("LAD.DE")] };
+  const data = { catalog, signals: artifact({ "LAD.DE": { d1: d1({ sell: true, close: 110 }) } }), fetchedAt: "x" };
+  const parsed = report([
+    leg("LAD.DE", { volume: 10, openPrice: 100, netProfit: 100, openAt: "2026-10-01T09:00:00Z" }),
+    leg("LAD.DE", { volume: 2, openPrice: 120, netProfit: -20, openAt: "2026-11-01T09:00:00Z" }),
+  ]);
+  const m = mount(stateFor(parsed, data));
+  const collapsed = m.panel();
+  check("two lots on one instrument render as one ladder row", rowsOf(collapsed) === 1, collapsed);
+  check("ladder row shows lot count, date span and avg entry", collapsed.includes("2 lots") && collapsed.includes("2026-10-01 – 2026-11-01") && collapsed.includes("103.3333"), collapsed);
+  check("ladder in profit overall is SELL with the summed net", collapsed.includes(">SELL<") && collapsed.includes("75.20 EUR") && !collapsed.includes("HOLD"), collapsed);
+  const tbody = m.els["tab-panels"].find((e) => e.tag === "tbody")[0];
+  tbody.fire("click", { target: { closest: () => ({ dataset: { instrument: "LAD.DE" } }) } });
+  const expanded = m.panel();
+  check("expanding lists each rung beneath the ladder", (expanded.match(/class="rung-row"/g) ?? []).length === 2 && />R1</.test(expanded) && />R2</.test(expanded), expanded);
+  check("rung rows carry no status badge", (expanded.match(/badge-sell/g) ?? []).length === 1, expanded);
 }
 
 // --- lot rows ------------------------------------------------------------------------
@@ -602,7 +623,7 @@ const baseData = (symbols, extra = {}) => ({
   const before = els.root.outerHTML;
   ui.render({
     parsed: null,
-    view: { buy: { rows: [{ ticker: "AAA.DE", amount: 500 }] }, lots: [], shorts: [], dataChecked: true },
+    view: { buy: { rows: [{ ticker: "AAA.DE", amount: 500 }] }, lots: [], ladders: [], shorts: [], dataChecked: true },
   });
   check("no report: dashboard hidden, empty state shown", els.dashboard.classes.has("hidden") && !els["empty-state"].classes.has("hidden"));
   check("no report: no buy row and no amount renders", els["tab-panels"].innerHTML === "" && els["tab-bar"].innerHTML === "" && !els.root.outerHTML.includes("500.00"));

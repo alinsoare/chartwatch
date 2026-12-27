@@ -435,6 +435,72 @@ test("status: no projection when tax settings are withheld", () => {
   assert.equal(lot.projectedNet, null);
 });
 
+// ---- ladders ----
+
+function ladderFor(legs, d1obj) {
+  return lotsFor(legs, { art: artifact({ "ABC.DE": d1obj }) }).ladders;
+}
+
+test("ladder: profitable overall is SELL even with a rung at a loss", () => {
+  const [ladder] = ladderFor(
+    [
+      leg("ABC.DE", { volume: 10, openPrice: 100, openAt: daysBefore(100), netProfit: 100 }),
+      leg("ABC.DE", { volume: 2, openPrice: 120, openAt: daysBefore(50), netProfit: -20 }),
+    ],
+    d1({ sell: true, close: 110 }),
+  );
+  assert.equal(ladder.status, "SELL");
+  assert.equal(ladder.lotCount, 2);
+  assert.equal(ladder.unrealizedPnl, 80);
+  assert.equal(ladder.projectedNet.amount, 75.2);
+  assert.equal(ladder.projectedNet.gross, 80);
+  assert.deepEqual(ladder.lots.map((l) => l.rung), ["R1", "R2"]);
+});
+
+test("ladder: at a loss overall is HOLD with no projection", () => {
+  const [ladder] = ladderFor(
+    [
+      leg("ABC.DE", { volume: 1, openPrice: 100, openAt: daysBefore(100) }),
+      leg("ABC.DE", { volume: 5, openPrice: 120, openAt: daysBefore(50) }),
+    ],
+    d1({ sell: true, close: 110 }),
+  );
+  assert.equal(ladder.status, "HOLD (at loss)");
+  assert.equal(ladder.projectedNet, null);
+  assert.ok(Math.abs(ladder.avgEntry - 116.6667) < 1e-4);
+});
+
+test("ladder: exactly break-even is HOLD", () => {
+  const [ladder] = ladderFor(
+    [
+      leg("ABC.DE", { volume: 1, openPrice: 100, openAt: daysBefore(100) }),
+      leg("ABC.DE", { volume: 1, openPrice: 120, openAt: daysBefore(50) }),
+    ],
+    d1({ sell: true, close: 110 }),
+  );
+  assert.equal(ladder.status, "HOLD (at loss)");
+});
+
+test("ladder: no sell condition keeps the ladder", () => {
+  const [ladder] = ladderFor([leg("ABC.DE"), leg("ABC.DE", { openAt: daysBefore(10) })], d1({ sell: false }));
+  assert.equal(ladder.status, "KEEP");
+});
+
+test("ladder: one NO DATA rung makes the ladder NO DATA naming the rung", () => {
+  const [ladder] = ladderFor(
+    [leg("ABC.DE", { volume: 1, openPrice: 100 }), leg("ABC.DE", { volume: "x", openAt: daysBefore(10) })],
+    d1({ sell: true, close: 110 }),
+  );
+  assert.equal(ladder.status, "NO DATA");
+  assert.equal(ladder.reason, "R2 lot: volume missing");
+});
+
+test("ladder: one ladder per instrument", () => {
+  const legs = [leg("ABC.DE"), leg("XYZ.DE"), leg("ABC.DE", { openAt: daysBefore(5) })];
+  const { ladders } = lotsFor(legs);
+  assert.deepEqual(ladders.map((l) => [l.instrument, l.lotCount]), [["ABC.DE", 2], ["XYZ.DE", 1]]);
+});
+
 // ---- cash parking ----
 
 test("parking: adds to available cash only", () => {

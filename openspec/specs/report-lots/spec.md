@@ -163,7 +163,7 @@ Each long lot SHALL carry exactly one status, judged from its instrument's `d1` 
 - **HOLD (at loss)**: `sell` is `true` and `close` is at or below the entry.
 - **KEEP**: `sell` is `false`.
 
-The test SHALL be gross, with no fee or tax. A SELL lot SHALL show its projected net result: gross `(close − entry) × volume` less income tax of `incomeTaxPct` on it, or `longHoldTaxPct` when the days from the lot's open date to the UTC date of `close_time` exceed `longHoldDays`. It SHALL be labelled with the catalog's `quote_currency` and SHALL NOT be converted to another currency. Each lot SHALL show the latest D1 close and its date.
+The test SHALL be gross, with no fee or tax. A lot's projected net result is gross `(close − entry) × volume` less income tax of `incomeTaxPct` on it, or `longHoldTaxPct` when the days from the lot's open date to the UTC date of `close_time` exceed `longHoldDays`. It SHALL be labelled with the catalog's `quote_currency` and SHALL NOT be converted to another currency. Each lot SHALL show the latest D1 close and its date.
 
 #### Scenario: Profitable lot under the sell condition
 
@@ -199,6 +199,32 @@ The test SHALL be gross, with no fee or tax. A SELL lot SHALL show its projected
 
 - **WHEN** a lot's instrument has a `d1` object with no `recent_buys` field
 - **THEN** the lot reads NO DATA "signal data incomplete" and nothing throws
+
+### Requirement: Judge each instrument's ladder as a whole
+
+The open lots on one instrument form its ladder, and the advice SHALL be the ladder's status, judged from its lots:
+
+- **NO DATA**, when any lot reads NO DATA, with that lot's reason, prefixed by its rung ("R2 lot: volume missing") when the ladder holds more than one lot.
+- **KEEP**: `sell` is `false`.
+- **SELL**: `sell` is `true` and the ladder's gross result `Σ (close − entry) × volume` is strictly positive, so `close` is above the volume-weighted average entry.
+- **HOLD (at loss)**: `sell` is `true` and that gross result is zero or negative.
+
+A SELL ladder SHALL show its projected net result: the sum of its lots' projected net results, each lot taxed at its own rate, so a rung at a loss offsets at its rate. A ladder SHALL carry its lot count, first and last open dates, volume-weighted average entry, latest D1 close with its date, and the sum of its lots' unrealized P/L.
+
+#### Scenario: A ladder in profit overall sells every rung
+
+- **WHEN** an EUR instrument with `sell: true` and `close` 110.00 holds lots of volume 10 at 100.00 opened 100 days before `close_time` and volume 2 at 120.00 opened 50 days before
+- **THEN** the ladder is SELL with projected net result 75.20 EUR, though its R2 lot is at a loss
+
+#### Scenario: Failure — a ladder at a loss overall is held
+
+- **WHEN** the same instrument holds volume 1 at 100.00 and volume 5 at 120.00
+- **THEN** the ladder is HOLD (at loss) and no net result is projected
+
+#### Scenario: Failure — one lot without data blocks the ladder
+
+- **WHEN** a ladder's R2 lot has no parsable volume
+- **THEN** the ladder reads NO DATA "R2 lot: volume missing"
 
 ### Requirement: Treat cash-parking positions as cash
 

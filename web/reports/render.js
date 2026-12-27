@@ -181,10 +181,10 @@ function fmtPrice(n) {
 export const LOT_COLUMNS = [
   ["name", "Instrument"],
   ["openDate", "Opened"],
-  ["entry", "Entry"],
+  ["entry", "Avg entry"],
   ["close", "Latest D1 close"],
   ["unrealizedPnl", "P/L"],
-  ["rung", "Rung"],
+  ["rung", "Rungs"],
   ["status", "Status"],
 ];
 
@@ -219,17 +219,18 @@ function statusCell(lot) {
   return `<span class="badge badge-nodata" title="${esc(reason)}" tabindex="0">NO DATA</span> <span class="nodata-reason">${esc(reason)}</span>${note}`;
 }
 
-export function lotRowModel(lot) {
+/** One row per instrument ladder; its rungs render beneath it when expanded. */
+export function ladderRowModel(ladder) {
   return {
-    ...lot,
+    ...ladder,
     _sort: {
-      name: lot.name || lot.ticker,
-      openDate: lot.openDate,
-      entry: lot.entry,
-      close: lot.close,
-      unrealizedPnl: lot.unrealizedPnl,
-      rung: lot.rungIndex,
-      status: lot.status,
+      name: ladder.name || ladder.ticker,
+      openDate: ladder.firstOpenDate,
+      entry: ladder.avgEntry,
+      close: ladder.close,
+      unrealizedPnl: ladder.unrealizedPnl,
+      rung: ladder.lotCount,
+      status: ladder.status,
     },
   };
 }
@@ -250,7 +251,39 @@ export function shortRowModel(row) {
   };
 }
 
-export function lotRowHtml(row) {
+function closeCell(close, closeDate) {
+  return close != null ? `${fmtPrice(close)} <span class="muted">(${esc(closeDate ?? "—")})</span>` : "—";
+}
+
+function openedText(row) {
+  if (!row.firstOpenDate) return "—";
+  return row.lastOpenDate && row.lastOpenDate !== row.firstOpenDate
+    ? `${row.firstOpenDate} – ${row.lastOpenDate}`
+    : row.firstOpenDate;
+}
+
+function rungsCell(row, expanded) {
+  if (row.lotCount === 1) return esc(row.lots[0].rung);
+  const label = `${row.lotCount} lots`;
+  return `<button type="button" class="ladder-toggle" data-instrument="${esc(row.instrument)}" aria-expanded="${expanded ? "true" : "false"}">${expanded ? "▾" : "▸"} ${esc(label)}</button>`;
+}
+
+function rungRowHtml(lot) {
+  const status =
+    lot.status === STATUS.NO_DATA
+      ? `<span class="nodata-reason">${esc(lot.reason ?? "")}</span>`
+      : "";
+  const note = lot.note ? ` <span class="callout-note assumed-direction">${esc(lot.note)}</span>` : "";
+  return `<td class="rung-label">${esc(lot.rung)}</td>
+        <td>${esc(lot.openDate ?? "—")}</td>
+        <td class="num">${fmtPrice(lot.entry)}</td>
+        <td></td>
+        <td class="num ${signClass(lot.unrealizedPnl)}">${fmtEurAmount(lot.unrealizedPnl, { signed: true })}</td>
+        <td></td>
+        <td class="status-cell">${status}${note}</td>`;
+}
+
+export function lotRowHtml(row, { expanded = false } = {}) {
   if (row._short) {
     return `${instrumentCell(row.name, row.ticker)}
         <td>—</td>
@@ -260,16 +293,13 @@ export function lotRowHtml(row) {
         <td>—</td>
         <td><span class="badge badge-muted">${esc(SHORT_STATUS)}</span></td>`;
   }
-  const close =
-    row.close != null
-      ? `${fmtPrice(row.close)} <span class="muted">(${esc(row.closeDate ?? "—")})</span>`
-      : "—";
+  if (row._rung) return rungRowHtml(row);
   return `${instrumentCell(row.name, row.ticker)}
-        <td>${esc(row.openDate ?? "—")}</td>
-        <td class="num">${fmtPrice(row.entry)}</td>
-        <td class="num">${close}</td>
+        <td>${esc(openedText(row))}</td>
+        <td class="num">${fmtPrice(row.avgEntry)}</td>
+        <td class="num">${closeCell(row.close, row.closeDate)}</td>
         <td class="num ${signClass(row.unrealizedPnl)}">${fmtEurAmount(row.unrealizedPnl, { signed: true })}</td>
-        <td>${esc(row.rung)}</td>
+        <td>${rungsCell(row, expanded)}</td>
         <td class="status-cell">${statusCell(row)}</td>`;
 }
 
@@ -378,6 +408,7 @@ export function renderBenchmarkStats(benchmark, { subset = false } = {}) {
 export function createRenderer(root) {
   const tabSort = structuredClone(DEFAULT_TAB_SORT);
   let activeTab = "lots";
+  const expandedLadders = new Set();
   let lastState = null;
 
   const els = {
@@ -674,7 +705,34 @@ export function createRenderer(root) {
     }
     const s = tabSort.lots;
     const sorted = sortRows(rows, s.column, s.dir, { keyed: true });
-    wrap.append(renderRowsTable(sorted, LOT_COLUMNS, "lots", lotRowHtml, refresh, "lot-table"));
+    const table = document.createElement("table");
+    table.className = "data-table lot-table";
+    appendSortableHead(table, LOT_COLUMNS, "lots", refresh);
+    const tbody = document.createElement("tbody");
+    for (const row of sorted) {
+      const expanded = !row._short && row.lotCount > 1 && expandedLadders.has(row.instrument);
+      const tr = document.createElement("tr");
+      tr.innerHTML = lotRowHtml(row, { expanded });
+      tbody.append(tr);
+      if (!expanded) continue;
+      for (const lot of row.lots) {
+        const child = document.createElement("tr");
+        child.className = "rung-row";
+        child.innerHTML = lotRowHtml({ ...lot, _rung: true });
+        tbody.append(child);
+      }
+    }
+    tbody.addEventListener("click", (ev) => {
+      const btn = ev.target.closest?.(".ladder-toggle");
+      if (!btn) return;
+      const key = btn.dataset.instrument;
+      if (expandedLadders.has(key)) expandedLadders.delete(key);
+      else expandedLadders.add(key);
+      refresh();
+      for (const b of els.panels.querySelectorAll?.(".ladder-toggle") ?? []) if (b.dataset.instrument === key) b.focus();
+    });
+    table.append(tbody);
+    wrap.append(wrapTable(table));
     return wrap;
   }
 
@@ -720,7 +778,7 @@ export function createRenderer(root) {
     const allowed = (cat) => categoryAllowed(cat, filterSet, categories);
     const rankRows = rankings.ranking.filter((r) => allowed(r.category));
     const lotRows = [
-      ...view.lots.filter((l) => allowed(l.category)).map(lotRowModel),
+      ...view.ladders.filter((l) => allowed(l.category)).map(ladderRowModel),
       ...view.shorts.filter((r) => allowed(r.category)).map(shortRowModel),
     ];
     const buyRows = view.buy.rows.filter((r) => allowed(r.category)).map(buyRowModel);

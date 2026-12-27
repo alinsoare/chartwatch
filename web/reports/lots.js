@@ -163,7 +163,7 @@ function shortRows(legs) {
  * @param {object} settings - uses `cashParkingTickers`, `suffixAliasTable`, and the tax keys
  *   (`incomeTaxPct`, `longHoldTaxPct`, `longHoldDays`); a tax key that is not a number
  *   leaves every `projectedNet` null
- * @returns {{lots: object[], shorts: object[], parkingLegs: object[], openLotCount: Map<string, number>}}
+ * @returns {{lots: object[], ladders: object[], shorts: object[], parkingLegs: object[], openLotCount: Map<string, number>}}
  */
 export function buildLots(report, signals, catalog, settings) {
   const catMap = catalogByTicker(catalog);
@@ -253,6 +253,7 @@ export function buildLots(report, signals, catalog, settings) {
       unrealizedPnl: d.defect === "volume missing" ? null : sumOrNull(d.legs.map(legPnl)),
       rungIndex: Math.min(rungIndex, 2),
       rung: rungLabel(rungIndex),
+      row: d.row,
       quoteCurrency: inst?.quote_currency ?? null,
       assumedDirection,
       note: assumedDirection ? ASSUMED_DIRECTION_NOTE : null,
@@ -266,7 +267,71 @@ export function buildLots(report, signals, catalog, settings) {
     return lot;
   });
 
-  return { lots, shorts: shortRows(shortLegs), parkingLegs, openLotCount };
+  return { lots, ladders: buildLadders(lots, settings), shorts: shortRows(shortLegs), parkingLegs, openLotCount };
+}
+
+function ladderVerdict(lots) {
+  const noData = lots.find((l) => l.status === STATUS.NO_DATA);
+  if (noData) {
+    const reason = lots.length > 1 ? `${noData.rung} lot: ${noData.reason}` : noData.reason;
+    return { status: STATUS.NO_DATA, reason };
+  }
+  // Every lot on one instrument reads the same signal entry, so the sell condition is shared.
+  if (lots[0].status === STATUS.KEEP) return { status: STATUS.KEEP, reason: null };
+  const gross = lots.reduce((sum, l) => sum + (l.close - l.entry) * l.volume, 0);
+  return { status: gross > 0 ? STATUS.SELL : STATUS.HOLD, reason: null };
+}
+
+/**
+ * One ladder per instrument: its open lots judged together. SELL needs the ladder's gross
+ * result at the latest close to be positive; the projected net sums each lot's own
+ * after-tax result, so a losing rung offsets at its own rate.
+ */
+export function buildLadders(lots, settings) {
+  const byInstrument = new Map();
+  for (const lot of lots) {
+    if (!byInstrument.has(lot.instrument)) byInstrument.set(lot.instrument, []);
+    byInstrument.get(lot.instrument).push(lot);
+  }
+  return [...byInstrument].map(([instrument, group]) => {
+    const rungLots = [...group].sort(
+      (a, b) => (a.openAt && b.openAt ? a.openAt - b.openAt : a.openAt ? -1 : b.openAt ? 1 : 0) || a.row - b.row,
+    );
+    const first = rungLots[0];
+    const dates = rungLots.map((l) => l.openDate).filter(Boolean);
+    const volume = sumOrNull(rungLots.map((l) => (isNum(l.volume) ? l.volume : null)));
+    const cost = sumOrNull(rungLots.map((l) => (isNum(l.volume) && isNum(l.entry) ? l.volume * l.entry : null)));
+    const verdict = ladderVerdict(rungLots);
+    let projectedNet = null;
+    if (verdict.status === STATUS.SELL) {
+      const parts = rungLots.map((l) => projectedNetResult(l, settings));
+      if (parts.every(Boolean)) {
+        projectedNet = {
+          amount: cents(parts.reduce((s, p) => s + p.amount, 0)),
+          gross: cents(parts.reduce((s, p) => s + p.gross, 0)),
+          currency: first.quoteCurrency ?? "",
+        };
+      }
+    }
+    return {
+      instrument,
+      ticker: first.ticker,
+      name: first.name,
+      category: first.category,
+      lots: rungLots,
+      lotCount: rungLots.length,
+      firstOpenDate: dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null,
+      lastOpenDate: dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null,
+      volume,
+      avgEntry: volume && cost != null ? cost / volume : null,
+      close: rungLots.map((l) => l.close).find(isNum) ?? null,
+      closeDate: rungLots.map((l) => l.closeDate).find(Boolean) ?? null,
+      unrealizedPnl: sumOrNull(rungLots.map((l) => l.unrealizedPnl)),
+      note: rungLots.find((l) => l.note)?.note ?? null,
+      ...verdict,
+      projectedNet,
+    };
+  });
 }
 
 /**

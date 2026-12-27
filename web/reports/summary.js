@@ -111,6 +111,7 @@ export function buildLotView(parsed, data, settings, errors = {}) {
   const model = buildLots(parsed, signals, catalog, effective);
   if (bad("incomeTaxPct") || bad("longHoldTaxPct") || bad("longHoldDays")) {
     for (const lot of model.lots) lot.projectedNet = null;
+    for (const ladder of model.ladders) ladder.projectedNet = null;
   }
   const cash = availableCash(parsed, model.parkingLegs);
   // The parser can flag equity undeterminable while still carrying a number; sizing must not use it.
@@ -122,6 +123,7 @@ export function buildLotView(parsed, data, settings, errors = {}) {
   if (parkingBad) {
     return {
       lots: [],
+      ladders: [],
       shorts: [],
       parkingLegs: [],
       cash: { value: null, reason: errors.cashParkingTickers.message, freeCash: null, parked: 0 },
@@ -143,6 +145,7 @@ export function buildLotView(parsed, data, settings, errors = {}) {
 
   return {
     lots: model.lots,
+    ladders: model.ladders,
     shorts: model.shorts,
     parkingLegs: model.parkingLegs,
     cash,

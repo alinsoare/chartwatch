@@ -251,18 +251,23 @@ The portfolio summary strip SHALL show, after its existing figures, three labell
 - **WHEN** an undeterminable reason contains `"><b>X</b>`
 - **THEN** the rendered strip contains no unescaped `<b>` element and no attribute breakout
 
-### Requirement: Show one row per open lot with its status
+### Requirement: Show one row per instrument ladder with its status
 
-The Open lots tab SHALL render one row per lot (per `report-lots`) with: instrument (ticker set apart from name), open date, entry, latest D1 close with its date, unrealized P/L in EUR with sign styling, rung (R1, R2 or R3+), and status. SELL SHALL render as a badge distinct in word and colour from the others and SHALL show the projected net result with its currency; HOLD (at loss), KEEP and NO DATA SHALL render as their own labelled badges, NO DATA with its reason on hover or focus and in text. A short position SHALL render as one unsupported row. Open P/L and the open-leg count in the summary SHALL count every open leg, cash-parking and short legs included, under the current filter; a lot's unrealized P/L is the sum of its legs'. A lot of unknown direction SHALL show the note `direction not reported, assumed long` in its row. Report- and catalog-derived text (names, tickers, reasons) SHALL be displayed as literal text.
+The Open lots tab SHALL render one row per instrument ladder (per `report-lots`) with: instrument (ticker set apart from name), open date (first – last when they differ), average entry, latest D1 close with its date, unrealized P/L in EUR with sign styling, rungs (the rung label for a single lot, else the lot count as a toggle), and the ladder's status. Expanding a ladder SHALL list its lots beneath it in rung order, each with rung, open date, entry and unrealized P/L, a NO DATA lot with its reason, and no status badge. Expansion SHALL survive re-rendering within the page session. SELL SHALL render as a badge distinct in word and colour from the others and SHALL show the ladder's projected net result with its currency; HOLD (at loss), KEEP and NO DATA SHALL render as their own labelled badges, NO DATA with its reason on hover or focus and in text. A short position SHALL render as one unsupported row. The tab count SHALL count ladders and short rows. Open P/L and the open-leg count in the summary SHALL count every open leg, cash-parking and short legs included, under the current filter; a lot's unrealized P/L is the sum of its legs'. A ladder holding a lot of unknown direction SHALL show the note `direction not reported, assumed long` in its row. Report- and catalog-derived text (names, tickers, reasons) SHALL be displayed as literal text.
 
-#### Scenario: A SELL lot shows its projected net result
+#### Scenario: A SELL ladder shows its projected net result
 
-- **WHEN** a lot with status SELL and projected net result 94.00 on an EUR instrument renders
+- **WHEN** a ladder with status SELL and projected net result 94.00 on an EUR instrument renders
 - **THEN** its row shows a `SELL` badge and `94.00 EUR`, and no other status badge
+
+#### Scenario: Two lots on one instrument render as one row
+
+- **WHEN** an instrument holds two lots opened 2026-10-01 and 2026-11-01
+- **THEN** the tab shows one row reading `2 lots` and `2026-10-01 – 2026-11-01`, and expanding it lists an R1 and an R2 row with no status badge
 
 #### Scenario: Failure — NO DATA states its reason
 
-- **WHEN** a lot's status is NO DATA with reason "insufficient history (40 / 73)"
+- **WHEN** a ladder's status is NO DATA with reason "insufficient history (40 / 73)"
 - **THEN** its row shows a `NO DATA` badge and that reason, and no `SELL` badge
 
 #### Scenario: Failure — a markup-like name stays literal
