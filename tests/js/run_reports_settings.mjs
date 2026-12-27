@@ -205,7 +205,12 @@ for (const key of ["incomeTaxPct", "longHoldTaxPct"]) {
 }
 const taxErr = S.validateLotSettings(withValue("incomeTaxPct", "6"), 20).incomeTaxPct;
 checkTrue("incomeTaxPct error names the key", taxErr && taxErr.message.includes("incomeTaxPct"));
-check("incomeTaxPct error stops only the SELL net results", taxErr?.outputs, ["SELL projected net results"]);
+check("incomeTaxPct error stops only the ladder sell statuses", taxErr?.outputs, ["ladder sell statuses"]);
+check("sellTargetPctPer30Days", d.sellTargetPctPer30Days, 1);
+for (const bad of [-1, 101, "1", null]) {
+  check(`sellTargetPctPer30Days ${JSON.stringify(bad)} refused`, errorKeys(withValue("sellTargetPctPer30Days", bad)), ["sellTargetPctPer30Days"]);
+}
+check("sellTargetPctPer30Days 0 passes", errorKeys(withValue("sellTargetPctPer30Days", 0)), []);
 
 for (const bad of [-1, 1.5, "365", null, NaN]) {
   check(`longHoldDays ${JSON.stringify(bad)} refused`, errorKeys(withValue("longHoldDays", bad)), ["longHoldDays"]);

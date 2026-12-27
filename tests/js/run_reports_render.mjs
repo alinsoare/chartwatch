@@ -410,12 +410,20 @@ const baseData = (symbols, extra = {}) => ({
   const collapsed = m.panel();
   check("two lots on one instrument render as one ladder row", rowsOf(collapsed) === 1, collapsed);
   check("ladder row shows lot count, date span and avg entry", collapsed.includes("2 lots") && collapsed.includes("2026-10-01 – 2026-11-01") && collapsed.includes("103.3333"), collapsed);
-  check("ladder in profit overall is SELL with the summed net", collapsed.includes(">SELL<") && collapsed.includes("75.20 EUR") && !collapsed.includes("HOLD"), collapsed);
+  check("ladder in profit overall is SELL with the summed net", collapsed.includes(">SELL<") && collapsed.includes("74.00 EUR") && !collapsed.includes("HOLD"), collapsed);
   const tbody = m.els["tab-panels"].find((e) => e.tag === "tbody")[0];
   tbody.fire("click", { target: { closest: () => ({ dataset: { instrument: "LAD.DE" } }) } });
   const expanded = m.panel();
   check("expanding lists each rung beneath the ladder", (expanded.match(/class="rung-row"/g) ?? []).length === 2 && />R1</.test(expanded) && />R2</.test(expanded), expanded);
   check("rung rows carry no status badge", (expanded.match(/badge-sell/g) ?? []).length === 1, expanded);
+}
+
+{
+  const catalog = { symbols: [inst("TGT.DE")] };
+  const data = { catalog, signals: artifact({ "TGT.DE": { d1: d1({ sell: true, close: 103 }) } }), fetchedAt: "x" };
+  const parsed = report([leg("TGT.DE", { volume: 10, openPrice: 100, openAt: "2026-09-15T09:00:00Z" })]);
+  const html = mount(stateFor(parsed, data)).panel();
+  check("net profit under the time target renders HOLD (below target) with net and target", html.includes("HOLD (below target)") && html.includes("28.20 EUR / 30.00 EUR") && !html.includes(">SELL<"), html);
 }
 
 // --- lot rows ------------------------------------------------------------------------
@@ -603,7 +611,7 @@ const baseData = (symbols, extra = {}) => ({
 
   const tax = withSettings({ incomeTaxPct: "6" });
   const taxRow = tax.panel().split("<tr>").find((r) => r.includes("KEP.DE"));
-  check("a malformed tax rate keeps SELL but drops the net result and names the key", taxRow.includes(">SELL<") && !taxRow.includes("projected-net") && tax.panel().includes("incomeTaxPct"), taxRow);
+  check("a malformed tax rate turns a sell-condition ladder to NO DATA and names the key", taxRow.includes(">NO DATA<") && taxRow.includes("tax or sell target setting invalid") && !taxRow.includes(">SELL<") && tax.panel().includes("incomeTaxPct"), taxRow);
   check("a malformed tax rate leaves buy amounts", withSettings({ incomeTaxPct: 101 }, "buy").panel().includes("500.00 EUR"));
 
   const park = withSettings({ cashParkingTickers: [5] });

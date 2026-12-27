@@ -43,6 +43,7 @@ function shippedSettings(overrides = {}) {
     incomeTaxPct: 6,
     longHoldTaxPct: 3,
     longHoldDays: 365,
+    sellTargetPctPer30Days: 1,
     suffixAliasTable: SUFFIX_TABLE,
     ...overrides,
   };
@@ -452,12 +453,45 @@ test("ladder: profitable overall is SELL even with a rung at a loss", () => {
   assert.equal(ladder.status, "SELL");
   assert.equal(ladder.lotCount, 2);
   assert.equal(ladder.unrealizedPnl, 80);
-  assert.equal(ladder.projectedNet.amount, 75.2);
+  assert.equal(ladder.projectedNet.amount, 74);
   assert.equal(ladder.projectedNet.gross, 80);
+  assert.deepEqual(ladder.target, { amount: 37.2, pct: 3, days: 100, periods: 3 });
   assert.deepEqual(ladder.lots.map((l) => l.rung), ["R1", "R2"]);
 });
 
-test("ladder: at a loss overall is HOLD with no projection", () => {
+test("ladder: tax falls on the winning lot only (R1 -10, R2 +20 nets 8.80)", () => {
+  const [ladder] = ladderFor(
+    [
+      leg("ABC.DE", { volume: 1, openPrice: 120, openAt: daysBefore(20) }),
+      leg("ABC.DE", { volume: 2, openPrice: 100, openAt: daysBefore(10) }),
+    ],
+    d1({ sell: true, close: 110 }),
+  );
+  assert.equal(ladder.projectedNet.gross, 10);
+  assert.equal(ladder.projectedNet.amount, 8.8);
+  assert.equal(ladder.target.amount, 0);
+  assert.equal(ladder.status, "SELL");
+});
+
+test("ladder: net profit at or under the time target is HOLD (below target)", () => {
+  const legs = [leg("ABC.DE", { volume: 10, openPrice: 100, openAt: daysBefore(100) })];
+  const [below] = ladderFor(legs, d1({ sell: true, close: 103 }));
+  assert.equal(below.projectedNet.amount, 28.2);
+  assert.equal(below.target.amount, 30);
+  assert.equal(below.status, "HOLD (below target)");
+  const [above] = ladderFor(legs, d1({ sell: true, close: 103.3 }));
+  assert.equal(above.status, "SELL");
+});
+
+test("ladder: the target counts full 30-day periods from R1", () => {
+  const legs = (days) => [leg("ABC.DE", { volume: 10, openPrice: 100, openAt: daysBefore(days) })];
+  assert.equal(ladderFor(legs(29), d1({ sell: true, close: 101 }))[0].target.periods, 0);
+  assert.equal(ladderFor(legs(29), d1({ sell: true, close: 101 }))[0].status, "SELL");
+  assert.equal(ladderFor(legs(30), d1({ sell: true, close: 101 }))[0].target.periods, 1);
+  assert.equal(ladderFor(legs(30), d1({ sell: true, close: 101 }))[0].status, "HOLD (below target)");
+});
+
+test("ladder: at a loss after tax is HOLD (at loss)", () => {
   const [ladder] = ladderFor(
     [
       leg("ABC.DE", { volume: 1, openPrice: 100, openAt: daysBefore(100) }),
@@ -466,11 +500,11 @@ test("ladder: at a loss overall is HOLD with no projection", () => {
     d1({ sell: true, close: 110 }),
   );
   assert.equal(ladder.status, "HOLD (at loss)");
-  assert.equal(ladder.projectedNet, null);
+  assert.equal(ladder.projectedNet.amount, -40.6);
   assert.ok(Math.abs(ladder.avgEntry - 116.6667) < 1e-4);
 });
 
-test("ladder: exactly break-even is HOLD", () => {
+test("ladder: gross break-even is a net loss and HOLD (at loss)", () => {
   const [ladder] = ladderFor(
     [
       leg("ABC.DE", { volume: 1, openPrice: 100, openAt: daysBefore(100) }),
@@ -478,7 +512,18 @@ test("ladder: exactly break-even is HOLD", () => {
     ],
     d1({ sell: true, close: 110 }),
   );
+  assert.equal(ladder.projectedNet.amount, -0.6);
   assert.equal(ladder.status, "HOLD (at loss)");
+});
+
+test("ladder: an invalid sell target reads NO DATA", () => {
+  const legs = [leg("ABC.DE", { volume: 10, openPrice: 100, openAt: daysBefore(100) })];
+  const { ladders } = lotsFor(legs, {
+    art: artifact({ "ABC.DE": d1({ sell: true, close: 120 }) }),
+    settings: shippedSettings({ sellTargetPctPer30Days: undefined }),
+  });
+  assert.equal(ladders[0].status, "NO DATA");
+  assert.equal(ladders[0].reason, "tax or sell target setting invalid");
 });
 
 test("ladder: no sell condition keeps the ladder", () => {

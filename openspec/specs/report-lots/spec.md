@@ -9,7 +9,7 @@ Turns an imported broker report and the published MA slope signal facts into lot
 
 `web/reports/settings.js` SHALL hold, with no settings user interface, these shipped values: `lotEquityPct` 2.5, `rungMultipliers` `[1, 1.625, 2.625]`, `freshnessBars` 3, `buyInstrumentTypes` `["REAL"]`, `categoryByAssetClass` `{ETF: "ETF", STOCK: "STOCK", ETC: "ETC", ETN: "ETN"}`, `cashParkingTickers` `["XEON.DE"]`, `incomeTaxPct` 6, `longHoldTaxPct` 3, `longHoldDays` 365, plus the existing ranking constants, benchmark ticker and close-gap limit, and the suffix alias table. It SHALL export no ladder constant (rung percentages, triggers, net take-profit rates, flat tax rate, minimum net profit, escalation, equity cap, ATR, screener staleness, watch-list cap) and no SMA length and no rise or fall count. Editing a value and reloading SHALL change every dependent figure for a cached report with no re-import.
 
-Before use, the page SHALL validate each lot setting: `lotEquityPct` a number with `0 < x ≤ 100`; `rungMultipliers` an array of exactly three finite numbers above 0; `freshnessBars` an integer from 1 to the loaded artifact's `recent_buy_bars`; `buyInstrumentTypes` a non-empty array of non-empty strings; `categoryByAssetClass` a plain object whose values are strings; `cashParkingTickers` an array of strings, possibly empty; `incomeTaxPct` and `longHoldTaxPct` numbers from 0 to 100; `longHoldDays` a non-negative integer. A value that fails SHALL stop only the outputs that depend on it, and the page SHALL name the key and the rule it broke. It SHALL NOT fall back to a default. The dependencies are: `lotEquityPct` and `rungMultipliers` → every Buy signals amount; `freshnessBars` and `buyInstrumentTypes` → the Buy signals listing; `categoryByAssetClass` → the category of buy rows; `cashParkingTickers` → available cash, the lot listing and the Buy signals listing; `incomeTaxPct`, `longHoldTaxPct` and `longHoldDays` → the SELL projected net results.
+Before use, the page SHALL validate each lot setting: `lotEquityPct` a number with `0 < x ≤ 100`; `rungMultipliers` an array of exactly three finite numbers above 0; `freshnessBars` an integer from 1 to the loaded artifact's `recent_buy_bars`; `buyInstrumentTypes` a non-empty array of non-empty strings; `categoryByAssetClass` a plain object whose values are strings; `cashParkingTickers` an array of strings, possibly empty; `incomeTaxPct`, `longHoldTaxPct` and `sellTargetPctPer30Days` numbers from 0 to 100; `longHoldDays` a non-negative integer. A value that fails SHALL stop only the outputs that depend on it, and the page SHALL name the key and the rule it broke. It SHALL NOT fall back to a default. The dependencies are: `lotEquityPct` and `rungMultipliers` → every Buy signals amount; `freshnessBars` and `buyInstrumentTypes` → the Buy signals listing; `categoryByAssetClass` → the category of buy rows; `cashParkingTickers` → available cash, the lot listing and the Buy signals listing; `incomeTaxPct`, `longHoldTaxPct`, `longHoldDays` and `sellTargetPctPer30Days` → the ladder sell statuses.
 
 #### Scenario: Shipped values apply
 
@@ -31,10 +31,10 @@ Before use, the page SHALL validate each lot setting: `lotEquityPct` a number wi
 - **WHEN** `lotEquityPct` is the string `"2.5"`, `0` or `101`, or `rungMultipliers` has two entries
 - **THEN** no EUR amount is shown in the Buy signals tab and the page names the key and its rule
 
-#### Scenario: Failure — a malformed tax rate stops only the SELL results
+#### Scenario: Failure — a malformed tax rate stops only the ladder sell statuses
 
 - **WHEN** `incomeTaxPct` is the string `"6"` or `101`
-- **THEN** SELL lots show their status but no projected net result, the page names `incomeTaxPct` and its rule, and the Buy signals tab still lists its rows with amounts
+- **THEN** ladders under the sell condition read NO DATA "tax or sell target setting invalid", the page names `incomeTaxPct` and its rule, and the Buy signals tab still lists its rows with amounts
 
 #### Scenario: Failure — a malformed parking list stops the parking-dependent outputs
 
@@ -163,7 +163,7 @@ Each long lot SHALL carry exactly one status, judged from its instrument's `d1` 
 - **HOLD (at loss)**: `sell` is `true` and `close` is at or below the entry.
 - **KEEP**: `sell` is `false`.
 
-The test SHALL be gross, with no fee or tax. A lot's projected net result is gross `(close − entry) × volume` less income tax of `incomeTaxPct` on it, or `longHoldTaxPct` when the days from the lot's open date to the UTC date of `close_time` exceed `longHoldDays`. It SHALL be labelled with the catalog's `quote_currency` and SHALL NOT be converted to another currency. Each lot SHALL show the latest D1 close and its date.
+The test SHALL be gross, with no fee or tax. A lot's projected net result is gross `(close − entry) × volume` less, when that gross is positive, income tax of `incomeTaxPct` on it (a losing lot pays no tax and earns no credit), or `longHoldTaxPct` when the days from the lot's open date to the UTC date of `close_time` exceed `longHoldDays`. It SHALL be labelled with the catalog's `quote_currency` and SHALL NOT be converted to another currency. Each lot SHALL show the latest D1 close and its date.
 
 #### Scenario: Profitable lot under the sell condition
 
@@ -202,24 +202,35 @@ The test SHALL be gross, with no fee or tax. A lot's projected net result is gro
 
 ### Requirement: Judge each instrument's ladder as a whole
 
-The open lots on one instrument form its ladder, and the advice SHALL be the ladder's status, judged from its lots:
+The open lots on one instrument form its ladder, and the advice SHALL be the ladder's status, judged from its lots. The ladder's net result is the sum of its lots' projected net results, so only winning lots are taxed. Its target is `sellTargetPctPer30Days` percent of its cost `Σ entry × volume` for every full 30 days from its R1 open date to the UTC date of `close_time`.
 
-- **NO DATA**, when any lot reads NO DATA, with that lot's reason, prefixed by its rung ("R2 lot: volume missing") when the ladder holds more than one lot.
+- **NO DATA**, when any lot reads NO DATA, with that lot's reason, prefixed by its rung ("R2 lot: volume missing") when the ladder holds more than one lot; or, under the sell condition, when a tax setting or `sellTargetPctPer30Days` is invalid, with reason "tax or sell target setting invalid".
 - **KEEP**: `sell` is `false`.
-- **SELL**: `sell` is `true` and the ladder's gross result `Σ (close − entry) × volume` is strictly positive, so `close` is above the volume-weighted average entry.
-- **HOLD (at loss)**: `sell` is `true` and that gross result is zero or negative.
+- **SELL**: `sell` is `true` and the net result is strictly above the target.
+- **HOLD (below target)**: `sell` is `true` and the net result is positive but at or below the target.
+- **HOLD (at loss)**: `sell` is `true` and the net result is zero or negative.
 
-A SELL ladder SHALL show its projected net result: the sum of its lots' projected net results, each lot taxed at its own rate, so a rung at a loss offsets at its rate. A ladder SHALL carry its lot count, first and last open dates, volume-weighted average entry, latest D1 close with its date, and the sum of its lots' unrealized P/L.
+A ladder under the sell condition SHALL carry its net result, labelled with the catalog's `quote_currency`, and its target. A ladder SHALL carry its lot count, first and last open dates, volume-weighted average entry, latest D1 close with its date, and the sum of its lots' unrealized P/L.
 
 #### Scenario: A ladder in profit overall sells every rung
 
 - **WHEN** an EUR instrument with `sell: true` and `close` 110.00 holds lots of volume 10 at 100.00 opened 100 days before `close_time` and volume 2 at 120.00 opened 50 days before
-- **THEN** the ladder is SELL with projected net result 75.20 EUR, though its R2 lot is at a loss
+- **THEN** the net result is 74.00 EUR (94.00 − 20.00), the target is 37.20 EUR (3% of 1,240.00), and the ladder is SELL though its R2 lot is at a loss
 
-#### Scenario: Failure — a ladder at a loss overall is held
+#### Scenario: Tax falls on the winning lot only
 
-- **WHEN** the same instrument holds volume 1 at 100.00 and volume 5 at 120.00
-- **THEN** the ladder is HOLD (at loss) and no net result is projected
+- **WHEN** R1 is at −10.00 and R2 at +20.00 gross, both under 30 days old
+- **THEN** the net result is 8.80 EUR (20.00 × 0.94 − 10.00) and the ladder is SELL
+
+#### Scenario: Failure — a profit under the time target is held
+
+- **WHEN** one lot of volume 10 at 100.00, opened 100 days before `close_time`, has `sell: true` and `close` 103.00
+- **THEN** the net result 28.20 EUR is under the 30.00 EUR target and the ladder is HOLD (below target)
+
+#### Scenario: Failure — a ladder at a loss after tax is held
+
+- **WHEN** a ladder's lots are at +10.00 and −10.00 gross
+- **THEN** the net result is −0.60 EUR and the ladder is HOLD (at loss)
 
 #### Scenario: Failure — one lot without data blocks the ladder
 

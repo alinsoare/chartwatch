@@ -102,17 +102,15 @@ export function buildLotView(parsed, data, settings, errors = {}) {
   const catalog = data?.catalog ?? null;
   const bad = (key) => Object.hasOwn(errors, key);
   const parkingBad = bad("cashParkingTickers");
+  const sellBad = ["incomeTaxPct", "longHoldTaxPct", "longHoldDays", "sellTargetPctPer30Days"].some(bad);
   const effective = {
     ...settings,
+    ...(sellBad ? { incomeTaxPct: undefined, sellTargetPctPer30Days: undefined } : {}),
     cashParkingTickers: parkingBad ? [] : settings.cashParkingTickers,
     categoryByAssetClass: bad("categoryByAssetClass") ? {} : settings.categoryByAssetClass,
   };
 
   const model = buildLots(parsed, signals, catalog, effective);
-  if (bad("incomeTaxPct") || bad("longHoldTaxPct") || bad("longHoldDays")) {
-    for (const lot of model.lots) lot.projectedNet = null;
-    for (const ladder of model.ladders) ladder.projectedNet = null;
-  }
   const cash = availableCash(parsed, model.parkingLegs);
   // The parser can flag equity undeterminable while still carrying a number; sizing must not use it.
   const sizingReport = parsed.metadata?.equityUndeterminable

@@ -17,7 +17,7 @@ const DEFAULT_TAB_SORT = {
 };
 
 const SHORT_STATUS = "Short — unsupported";
-const LOT_OUTPUTS = ["SELL projected net results", "available cash", "lot listing"];
+const LOT_OUTPUTS = ["ladder sell statuses", "available cash", "lot listing"];
 const BUY_OUTPUTS = ["Buy signals amounts", "Buy signals listing", "buy row category", "available cash"];
 
 function esc(text) {
@@ -202,15 +202,27 @@ function instrumentCell(name, ticker) {
   return `<td class="instrument-cell"><span class="instrument-name">${esc(name || "—")}</span> <span class="ticker-code">${esc(ticker)}</span></td>`;
 }
 
+function targetText(lot) {
+  const t = lot.target;
+  const net = lot.projectedNet;
+  if (!t || !net) return "";
+  return `net ${fmtMoney(net.amount, net.currency)} vs target ${fmtMoney(t.amount, net.currency)} (${t.pct}% after ${t.days} days)`;
+}
+
 function statusCell(lot) {
   const note = lot.note ? ` <span class="callout-note assumed-direction">${esc(lot.note)}</span>` : "";
+  const title = esc(targetText(lot));
   if (lot.status === STATUS.SELL) {
     const net = lot.projectedNet;
     const amount = net ? ` <span class="projected-net">${esc(fmtMoney(net.amount, net.currency))}</span>` : "";
-    return `<span class="badge badge-sell">SELL</span>${amount}${note}`;
+    return `<span class="badge badge-sell" title="${title}">SELL</span>${amount}${note}`;
+  }
+  if (lot.status === STATUS.BELOW_TARGET) {
+    const net = lot.projectedNet;
+    return `<span class="badge badge-hold" title="${title}">${esc(STATUS.BELOW_TARGET)}</span> <span class="nodata-reason">${esc(fmtMoney(net.amount, net.currency))} / ${esc(fmtMoney(lot.target.amount, net.currency))}</span>${note}`;
   }
   if (lot.status === STATUS.HOLD) {
-    return `<span class="badge badge-hold">${esc(STATUS.HOLD)}</span>${note}`;
+    return `<span class="badge badge-hold" title="${title}">${esc(STATUS.HOLD)}</span>${note}`;
   }
   if (lot.status === STATUS.KEEP) {
     return `<span class="badge badge-keep">KEEP</span>${note}`;

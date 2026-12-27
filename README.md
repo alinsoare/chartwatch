@@ -78,8 +78,9 @@ Tabs: **Open lots**, **Instrument ranking**, **Buy signals today** and
 - **Open lots** — one row per instrument ladder; expand it to see each rung (an
   opening order: legs sharing ticker, open time and open price merge). The
   MA-slope sell status judges the whole ladder: SELL when the sell condition
-  holds and the ladder is in profit at the latest close, else HOLD (at loss),
-  KEEP or NO DATA.
+  holds and the ladder's net result (tax on winning lots only) beats a target
+  of 1% of its cost per full 30 days since R1 opened; HOLD (below target) when
+  it is in profit but short of that; else HOLD (at loss), KEEP or NO DATA.
 - **Buy signals today** — instruments with a buy signal inside the freshness
   window, each sized as a percentage of Account equity times the rung
   multiplier; flagged cash short when the amount exceeds available cash.

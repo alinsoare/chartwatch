@@ -18,6 +18,9 @@ export const LONG_HOLD_TAX_PCT = 3;
 
 export const LONG_HOLD_DAYS = 365;
 
+/** A ladder sells only above this net return on its cost per full 30 days since its R1 opened. */
+export const SELL_TARGET_PCT_PER_30_DAYS = 1;
+
 /** Per-day profit velocity reference by category (CFD omitted = uncalibrated). */
 export const VELOCITY_REFERENCE_BY_CATEGORY = {
   ETF: 0.002,
@@ -71,6 +74,7 @@ export function defaultSettings() {
     incomeTaxPct: INCOME_TAX_PCT,
     longHoldTaxPct: LONG_HOLD_TAX_PCT,
     longHoldDays: LONG_HOLD_DAYS,
+    sellTargetPctPer30Days: SELL_TARGET_PCT_PER_30_DAYS,
     velocityReferenceByCategory: { ...VELOCITY_REFERENCE_BY_CATEGORY },
     velocityWeight: VELOCITY_WEIGHT,
     winRateWeight: WIN_RATE_WEIGHT,
@@ -95,7 +99,7 @@ const isPct = (x) => isNum(x) && x >= 0 && x <= 100;
 
 const BUY_AMOUNTS = ["Buy signals amounts"];
 const BUY_LISTING = ["Buy signals listing"];
-const SELL_NET = ["SELL projected net results"];
+const SELL_NET = ["ladder sell statuses"];
 
 /**
  * Validates each lot setting independently, so a bad value stops only its own outputs
@@ -144,6 +148,7 @@ export function validateLotSettings(settings, recentBuyBars) {
     ["incomeTaxPct", "must be a number from 0 to 100", SELL_NET, isPct],
     ["longHoldTaxPct", "must be a number from 0 to 100", SELL_NET, isPct],
     ["longHoldDays", "must be a non-negative integer", SELL_NET, (x) => Number.isInteger(x) && x >= 0],
+    ["sellTargetPctPer30Days", "must be a number from 0 to 100", SELL_NET, isPct],
   ];
   const errors = {};
   for (const [key, rule, outputs, ok] of rules) {

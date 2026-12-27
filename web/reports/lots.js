@@ -3,6 +3,7 @@ import { resolveTicker } from "./resolve.js";
 export const STATUS = Object.freeze({
   SELL: "SELL",
   HOLD: "HOLD (at loss)",
+  BELOW_TARGET: "HOLD (below target)",
   KEEP: "KEEP",
   NO_DATA: "NO DATA",
 });
@@ -103,7 +104,8 @@ function judgeLot(lot, inst, signals) {
 
 /**
  * Projected net result of selling a lot at the artifact's close, in the instrument's
- * quote currency. Null when any tax setting is not a number.
+ * quote currency. Tax applies to a lot's gain only: a losing lot is not a tax credit.
+ * Null when any tax setting is not a number.
  */
 export function projectedNetResult(lot, settings) {
   const { incomeTaxPct, longHoldTaxPct, longHoldDays } = settings ?? {};
@@ -113,7 +115,7 @@ export function projectedNetResult(lot, settings) {
   const holdDays = daysBetween(lot.openDate, lot.closeDate);
   const ratePct = holdDays > longHoldDays ? longHoldTaxPct : incomeTaxPct;
   return {
-    amount: cents(gross * (1 - ratePct / 100)),
+    amount: cents(gross > 0 ? gross * (1 - ratePct / 100) : gross),
     gross: cents(gross),
     ratePct,
     holdDays,
@@ -270,22 +272,39 @@ export function buildLots(report, signals, catalog, settings) {
   return { lots, ladders: buildLadders(lots, settings), shorts: shortRows(shortLegs), parkingLegs, openLotCount };
 }
 
-function ladderVerdict(lots) {
+function ladderVerdict(lots, settings) {
   const noData = lots.find((l) => l.status === STATUS.NO_DATA);
   if (noData) {
     const reason = lots.length > 1 ? `${noData.rung} lot: ${noData.reason}` : noData.reason;
-    return { status: STATUS.NO_DATA, reason };
+    return { status: STATUS.NO_DATA, reason, projectedNet: null, target: null };
   }
   // Every lot on one instrument reads the same signal entry, so the sell condition is shared.
-  if (lots[0].status === STATUS.KEEP) return { status: STATUS.KEEP, reason: null };
-  const gross = lots.reduce((sum, l) => sum + (l.close - l.entry) * l.volume, 0);
-  return { status: gross > 0 ? STATUS.SELL : STATUS.HOLD, reason: null };
+  if (lots[0].status === STATUS.KEEP) return { status: STATUS.KEEP, reason: null, projectedNet: null, target: null };
+
+  const parts = lots.map((l) => projectedNetResult(l, settings));
+  const pct = settings?.sellTargetPctPer30Days;
+  if (!parts.every(Boolean) || !isNum(pct)) {
+    return { status: STATUS.NO_DATA, reason: "tax or sell target setting invalid", projectedNet: null, target: null };
+  }
+  const projectedNet = {
+    amount: cents(parts.reduce((s, p) => s + p.amount, 0)),
+    gross: cents(parts.reduce((s, p) => s + p.gross, 0)),
+    currency: lots[0].quoteCurrency ?? "",
+  };
+  const cost = lots.reduce((s, l) => s + l.entry * l.volume, 0);
+  const days = daysBetween(lots[0].openDate, lots[0].closeDate);
+  const periods = Math.max(0, Math.floor(days / 30));
+  const target = { amount: cents((cost * periods * pct) / 100), pct: periods * pct, days, periods };
+  let status = STATUS.SELL;
+  if (projectedNet.amount <= 0) status = STATUS.HOLD;
+  else if (projectedNet.amount <= target.amount) status = STATUS.BELOW_TARGET;
+  return { status, reason: null, projectedNet, target };
 }
 
 /**
- * One ladder per instrument: its open lots judged together. SELL needs the ladder's gross
- * result at the latest close to be positive; the projected net sums each lot's own
- * after-tax result, so a losing rung offsets at its own rate.
+ * One ladder per instrument: its open lots judged together. Under the sell condition the
+ * ladder's net result (each lot's after-tax result, summed) must beat a target that grows
+ * by `sellTargetPctPer30Days` of the ladder's cost per full 30 days since R1 opened.
  */
 export function buildLadders(lots, settings) {
   const byInstrument = new Map();
@@ -301,18 +320,7 @@ export function buildLadders(lots, settings) {
     const dates = rungLots.map((l) => l.openDate).filter(Boolean);
     const volume = sumOrNull(rungLots.map((l) => (isNum(l.volume) ? l.volume : null)));
     const cost = sumOrNull(rungLots.map((l) => (isNum(l.volume) && isNum(l.entry) ? l.volume * l.entry : null)));
-    const verdict = ladderVerdict(rungLots);
-    let projectedNet = null;
-    if (verdict.status === STATUS.SELL) {
-      const parts = rungLots.map((l) => projectedNetResult(l, settings));
-      if (parts.every(Boolean)) {
-        projectedNet = {
-          amount: cents(parts.reduce((s, p) => s + p.amount, 0)),
-          gross: cents(parts.reduce((s, p) => s + p.gross, 0)),
-          currency: first.quoteCurrency ?? "",
-        };
-      }
-    }
+    const verdict = ladderVerdict(rungLots, settings);
     return {
       instrument,
       ticker: first.ticker,
@@ -329,7 +337,6 @@ export function buildLadders(lots, settings) {
       unrealizedPnl: sumOrNull(rungLots.map((l) => l.unrealizedPnl)),
       note: rungLots.find((l) => l.note)?.note ?? null,
       ...verdict,
-      projectedNet,
     };
   });
 }
