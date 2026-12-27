@@ -5,6 +5,7 @@ The frontend fetches these shapes at the same relative URLs in both modes:
 - ``data/catalog.json``
 - ``data/scan-bars.json``
 - ``data/screener-scores.json``
+- ``data/ma-slope-signals.json``
 - ``data/candles/<symbol>/<timeframe>.json``
 
 ``data/screener-scores.json`` carries one scored entry per catalog symbol (enabled
@@ -13,6 +14,10 @@ from ``web/screener/score.js``. File-level fields include ``generated_utc`` (fro
 the catalog snapshot), ``scoring_model_version`` (``SCAN_CACHE_VERSION`` in
 ``scan.js``), and summary counts. Consumers should ignore unknown fields; breaking
 changes are signaled by ``scoring_model_version``.
+
+``data/ma-slope-signals.json`` carries each catalog symbol's most recent MA slope
+buy signal per D1/H1, computed by ``scripts/build-ma-slope-signals.mjs`` from the
+full stored series (not the capped scan payload).
 
 Both the dev API and the exporter build their payloads here, so the two
 cannot drift apart.
@@ -119,6 +124,25 @@ def build_scan_bars(conn: sqlite3.Connection, instruments: list[Instrument]) -> 
             }
         symbols[instrument.ticker] = per_tf
     return {"generated_utc": _now_iso(), "symbols": symbols}
+
+
+def build_ma_slope_closes(conn: sqlite3.Connection, instruments: list[Instrument]) -> dict:
+    """Input for the MA slope signals build: full stored D1/H1 ``{t, c}`` per enabled instrument.
+
+    Deliberately not capped at ``SCAN_BAR_CAP``: SMA 1500 needs the whole history.
+    """
+    symbols: dict[str, dict] = {}
+    for instrument in instruments:
+        if not instrument.enabled:
+            continue
+        symbols[instrument.ticker] = {
+            tf_key: [
+                {"t": b.ts, "c": b.close}
+                for b in store.get_bars(conn, instrument.ticker, tf_key)
+            ]
+            for tf_key in SCAN_TIMEFRAMES
+        }
+    return {"symbols": symbols}
 
 
 def build_candles(conn: sqlite3.Connection, symbol: str, tf_key: str) -> dict:

@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
-from . import contract, screener_scores, store
+from . import contract, ma_slope_signals, screener_scores, store
 from .catalog import load_catalog, resolve
 from .config import TIMEFRAME_ORDER, TIMEFRAMES, WEB_DIR
 from .sync import runner
@@ -66,6 +66,18 @@ def screener_scores_payload() -> dict:
         catalog = contract.build_catalog(conn, instruments)
         scan_bars = contract.build_scan_bars(conn, instruments)
         return screener_scores.build_screener_scores(catalog, scan_bars)
+
+
+@app.get("/data/ma-slope-signals.json")
+def ma_slope_signals_payload() -> dict:
+    instruments = load_catalog()
+    with store.connect() as conn:
+        catalog = contract.build_catalog(conn, instruments)
+        closes = contract.build_ma_slope_closes(conn, instruments)
+    try:
+        return ma_slope_signals.build_ma_slope_signals(catalog, closes)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
 @app.get("/data/candles/{symbol}/{timeframe}.json")
