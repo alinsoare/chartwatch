@@ -250,6 +250,59 @@ checkSymbols(
   ["BBB.DE", "DDD.EU"],
 );
 
+/* ---------- buy-signal order ---------- */
+
+const bs = (time) => ({ status: "buy", time });
+const none = { status: "no-signal", time: null };
+const sigSyms = ["P", "Q", "R", "S", "T", "U"].map((ticker) => ({ ticker, name: ticker }));
+const sigMap = {
+  P: { d1: bs(100), h1: none },
+  Q: { d1: none, h1: bs(900) },
+  R: { d1: bs(300), h1: bs(500) },
+  S: { d1: { status: "insufficient-history", time: null }, h1: bs(900) },
+  T: { d1: bs(100), h1: { status: "not-screened", time: null } },
+  U: { d1: { status: "buy", time: "x" }, h1: none },
+};
+
+checkSymbols(
+  "buy-signal d1: newest first, ties in catalog order, non-buy last in catalog order",
+  sortSymbols(sigSyms, "buy-signal", {}, { signals: sigMap, signalTimeframe: "d1" }),
+  ["R", "P", "T", "Q", "S", "U"],
+);
+checkSymbols(
+  "buy-signal h1 re-sorts from the h1 entries",
+  sortSymbols(sigSyms, "buy-signal", {}, { signals: sigMap, signalTimeframe: "h1" }),
+  ["Q", "S", "R", "P", "T", "U"],
+);
+checkSymbols(
+  "buy-signal with the signals file unloaded keeps catalog order",
+  sortSymbols(sigSyms, "buy-signal", {}, { signals: null, signalTimeframe: "d1" }),
+  ["P", "Q", "R", "S", "T", "U"],
+);
+checkSymbols(
+  "buy-signal with no context keeps catalog order",
+  sortSymbols(sigSyms, "buy-signal", {}),
+  ["P", "Q", "R", "S", "T", "U"],
+);
+checkSymbols(
+  "buy-signal with a missing ticker entry sorts it last",
+  sortSymbols(sigSyms, "buy-signal", {}, { signals: { R: sigMap.R }, signalTimeframe: "d1" }),
+  ["R", "P", "Q", "S", "T", "U"],
+);
+checkSymbols(
+  "buy-signal composes with filters",
+  visibleSymbolList(sigSyms, { ...emptyFilters, search: "r" }, "buy-signal", {}, {
+    signals: sigMap,
+    signalTimeframe: "d1",
+  }),
+  ["R"],
+);
+checkSymbols(
+  "score order ignores the signal context",
+  sortSymbols(symbols, "score", scores, { signals: {}, signalTimeframe: "h1" }),
+  sortSymbols(symbols, "score", scores).map((s) => s.ticker),
+);
+
 if (failures) {
   console.error(`${failures} failure(s)`);
   process.exit(1);

@@ -22,7 +22,10 @@ export const SHOW_ALL = "all";
 export const DEFAULT_DISPLAY_LIMIT = 5000;
 
 export const DEFAULT_SORT_ORDER = "default";
-export const VALID_SORT_ORDERS = new Set(["default", "score", "symbol", "name", "headroom"]);
+export const VALID_SORT_ORDERS = new Set(["default", "score", "symbol", "name", "headroom", "buy-signal"]);
+
+export const DEFAULT_SIGNAL_TIMEFRAME = "d1";
+export const VALID_SIGNAL_TIMEFRAMES = new Set(["d1", "h1"]);
 
 export const DEFAULT_SETTINGS = Object.freeze({
   displayLimit: DEFAULT_DISPLAY_LIMIT,
@@ -37,6 +40,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   compatibleOnly: false,
   enabledOnly: false,
   sortOrder: DEFAULT_SORT_ORDER,
+  signalTimeframe: DEFAULT_SIGNAL_TIMEFRAME,
 });
 
 /* ---------- Display limit ---------- */
@@ -172,5 +176,8 @@ export function restoreSettings(stored, live = {}) {
     sortOrder: VALID_SORT_ORDERS.has(source.sortOrder)
       ? source.sortOrder
       : DEFAULT_SETTINGS.sortOrder,
+    signalTimeframe: VALID_SIGNAL_TIMEFRAMES.has(source.signalTimeframe)
+      ? source.signalTimeframe
+      : DEFAULT_SETTINGS.signalTimeframe,
   };
 }

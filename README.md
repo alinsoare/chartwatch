@@ -90,7 +90,8 @@ load from cached parsed trades stored in IndexedDB.
 ## Two modes, one frontend
 
 The frontend reads a static-friendly JSON contract (`data/meta.json`,
-`data/catalog.json`, `data/candles/<symbol>/<timeframe>.json`) and behaves the
+`data/catalog.json`, `data/ma-slope-signals.json`,
+`data/candles/<symbol>/<timeframe>.json`) and behaves the
 same wherever those files come from:
 
 - **Dev mode** — `uv run chartwatch serve`: FastAPI serves the contract
@@ -147,8 +148,8 @@ It reads only bars already in memory and never triggers a fetch.
 
 Settings are stored per browser under a single `localStorage` key and restored
 on the next load: display limit, automatic vertical scale, selected instrument, selected timeframe,
-enabled indicators, and the sidebar filters (search text, asset class,
-compatible-only). Anything that no longer resolves — a renamed instrument, an
+enabled indicators, the sidebar filters (search text, asset class,
+compatible-only) and the sidebar's buy-signal timeframe (D1 or H1). Anything that no longer resolves — a renamed instrument, an
 unknown timeframe — falls back to its default without disturbing the rest, and
 a browser that denies storage just runs on defaults.
 
@@ -211,6 +212,14 @@ Six deliberate deviations from the source indicator, recorded in `OB_PARAMS`:
   zones can legitimately differ.
 - Only the source's fresh-load path is reproduced; incremental per-bar
   refinements are not modelled.
+
+**MA slope** draws SMA 70 and SMA 1500 of the displayed closes over the candles
+and marks each buy signal with a ▲ below the bar: the first bar of each run
+where both SMAs have risen 3 bars running and SMA 70 is above SMA 1500. It reports buy signals only —
+no sell. It needs 1,505 displayed bars; below that it shows the
+insufficient-history warning and draws nothing. A D1 signal is reported one
+session late: it appears once the next session's bar is stored. The sidebar
+shows each instrument's latest signal from `data/ma-slope-signals.json`.
 
 ### Regenerating the MACD fixtures
 

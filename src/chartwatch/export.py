@@ -6,6 +6,7 @@ directory that any plain static file server (or GitHub Pages) can host.
 
 ``data/screener-scores.json`` is built by invoking ``scripts/build-screener-scores.mjs``
 (Node required) so scores match ``web/screener/score.js`` exactly.
+``data/ma-slope-signals.json`` is built likewise by ``scripts/build-ma-slope-signals.mjs``.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import json
 import shutil
 from pathlib import Path
 
-from . import contract, screener_scores, store
+from . import contract, ma_slope_signals, screener_scores, store
 from .catalog import load_catalog
 from .config import TIMEFRAME_ORDER, WEB_DIR
 
@@ -41,6 +42,12 @@ def export_site(out_dir: Path) -> int:
         written += _write_json(
             data_dir / "screener-scores.json",
             screener_scores.build_screener_scores(catalog, scan_bars),
+        )
+        written += _write_json(
+            data_dir / "ma-slope-signals.json",
+            ma_slope_signals.build_ma_slope_signals(
+                catalog, contract.build_ma_slope_closes(conn, instruments)
+            ),
         )
         for instrument in instruments:
             for tf_key in TIMEFRAME_ORDER:

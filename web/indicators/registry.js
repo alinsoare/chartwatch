@@ -1,13 +1,17 @@
 /* Indicator registry and the generic chart primitive that renders indicator output.
  *
  * An indicator registers:
- *   { id, label, minBars, render?: "zones" | "pane", compute(bars, instrument) }
+ *   { id, label, minBars, render?: "zones" | "pane" | "overlay", compute(bars, instrument) }
  *
  * `render` defaults to "zones". Zone indicators return drawables; pane indicators
  * return pane series. The chart layer routes by `render`, not by inspecting keys.
  *
  * Zone compute result:
  *   { drawables: Drawable[], warning?: string }
+ *
+ * Overlay compute result (lines on the price pane, optional zone-style shapes):
+ *   { lines: Line[], drawables?: Drawable[], warning?: string }
+ *   Line: { title, color, data: [{ time, value? }] }  // no value = gap
  *
  * Pane compute result:
  *   { paneSeries: PaneSeries[], referenceLines?: ReferenceLine[], warning?: string }
@@ -34,8 +38,8 @@ export function registerIndicator(spec) {
     if (!(key in spec)) throw new Error(`indicator registration missing ${key}`);
   }
   const render = spec.render ?? "zones";
-  if (render !== "zones" && render !== "pane") {
-    throw new Error(`indicator ${spec.id}: render must be "zones" or "pane"`);
+  if (render !== "zones" && render !== "pane" && render !== "overlay") {
+    throw new Error(`indicator ${spec.id}: render must be "zones", "pane" or "overlay"`);
   }
   if (indicators.some((i) => i.id === spec.id)) {
     throw new Error(`indicator ${spec.id} already registered`);
@@ -47,9 +51,19 @@ export function registerIndicator(spec) {
     render,
     compute(bars, instrument) {
       const result = compute(bars, instrument);
-      if (render === "zones") {
+      if (render === "overlay") {
+        if (result.paneSeries) {
+          throw new Error(`indicator ${spec.id}: overlay indicator returned paneSeries`);
+        }
+        if (!Array.isArray(result.lines)) {
+          throw new Error(`indicator ${spec.id}: overlay indicator missing lines`);
+        }
+      } else if (render === "zones") {
         if (result.paneSeries) {
           throw new Error(`indicator ${spec.id}: zone indicator returned paneSeries`);
+        }
+        if (result.lines) {
+          throw new Error(`indicator ${spec.id}: zone indicator returned lines`);
         }
         if (!result.drawables) {
           throw new Error(`indicator ${spec.id}: zone indicator missing drawables`);
@@ -57,6 +71,9 @@ export function registerIndicator(spec) {
       } else {
         if (result.drawables) {
           throw new Error(`indicator ${spec.id}: pane indicator returned drawables`);
+        }
+        if (result.lines) {
+          throw new Error(`indicator ${spec.id}: pane indicator returned lines`);
         }
         if (!result.paneSeries) {
           throw new Error(`indicator ${spec.id}: pane indicator missing paneSeries`);

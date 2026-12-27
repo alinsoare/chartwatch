@@ -8,13 +8,14 @@ the user posted to them. Every ``data/*`` endpoint reads local storage.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict
 
-from . import contract, screener_scores, store
+from . import contract, ma_slope_signals, screener_scores, store
 from .catalog import load_catalog, resolve
 from .config import TIMEFRAME_ORDER, TIMEFRAMES, WEB_DIR
 from .sync import runner
@@ -66,6 +67,36 @@ def screener_scores_payload() -> dict:
         catalog = contract.build_catalog(conn, instruments)
         scan_bars = contract.build_scan_bars(conn, instruments)
         return screener_scores.build_screener_scores(catalog, scan_bars)
+
+
+_ma_slope_lock = threading.Lock()
+_ma_slope_cache: tuple[int, dict] | None = None
+
+
+def reset_ma_slope_cache() -> None:
+    global _ma_slope_cache
+    with _ma_slope_lock:
+        _ma_slope_cache = None
+
+
+@app.get("/data/ma-slope-signals.json")
+def ma_slope_signals_payload() -> dict:
+    global _ma_slope_cache
+    # Held across the build so concurrent requests share one 50 MB computation.
+    with _ma_slope_lock:
+        epoch = runner.completed_runs
+        if _ma_slope_cache is not None and _ma_slope_cache[0] == epoch:
+            return _ma_slope_cache[1]
+        instruments = load_catalog()
+        with store.connect() as conn:
+            catalog = contract.build_catalog(conn, instruments)
+            closes = contract.build_ma_slope_closes(conn, instruments)
+        try:
+            payload = ma_slope_signals.build_ma_slope_signals(catalog, closes)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        _ma_slope_cache = (epoch, payload)
+        return payload
 
 
 @app.get("/data/candles/{symbol}/{timeframe}.json")

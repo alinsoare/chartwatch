@@ -120,6 +120,7 @@ const settings = {
   compatibleOnly: true,
   enabledOnly: true,
   sortOrder: "default",
+  signalTimeframe: "d1",
 };
 
 const storage = stubStorage();
@@ -337,6 +338,7 @@ checkDeep(
     compatibleOnly: true,
     enabledOnly: false,
     sortOrder: "score",
+    signalTimeframe: "d1",
   },
 );
 
@@ -388,6 +390,29 @@ checkDeep(
     search: "keep",
   },
 );
+
+/* ---------- buy-signal timeframe and order ---------- */
+
+check("signalTimeframe defaults to d1", DEFAULT_SETTINGS.signalTimeframe, "d1");
+check("version stays 1", SETTINGS_VERSION, 1);
+check("buy-signal is a valid sort", restoreSettings({ sortOrder: "buy-signal" }, LIVE).sortOrder, "buy-signal");
+check("h1 signalTimeframe restores", restoreSettings({ signalTimeframe: "h1" }, LIVE).signalTimeframe, "h1");
+check("predating settings restore d1", restoreSettings({ symbol: "NVD.DE" }, LIVE).signalTimeframe, "d1");
+for (const bad of ["w1", "m15", "", 5, null, ["h1"], "H1"]) {
+  check(`unusable signalTimeframe ${JSON.stringify(bad)} restores d1`, restoreSettings({ signalTimeframe: bad, symbol: "NVD.DE" }, LIVE).signalTimeframe, "d1");
+}
+check(
+  "unusable signalTimeframe keeps other fields",
+  restoreSettings({ signalTimeframe: "w1", symbol: "NVD.DE" }, LIVE).symbol,
+  "NVD.DE",
+);
+{
+  const storage = stubStorage();
+  writeSettings(storage, { ...DEFAULT_SETTINGS, signalTimeframe: "h1", sortOrder: "buy-signal" });
+  const back = restoreSettings(readSettings(storage), LIVE);
+  check("signalTimeframe survives reload", back.signalTimeframe, "h1");
+  check("buy-signal sort survives reload", back.sortOrder, "buy-signal");
+}
 
 if (failures) {
   console.error(`${failures} failure(s)`);
