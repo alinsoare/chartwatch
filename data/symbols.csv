@@ -117,7 +117,7 @@ SXRT.DE,iShares Core EURO STOXX 50 UCITS ETF (Acc EUR),iShares VII PLC - iShares
 SXRV.DE,iShares NASDAQ 100 UCITS ETF (Acc EUR),iShares NASDAQ 100 UCITS ETF USD (Acc),ETF,REAL,XETRA,EUR,0.01,1,true,
 UBU9.DE,"UBS (Irl) plc S&P 500 UCITS (Dist, EUR)",UBS Core S&P 500 UCITS ETF USD dis,ETF,REAL,XETRA,EUR,0.01,1,true,
 UBUT.DE,"UBS(Irl)ETFplc Factor MSCI USA Quality UETF (Dist, EUR)",UBS Factor MSCI USA Quality Screened UCITS ETF USD dis,ETF,REAL,XETRA,EUR,0.01,1,true,
-VAN.F,Advantest Corp,Advantest Corporation,STOCK,REAL,XETRA,EUR,0.01,1,true,
+VAN.F,Advantest Corp,Advantest Corporation,STOCK,REAL,XETRA,EUR,0.01,1,true,VAN.DE
 VUAA.DE,"Vanguard S&P 500 UCITS ETF USD (Acc, EUR)",Vanguard S&P 500 UCITS ETF USD Accumulation,ETF,REAL,XETRA,EUR,0.01,1,true,
 VUSA.DE,"Vanguard S&P 500 UCITS ETF USD (Dist, EUR)",Vanguard S&P 500 UCITS ETF,ETF,REAL,XETRA,EUR,0.01,1,true,
 VX1.DE,Vertex Pharmaceuticals Inc,Vertex Pharmaceuticals Incorporated,STOCK,REAL,XETRA,EUR,0.01,1,true,
@@ -164,6 +164,8 @@ IUSN.DE,"iShares MSCI World Small Cap UCITS ETF (Acc, EUR)",iShares MSCI World S
 LDAX.DE,"Amundi DAX II UCITS ETF (Dist, EUR)",Amundi DAX II UCITS ETF Dist,ETF,REAL,XETRA,EUR,0.01,1,true,
 EUNH.DE,"iShares Core € Govt Bond UCITS ETF (Dist, EUR)",iShares Core € Govt Bond UCITS ETF EUR (Dist),ETF,REAL,XETRA,EUR,0.001,1,true,
 4GLD.DE,Xetra-Gold ETC,Xetra-Gold,ETC,REAL,XETRA,EUR,0.01,1,true,
+S7XE.DE,Invesco EURO STOXX Optimised Banks UCITS ETF,Invesco EURO STOXX Optimised Banks UCITS ETF,ETF,REAL,XETRA,EUR,0.01,1,true,
+EXHG.DE,iShares STOXX Europe 600 Automobiles & Parts UCITS ETF DE (Acc EUR),iShares STOXX Europe 600 Automobiles & Parts UCITS ETF (DE),ETF,REAL,XETRA,EUR,0.01,1,true,
 ALI=F,Aluminum Futures,Aluminum futures,COMMODITY,CFD,COMEX,USD,0.01,1,true,
 CL=F,Crude Oil Futures,Crude Oil futures,COMMODITY,CFD,NYMEX,USD,0.01,1,true,
 GC=F,Gold Futures,Gold futures,COMMODITY,CFD,COMEX,USD,0.01,1,true,
