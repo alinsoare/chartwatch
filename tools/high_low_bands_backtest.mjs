@@ -1,0 +1,175 @@
+#!/usr/bin/env node
+// High-Low Bands buy/exit rules against the MA slope setup (docs/adr/0013), on the D1 grid of docs/adr/0011.
+// Closes, XEON and the lists come from docs/backtests/ma-slope-portfolio.html so the baseline matches that page;
+// open/high/low come from a Yahoo D1 file written by tools/fetch_d1_ohlc.py.
+// Usage: node tools/high_low_bands_backtest.mjs <ohlc.json> [--check]
+import fs from "node:fs";
+
+const PAGE = new URL("../docs/backtests/ma-slope-portfolio.html", import.meta.url);
+const [ohlcPath, ...flags] = process.argv.slice(2);
+if (!ohlcPath) { console.error("usage: high_low_bands_backtest.mjs <ohlc.json> [--check]"); process.exit(2); }
+
+const lines = fs.readFileSync(PAGE, "utf8").split("\n");
+const json = l => JSON.parse(l.slice(l.indexOf("{"), l.lastIndexOf("}") + 1));
+const H1 = json(lines.find(l => l.startsWith("const DATA = ")));
+const D1 = json(lines.find(l => l.startsWith("const DATA_D1 = ")));
+const constList = name => JSON.parse(lines.find(l => l.startsWith(`const ${name} = [`)).match(/(\[.*\])/)[1]);
+const MC = constList("MC"), EXTRA = constList("EXTRA"), OWN_EXTRA = constList("OWN_EXTRA"), HALF = constList("HALF");
+const SOLID = JSON.parse(lines.find(l => l.trim().startsWith("MIX: [")).match(/(\[.*\])/)[1]);
+const CORE = Object.keys(H1.bars).filter(s => !MC.includes(s) && !EXTRA.includes(s) && !OWN_EXTRA.includes(s));
+const LISTS = { "Solid 20": SOLID, "Half 32": HALF, "All 89": CORE };
+
+// Page D1 bars are stamped at 12:00 UTC on their trading day, so the UTC date is the day.
+const E0 = Date.UTC(2024, 0, 1);
+const Y = JSON.parse(fs.readFileSync(ohlcPath, "utf8"));
+const INST = {};
+for (const [s, [dm, dc]] of Object.entries(D1.bars)) {
+  const N = dm.length, D = new Array(N), C = new Float64Array(N), O = new Float64Array(N), Hh = new Float64Array(N), L = new Float64Array(N);
+  const y = Y[s], yi = y ? new Map(y.d.map((d, i) => [d, i])) : new Map();
+  for (let i = 0, m = 0, c = 0; i < N; i++) {
+    m += dm[i]; c += dc[i]; D[i] = new Date(E0 + m * 6e4).toISOString().slice(0, 10); C[i] = c / 1e4;
+    // Yahoo's OHLC is rescaled to the page close of the same day, which absorbs splits and quote-unit changes Yahoo left unadjusted.
+    const j = yi.get(D[i]);
+    if (j === undefined || !(y.c[j] > 0)) { O[i] = Hh[i] = L[i] = C[i]; continue; }
+    const k = C[i] / y.c[j];
+    O[i] = y.o[j] * k; Hh[i] = Math.max(y.h[j] * k, C[i]); L[i] = Math.min(y.l[j] * k, C[i]);
+  }
+  INST[s] = { D, C, O, H: Hh, L };
+}
+const XD = D1.xeon.map(x => x[0]), XP = D1.xeon.map(x => x[1]);
+const xp = day => { if (day < XD[0]) return XP[0]; let lo = 0, hi = XD.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; XD[m] <= day ? lo = m : hi = m - 1; } return XP[lo]; };
+
+const sma = (x, n) => { const out = new Float64Array(x.length).fill(NaN); let s = 0; for (let i = 0; i < x.length; i++) { s += x[i]; if (i >= n) s -= x[i - n]; if (i >= n - 1) out[i] = s / n; } return out; };
+const smaOf = (x, n) => { const out = new Float64Array(x.length).fill(NaN); let s = 0, k = 0; for (let i = 0; i < x.length; i++) { if (Number.isNaN(x[i])) continue; s += x[i]; k++; if (k > n) s -= x[i - n]; if (k >= n) out[i] = s / n; } return out; };
+// Triangular MA as ChartIQ builds it: an SMA of ceil(n/2) smoothed by an SMA of floor(n/2)+1, spanning n bars.
+const tma = (x, n) => smaOf(sma(x, Math.ceil(n / 2)), Math.floor(n / 2) + 1);
+
+const firstMonday = (y, mo) => { const d = new Date(Date.UTC(y, mo, 1)); d.setUTCDate(1 + (8 - d.getUTCDay()) % 7); return d.toISOString().slice(0, 10); };
+const nextTopup = day => { const y = +day.slice(0, 4), mo = +day.slice(5, 7) - 1, f = firstMonday(y, mo); return f >= day ? f : firstMonday(mo === 11 ? y + 1 : y, (mo + 1) % 12); };
+
+// MA slope 70/1500 with the 3/2 rule (docs/adr/0007): buy on the rising edge of both SMAs up 3 bars with fast > slow; sell profitable lots when SMA70 has fallen 2 bars.
+function maSlope(s) {
+  const { C } = INST[s], N = C.length, cs = [0];
+  for (const v of C) cs.push(cs[cs.length - 1] + v);
+  const sm = (n, i) => i + 1 - n < 0 ? NaN : (cs[i + 1] - cs[i + 1 - n]) / n;
+  const run = (n, i, k, d) => { for (let j = 0; j < k; j++) if (!(d * (sm(n, i - j) - sm(n, i - j - 1)) > 0)) return false; return true; };
+  const both = new Uint8Array(N), fall = new Uint8Array(N);
+  for (let i = 1501; i < N; i++) { both[i] = run(1500, i, 3, 1) && run(70, i, 3, 1) && sm(70, i) > sm(1500, i); fall[i] = run(70, i, 2, -1); }
+  return { warm: 1502, both, fall };
+}
+
+function hlBands(s, period = 10, shift = 5) {
+  const { O, H, L, C } = INST[s];
+  const up = tma(H, period).map(v => v * (1 + shift / 100)), mid = tma(C, period), lo = tma(L, period).map(v => v * (1 - shift / 100)), m70 = sma(C, 70);
+  const N = C.length, sig = new Uint8Array(N);
+  for (let i = 71; i < N; i++) sig[i] = C[i] > O[i] && L[i] < lo[i] && m70[i] > m70[i - 1];
+  return { warm: 71, sig, up, mid };
+}
+
+function run(strategy, syms, { start, end = "9999", cap, topup }) {
+  syms = syms.filter(s => INST[s]);
+  const S = Object.fromEntries(syms.map(s => [s, strategy === "ma" ? maSlope(s) : hlBands(s)]));
+  const first = syms.map(s => INST[s].D[S[s].warm]).filter(Boolean).sort()[0];
+  if (first && start < first) start = first;
+  const ev = [];
+  syms.forEach((s, k) => { const { D } = INST[s]; for (let i = S[s].warm; i < D.length && D[i] <= end; i++) ev.push([D[i], k, s, i]); });
+  ev.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]);
+  let started = false, xu = 0, X = 0, nextTop = null, dep = 0, taken = 0, skipped = 0, sells = 0, tpSells = 0, held = 0;
+  const flows = [], days = [], last = {}, bhU = {}, bhCash = {}, lots = [], pend = {};
+  syms.forEach(s => bhCash[s] = cap / syms.length);
+  const eqNow = () => xu * X + lots.reduce((a, t) => a + t.u * last[t.s], 0);
+  const buy = (s, i, price) => {
+    const rk = lots.filter(t => t.s === s).length, lot = 0.025 * eqNow() * [1, 1.625, 2.625][Math.min(rk, 2)];
+    if (started && xu * X >= lot - 1e-9) { xu -= lot / X; lots.push({ s, e: i, px: price, u: lot / price, arm: 0 }); taken++; } else if (started) skipped++;
+  };
+  const sell = (t, price, i) => { xu += t.u * price / X; sells++; held += i - t.e; if (price >= t.px * 1.2 - 1e-9) tpSells++; };
+  for (let j = 0; j < ev.length; j++) {
+    const [day, , s, i] = ev[j], I = INST[s], st = S[s];
+    if (!started && day >= start) { started = true; X = xp(day); xu = cap / X; nextTop = nextTopup(day); flows.push([day, -cap]); }
+    if (started) {
+      X = xp(day);
+      if (topup > 0 && day >= nextTop) {
+        xu += topup / X; dep += topup; flows.push([day, -topup]); nextTop = nextTopup(day.slice(0, 8) + "28");
+        for (const b of syms) if (b in bhU) bhU[b] += topup / syms.length / last[b]; else bhCash[b] += topup / syms.length;
+      }
+      if (!(s in bhU)) { bhU[s] = bhCash[s] / I.C[i]; delete bhCash[s]; }
+    }
+    if (strategy === "ma") {
+      last[s] = I.C[i];
+      if (st.fall[i]) for (let k = lots.length - 1; k >= 0; k--) { const t = lots[k]; if (t.s === s && I.C[i] > t.px) { sell(t, I.C[i], i); lots.splice(k, 1); } }
+      if (st.both[i] && !st.both[i - 1]) buy(s, i, I.C[i]);
+    } else {
+      if (pend[s]) { pend[s] = false; last[s] = I.O[i]; buy(s, i, I.O[i]); }
+      for (let k = lots.length - 1; k >= 0; k--) {
+        const t = lots[k]; if (t.s !== s || t.e === i) continue;
+        const tp = t.px * 1.2, mid = st.mid[i];
+        let px = null;
+        // A gap through either level fills at the open; when both levels trade inside one bar, the one nearer the open is taken as hit first.
+        if (I.O[i] >= tp) px = I.O[i];
+        else if (t.arm === 2 && I.O[i] <= mid) px = I.O[i];
+        else {
+          const hitTp = I.H[i] >= tp, hitMid = t.arm === 2 && I.L[i] <= mid;
+          if (hitTp && hitMid) px = tp - I.O[i] <= I.O[i] - mid ? tp : mid; else if (hitTp) px = tp; else if (hitMid) px = mid;
+        }
+        if (px !== null && px > t.px) { sell(t, px, i); lots.splice(k, 1); continue; }
+        if (px !== null) t.arm = 0;
+        if (t.arm === 0 && I.C[i] > st.up[i]) t.arm = 1; else if (t.arm === 1 && I.C[i] < st.up[i]) t.arm = 2;
+      }
+      // The entry bar's close counts towards arming: the lot was bought at that bar's open.
+      for (const t of lots) if (t.s === s && t.e === i) { if (I.C[i] > st.up[i]) t.arm = 1; }
+      last[s] = I.C[i];
+      if (st.sig[i]) pend[s] = true;
+    }
+    if (started && (j === ev.length - 1 || ev[j + 1][0] !== day)) {
+      let bh = 0; for (const [b, u] of Object.entries(bhU)) bh += u * last[b]; for (const v of Object.values(bhCash)) bh += v;
+      days.push({ day, eq: eqNow(), bh, dep, open: lots.length, inv: lots.reduce((a, t) => a + t.u * last[t.s], 0) }); dep = 0;
+    }
+  }
+  if (!days.length) return null;
+  const endRow = days[days.length - 1];
+  const maxDD = key => { let paid = cap, peak = -Infinity, fall = 0, m = 0; for (const d of days) { paid += d.dep; const p = d[key] - paid; peak = Math.max(peak, p); if (peak - p > fall && paid > 0) { fall = peak - p; m = fall / paid; } } return m; };
+  return {
+    irr: xirr(flows.concat([[endRow.day, endRow.eq]])), bhIrr: xirr(flows.concat([[endRow.day, endRow.bh]])),
+    dd: 100 * maxDD("eq"), bhDd: 100 * maxDD("bh"), taken, skipped, sells, tpShare: sells ? 100 * tpSells / sells : 0, hold: sells ? held / sells : 0, open: endRow.open,
+    inv: 100 * days.reduce((a, d) => a + (d.eq > 0 ? d.inv / d.eq : 0), 0) / days.length, start: days[0].day, end: endRow.day,
+  };
+}
+
+function xirr(flows) {
+  const t0 = new Date(flows[0][0]), cf = flows.map(([d, v]) => [(new Date(d) - t0) / (365 * 864e5), v]);
+  if (cf[cf.length - 1][0] <= 0) return NaN;
+  const npv = r => cf.reduce((a, [t, v]) => a + v / Math.pow(1 + r, t), 0);
+  let lo = -0.99, hi = 10; for (let k = 0; k < 200; k++) { const m = (lo + hi) / 2; npv(m) > 0 ? lo = m : hi = m; }
+  return 100 * (lo + hi) / 2;
+}
+
+const ACCOUNTS = [{ cap: 500, topup: 500 }, { cap: 20000, topup: 500 }];
+const BEAR = [["Oct 2007 – Mar 2009", "2007-10-01", "2009-03-31"], ["2008", "2008-01-01", "2008-12-31"], ["2011", "2011-01-01", "2011-12-31"], ["Aug 2015 – Feb 2016", "2015-08-01", "2016-02-29"], ["2018", "2018-01-01", "2018-12-31"], ["2020", "2020-01-01", "2020-12-31"], ["2022", "2022-01-01", "2022-12-31"]];
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+const f1 = v => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1), sg = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1);
+function grid(strategy, syms, years) {
+  const R = years.flatMap(y => ACCOUNTS.map(a => run(strategy, syms, { start: `${y}-01-01`, ...a }))).filter(Boolean);
+  return { R, irr: avg(R.map(r => r.irr)), gap: avg(R.map(r => r.irr - r.bhIrr)), beats: R.filter(r => r.irr > r.bhIrr).length, n: R.length, dd: avg(R.map(r => r.dd)), worst: Math.max(...R.map(r => r.dd)), taken: avg(R.map(r => r.taken)), sells: avg(R.map(r => r.sells)), tpShare: avg(R.map(r => r.tpShare)), hold: avg(R.map(r => r.hold)), open: avg(R.map(r => r.open)), inv: avg(R.map(r => r.inv)), bhIrr: avg(R.map(r => r.bhIrr)), bhDd: avg(R.map(r => r.bhDd)) };
+}
+const cell = g => `${f1(g.irr)} · ${sg(g.gap)} · ${g.beats}/${g.n} · ${g.dd.toFixed(1)}% / ${Math.round(g.worst)}%`;
+
+const STRATS = flags.includes("--check") ? [["MA slope", "ma"]] : [["MA slope (ADR 0007)", "ma"], ["High-Low Bands", "hlb"]];
+console.log("D1, start years 2017/2020/2022/2025 × two accounts. XIRR · gap · beats B&H · drawdown / worst; then buys, sells, open lots at end, avg invested");
+for (const [name, k] of STRATS) {
+  const gs = Object.entries(LISTS).map(([ln, syms]) => [ln, grid(k, syms, [2017, 2020, 2022, 2025])]);
+  console.log(`| ${name} | ${gs.map(([, g]) => cell(g)).join(" | ")} | ${sg(avg(gs.map(([, g]) => g.gap)))} · ${gs.reduce((a, [, g]) => a + g.beats, 0)}/${gs.reduce((a, [, g]) => a + g.n, 0)} |`);
+  for (const [ln, g] of gs) console.log(`    ${ln}: buys ${g.taken.toFixed(0)} sells ${g.sells.toFixed(0)} (${g.tpShare.toFixed(0)}% at +20% or more, ${g.hold.toFixed(0)} bars held) open ${g.open.toFixed(0)} invested ${g.inv.toFixed(0)}% · B&H ${f1(g.bhIrr)} / ${g.bhDd.toFixed(1)}%`);
+}
+console.log("\nSolid mix, 18 runs (2017–2025):");
+for (const [name, k] of STRATS) { const g = grid(k, SOLID, [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]); console.log(`| ${name} | ${f1(g.irr)} | ${sg(g.gap)} | ${g.beats}/${g.n} | ${g.dd.toFixed(1)}% / ${Math.round(g.worst)}% |`); }
+console.log("\nBear windows, averaged over windows and both accounts. XIRR (gap) / drawdown; 2008 XIRR on the solid mix");
+for (const [name, k] of STRATS) {
+  const cells = Object.entries(LISTS).map(([ln, syms]) => {
+    // A list whose warm-up ends after a window has no run there, so that window drops out of its average.
+    const W = BEAR.map(([, a, b]) => ACCOUNTS.map(acc => run(k, syms, { start: a, end: b, ...acc })).filter(r => r && r.end > r.start));
+    const ok = W.flat();
+    return { ln, irr: avg(ok.map(r => r.irr)), gap: avg(ok.map(r => r.irr - r.bhIrr)), dd: avg(ok.map(r => r.dd)), y2008: ln === "Solid 20" ? avg(W[1].map(r => r.irr)) : null, starts: W.map(w => w[0]?.start) };
+  });
+  console.log(`| ${name} | ${cells.map(c => `${f1(c.irr)} (${sg(c.gap)}) / ${c.dd.toFixed(1)}%`).join(" | ")} | 2008: ${f1(cells[0].y2008)} |`);
+  if (flags.includes("--check")) for (const c of cells) console.log("   ", c.ln, "window starts", c.starts.join(" "));
+}

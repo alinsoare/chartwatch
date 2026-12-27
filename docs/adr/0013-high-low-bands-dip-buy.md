@@ -1,0 +1,85 @@
+# ADR 0013: High-Low Bands dip buys on D1
+
+**Status:** not adopted. Buying bullish D1 bars that dip below the lower High-Low Band while SMA70 rises trails buy & hold in 23 of 24 D1 runs, by 6.8 points a year, and trails MA slope (ADR 0007) on every list. The signal is rare: on the solid mix only 18% of equity is invested on average. It loses less in bear windows, but mostly because it is out of the market.
+
+## Context
+
+High-Low Bands, as drawn on Yahoo Finance's charts, put a band a fixed percentage above and below a triangular moving average. A bar whose low pokes under the lower band while the trend is still up looks like a buyable dip. The upper band marks a stretched rally, so a fall back from it towards the median looks like a natural exit. This tests that idea as a full portfolio strategy against ADR 0007's setup.
+
+## Decision
+
+Indicator, as Yahoo (ChartIQ) computes it, with its defaults:
+- **Period** 10, **shift** 5%.
+- **Upper band** = TMA(high) × 1.05, **median** = TMA(close), **lower band** = TMA(low) × 0.95.
+- **TMA(n)** = SMA over ⌊n/2⌋+1 bars of an SMA over ⌈n/2⌉ bars, so it spans n bars.
+
+Rules, D1 only:
+- **Buy signal:** a bar with close > open, low < lower band, and SMA70 above its value on the previous bar.
+- **Entry:** the next bar's open, on every signal, including consecutive signal bars.
+- **Exit, whichever comes first:**
+  - **Take-profit:** +20% over the lot's entry. It fills at the target, or at the open when the bar gaps above it.
+  - **Median exit:** armed once a bar after entry closes above the upper band and a later bar closes back below it. It then exits on the first later bar whose low reaches the median, filled at the median or at the open on a gap down.
+  - Neither exit fires on the entry bar. When both levels trade inside one bar, the one nearer the open counts as hit first.
+- **Losers are held:** a median touch below the entry price does not sell. It disarms the exit, which then needs a new close above the upper band and back below it.
+
+Account, as in ADR 0007 and 0011:
+- **Lots:** 2.5% of equity, ×1 / 1.625 / 2.625 by the instrument's open-lot count.
+- **Cash:** idle cash sits in XEON, and a lot XEON cannot fund is skipped.
+- **Costs:** no tax and no fees.
+
+Runs:
+- **Lists:** the solid mix (20), the half (32) and all 89.
+- **D1:** start years 2017, 2020, 2022 and 2025, each with €500 and with €20,000 to start, both topping up €500 a month, to 2026-12-18. The solid mix also gets the start years in between, for 18 runs.
+- **Bear windows:** the 7 windows of ADR 0007's "Dropping the slow MA", with both account setups.
+- **Baselines:** buy & hold, and ADR 0007's setup with the 3/2 rule.
+- **Warm-up:** the rules need 72 bars, against 1,502 for MA slope, so instruments join earlier and buy & hold includes them earlier too. The gap over buy & hold is the fair comparison, not raw XIRR.
+
+Data and tool:
+- **Closes and XEON:** from `docs/backtests/ma-slope-portfolio.html`, so the baseline matches that page.
+- **Open, high and low:** Yahoo D1, fetched with `tools/fetch_d1_ohlc.py` and rescaled to the page close of the same day. Yahoo's unadjusted series has quote-unit changes on a few instruments, such as LYBK.DE.
+- **Tool:** `tools/high_low_bands_backtest.mjs`. It reproduces ADR 0011's MA slope rows to within 0.1 point of XIRR. The half beats buy & hold in 4/8 runs here, against 3/8 there.
+
+## Findings
+
+D1. Each cell gives XIRR · gap over buy & hold · runs beating B&H · drawdown / worst:
+
+| Strategy | Solid 20 | Half 32 | All 89 | All three: gap · beats |
+|---|---|---|---|---|
+| MA slope (ADR 0007) | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 11.0 · −0.2 · 4/8 · 14.3% / 18% | 13.2 · +0.5 · 5/8 · 19.5% / 27% | +1.2 · 17/24 |
+| High-Low Bands | 6.3 · −12.3 · 0/8 · 8.4% / 10% | 7.5 · −4.5 · 0/8 · 5.0% / 9% | 11.1 · −3.7 · 1/8 · 25.3% / 35% | −6.8 · 1/24 |
+
+Trading per run, averaged:
+
+| List | Buys | Sells | Sold at +20% | Bars held | Open at end | Invested |
+|---|---|---|---|---|---|---|
+| Solid 20 | 100 | 85 | 37% | 89 | 15 | 18% |
+| Half 32 | 79 | 65 | 43% | 156 | 14 | 22% |
+| All 89 | 340 | 296 | 33% | 114 | 44 | 78% |
+
+For comparison, MA slope buys 265, 253 and 359 times per run and keeps 75–93% invested.
+
+The solid mix on D1 over all 18 runs (start years 2017–2025):
+
+| Strategy | XIRR | Gap | Beats B&H | Drawdown / worst |
+|---|---|---|---|---|
+| MA slope | 20.2 | +2.4 | 18/18 | 17.6% / 28% |
+| High-Low Bands | 6.3 | −12.6 | 0/18 | 8.5% / 10% |
+
+Bear windows on D1, averaged over the windows and both accounts. Each cell gives XIRR (gap) / drawdown; the solid mix also shows 2008's XIRR:
+
+| Strategy | Solid 20 | Solid 20, 2008 | Half 32 (from 2015) | All 89 |
+|---|---|---|---|---|
+| MA slope | −2.8 (−2.3) / 8.8% | −8.0 | −2.0 (+0.7) / 5.4% | −8.1 (−6.8) / 16.3% |
+| High-Low Bands | 1.7 (+3.8) / 5.4% | −5.1 | −0.9 (+2.9) / 2.4% | 0.5 (+3.0) / 10.6% |
+
+- **The dip is too rare on solid instruments.**
+  - A low 5% under the smoothed lows while SMA70 still rises needs a sharp drop inside an uptrend. SXR8.DE (S&P 500) gave 3 signals from 2014 to 2026.
+  - On the solid mix and the half, about four fifths of equity sits in XEON, so the strategy earns little more than XEON whatever its trades do.
+- **The broad list trades, but with losses held.** All 89 trades almost as often as MA slope and is 78% invested, but it still trails buy & hold by 3.7 points, with the deepest drawdowns tested (25% / 35%). Held losers pile up there: 44 lots are open at the end.
+- **The exits work as designed but cap the winners.** About a third of sales hit +20%. The rest leave on the median after a stretch above the upper band, always below +20%, since the take-profit would have fired first. MA slope instead rides a trend until SMA70 turns.
+- **Bear windows look better only because the money is idle.** The gap over buy & hold is positive in every list, and 2008 loses −5.1% against −8.0%. The same low exposure costs 12 points a year on the solid mix in full windows.
+
+## Consequences
+
+- ADR 0007's MA-slope signals stay, and the pages are unchanged.
+- To be reconsidered, the dip needs to fire more often on solid instruments, for example with a smaller shift. Even then the +20% cap and the median exit would have to hold up against MA slope's trend exit.
