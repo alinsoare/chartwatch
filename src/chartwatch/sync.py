@@ -63,12 +63,19 @@ class SyncRunner:
         self._lock = threading.Lock()
         self._state_lock = threading.Lock()
         self._progress = SyncProgress()
+        self._completed_runs = 0
         self._db_path = db_path
         self._catalog_path = catalog_path
 
     @property
     def running(self) -> bool:
         return self._progress.running
+
+    @property
+    def completed_runs(self) -> int:
+        """Monotonic count of finished runs; unlike progress, never reset at run start."""
+        with self._state_lock:
+            return self._completed_runs
 
     def snapshot(self) -> dict:
         with self._state_lock:
@@ -141,6 +148,7 @@ class SyncRunner:
             self._progress.running = False
             self._progress.current = None
             self._progress.finished_utc = _now_iso()
+            self._completed_runs += 1
             return self._progress
 
     def _sync_symbol(

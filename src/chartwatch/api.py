@@ -70,25 +70,13 @@ def screener_scores_payload() -> dict:
 
 
 _ma_slope_lock = threading.Lock()
-_ma_slope_cache: tuple[str | None, dict] | None = None
-_last_finished: str | None = None
+_ma_slope_cache: tuple[int, dict] | None = None
 
 
 def reset_ma_slope_cache() -> None:
-    global _ma_slope_cache, _last_finished
+    global _ma_slope_cache
     with _ma_slope_lock:
         _ma_slope_cache = None
-        _last_finished = None
-
-
-def _sync_epoch() -> str | None:
-    # The runner resets finished_utc to None when a run starts, so the last
-    # non-None value is kept: only a completed run changes the epoch.
-    global _last_finished
-    finished = runner.snapshot()["finished_utc"]
-    if finished is not None:
-        _last_finished = finished
-    return _last_finished
 
 
 @app.get("/data/ma-slope-signals.json")
@@ -96,7 +84,7 @@ def ma_slope_signals_payload() -> dict:
     global _ma_slope_cache
     # Held across the build so concurrent requests share one 50 MB computation.
     with _ma_slope_lock:
-        epoch = _sync_epoch()
+        epoch = runner.completed_runs
         if _ma_slope_cache is not None and _ma_slope_cache[0] == epoch:
             return _ma_slope_cache[1]
         instruments = load_catalog()
