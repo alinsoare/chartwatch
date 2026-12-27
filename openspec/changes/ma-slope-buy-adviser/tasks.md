@@ -25,10 +25,10 @@
 
 ## 4. Chart and page wiring (seam `chart-ui`)
 
-- [ ] 4.1 Extend `web/indicators/registry.js` with `render: "overlay"` (`lines` plus optional `drawables`), refusing unknown kinds and mismatched results with an error naming the indicator; verify with 4.4
-- [ ] 4.2 Create `web/indicators/ma-slope.js` registering `ma-slope` / `MA slope` with `minBars` 1505 on top of `ma-slope-signal.js`: SMA 70 and SMA 1500 lines with whitespace gaps, a ▲ `label` drawable below each reported signal bar's low in the bullish colour; import it in `web/app.js`; verify with 4.4
+- [x] 4.1 Extend `web/indicators/registry.js` with `render: "overlay"` (`lines` plus optional `drawables`), refusing unknown kinds and mismatched results with an error naming the indicator; verify with 4.4
+- [x] 4.2 Create `web/indicators/ma-slope.js` registering `ma-slope` / `MA slope` with `minBars` 1505 on top of `ma-slope-signal.js`: SMA 70 and SMA 1500 lines with whitespace gaps, a ▲ `label` drawable below each reported signal bar's low in the bullish colour; import it in `web/app.js`; verify with 4.4
 - [ ] 4.3 In `web/app.js` render overlay lines as `LineSeries` on pane 0 with `autoscaleInfoProvider: () => null` and no last-value or price line, removed on disable; load `data/ma-slope-signals.json` after the catalog in `boot()` and after each completed sync with a request counter that drops late responses; render the buy-signal line in each row, wire `#signal-timeframe` (persist, re-render, re-sort, no fetch) and reset it to D1 in `clearSidebarFilters`; add the select and the `Most recent buy signal` option to `web/index.html` and the line style to `web/styles.css`; verify with 4.4 and 5.2
-- [ ] 4.4 Add `tests/js/run_ma_slope_indicator.mjs`: registry accepts overlay and refuses unknown or mismatched kinds; `MA slope` returns two lines and only ▲ drawables at the reported signal bars; 1,504 displayed bars give the standard warning naming 1,505 and no output; a slice cut inside a run draws no ▲ at its first evaluable bar and every ▲ matches the full-series signal; the newest bar has line values and no ▲; verify `node tests/js/run_ma_slope_indicator.mjs` exits 0
+- [x] 4.4 Add `tests/js/run_ma_slope_indicator.mjs`: registry accepts overlay and refuses unknown or mismatched kinds; `MA slope` returns two lines and only ▲ drawables at the reported signal bars; 1,504 displayed bars give the standard warning naming 1,505 and no output; a slice cut inside a run draws no ▲ at its first evaluable bar and every ▲ matches the full-series signal; the newest bar has line values and no ▲; verify `node tests/js/run_ma_slope_indicator.mjs` exits 0
 
 ## 5. ADR and integration
 
