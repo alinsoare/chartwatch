@@ -2,7 +2,7 @@
 // High-Low Bands buy/exit rules against the MA slope setup (docs/adr/0013), on the D1 grid of docs/adr/0011.
 // Closes, XEON and the lists come from docs/backtests/ma-slope-portfolio.html so the baseline matches that page;
 // open/high/low come from a Yahoo D1 file written by tools/fetch_d1_ohlc.py.
-// Usage: node tools/high_low_bands_backtest.mjs <ohlc.json> [--check | --atr]
+// Usage: node tools/high_low_bands_backtest.mjs <ohlc.json> [--check | --atr | --mavol]
 import fs from "node:fs";
 
 const PAGE = new URL("../docs/backtests/ma-slope-portfolio.html", import.meta.url);
@@ -47,15 +47,37 @@ const tma = (x, n) => smaOf(sma(x, Math.ceil(n / 2)), Math.floor(n / 2) + 1);
 const firstMonday = (y, mo) => { const d = new Date(Date.UTC(y, mo, 1)); d.setUTCDate(1 + (8 - d.getUTCDay()) % 7); return d.toISOString().slice(0, 10); };
 const nextTopup = day => { const y = +day.slice(0, 4), mo = +day.slice(5, 7) - 1, f = firstMonday(y, mo); return f >= day ? f : firstMonday(mo === 11 ? y + 1 : y, (mo + 1) % 12); };
 
-// MA slope 70/1500 with the 3/2 rule (docs/adr/0007): buy on the rising edge of both SMAs up 3 bars with fast > slow; sell profitable lots when SMA70 has fallen 2 bars.
-function maSlope(s) {
-  const { C } = INST[s], N = C.length, cs = [0];
+// MA slope 70/1500 with the 3/2 rule (docs/adr/0007): buy on the rising edge of both SMAs up 3 bars with fast > slow; sell profitable lots when the fast SMA has fallen 2 bars.
+// "ma-vol:A" sets each instrument's fast length monthly to 70 × (ATR_REF / ATR%)^A, clamped to 35–140, from the trailing 250-bar mean true range as % of close.
+const trPct = s => { const { H, L, C } = INST[s]; return Array.from(C, (c, i) => 100 * (i ? Math.max(H[i], C[i - 1]) - Math.min(L[i], C[i - 1]) : H[i] - L[i]) / c); };
+const ATR_REF = (() => {
+  // Median over the solid mix of each instrument's mean true range up to 2021, so the reference uses no test-period data.
+  const v = SOLID.filter(s => INST[s]).map(s => { const t = trPct(s), D = INST[s].D, xs = t.filter((_, i) => D[i] >= "2010-01-01" && D[i] <= "2021-12-31"); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN; }).filter(Number.isFinite).sort((a, b) => a - b);
+  return v[v.length >> 1];
+})();
+const MA = new Map();
+function maSlope(s, alpha = null) {
+  const key = s + "|" + alpha; if (MA.has(key)) return MA.get(key);
+  const { C, D } = INST[s], N = C.length, cs = [0];
   for (const v of C) cs.push(cs[cs.length - 1] + v);
   const sm = (n, i) => i + 1 - n < 0 ? NaN : (cs[i + 1] - cs[i + 1 - n]) / n;
   const run = (n, i, k, d) => { for (let j = 0; j < k; j++) if (!(d * (sm(n, i - j) - sm(n, i - j - 1)) > 0)) return false; return true; };
-  const both = new Uint8Array(N), fall = new Uint8Array(N);
-  for (let i = 1501; i < N; i++) { both[i] = run(1500, i, 3, 1) && run(70, i, 3, 1) && sm(70, i) > sm(1500, i); fall[i] = run(70, i, 2, -1); }
-  return { warm: 1502, both, fall };
+  const len = new Int16Array(N).fill(70);
+  if (alpha !== null) {
+    const t = trPct(s), ct = [0]; for (const v of t) ct.push(ct[ct.length - 1] + v);
+    let n = 70;
+    for (let i = 0; i < N; i++) {
+      if (i === 0 || D[i].slice(0, 7) !== D[i - 1].slice(0, 7)) { const w = Math.min(250, i + 1), atr = (ct[i + 1] - ct[i + 1 - w]) / w; n = Math.max(35, Math.min(140, Math.round(70 * Math.pow(ATR_REF / atr, alpha)))); }
+      len[i] = n;
+    }
+  }
+  // Both the edge and the fall test use the current bar's length for every comparison, so a monthly length change cannot fake a rise or a fall.
+  const both = (n, i) => run(1500, i, 3, 1) && run(n, i, 3, 1) && sm(n, i) > sm(1500, i);
+  const edge = new Uint8Array(N), fall = new Uint8Array(N);
+  for (let i = 1502; i < N; i++) { const n = len[i]; edge[i] = both(n, i) && !both(n, i - 1); fall[i] = run(n, i, 2, -1); }
+  const out = { warm: 1502, edge, fall, len };
+  MA.set(key, out);
+  return out;
 }
 
 // Strategy ids: "hlb" (fixed 5% shift, +20% take-profit), "-notp" drops the take-profit, "-atr:K" sets the shift per bar to K × ATR(20) as % of close.
@@ -80,7 +102,7 @@ function hlBands(s, k = null, period = 10, shift = 5) {
 
 function run(strategy, syms, { start, end = "9999", cap, topup }) {
   syms = syms.filter(s => INST[s]);
-  const P = strategy === "ma" ? null : parse(strategy), S = Object.fromEntries(syms.map(s => [s, P ? hlBands(s, P.k) : maSlope(s)]));
+  const isMa = strategy.startsWith("ma"), P = isMa ? null : parse(strategy), S = Object.fromEntries(syms.map(s => [s, P ? hlBands(s, P.k) : maSlope(s, strategy.startsWith("ma-vol:") ? +strategy.slice(7) : null)]));
   const first = syms.map(s => INST[s].D[S[s].warm]).filter(Boolean).sort()[0];
   if (first && start < first) start = first;
   const ev = [];
@@ -106,10 +128,10 @@ function run(strategy, syms, { start, end = "9999", cap, topup }) {
       }
       if (!(s in bhU)) { bhU[s] = bhCash[s] / I.C[i]; delete bhCash[s]; }
     }
-    if (strategy === "ma") {
+    if (isMa) {
       last[s] = I.C[i];
       if (st.fall[i]) for (let k = lots.length - 1; k >= 0; k--) { const t = lots[k]; if (t.s === s && I.C[i] > t.px) { sell(t, I.C[i], i); lots.splice(k, 1); } }
-      if (st.both[i] && !st.both[i - 1]) buy(s, i, I.C[i]);
+      if (st.edge[i]) buy(s, i, I.C[i]);
     } else {
       if (pend[s]) { pend[s] = false; last[s] = I.O[i]; buy(s, i, I.O[i]); }
       for (let k = lots.length - 1; k >= 0; k--) {
@@ -165,6 +187,31 @@ function grid(strategy, syms, years) {
 }
 const cell = g => `${f1(g.irr)} · ${sg(g.gap)} · ${g.beats}/${g.n} · ${g.dd.toFixed(1)}% / ${Math.round(g.worst)}%`;
 
+if (flags.includes("--mavol")) {
+  const AS = [-1, -0.5, 0, 0.5, 1];
+  console.log(`ATR_REF (solid mix median mean true range, 2010–2021) = ${ATR_REF.toFixed(2)}%`);
+  const sum = R => ({ irr: avg(R.map(r => r.irr)), gap: avg(R.map(r => r.irr - r.bhIrr)), beats: R.filter(r => r.irr > r.bhIrr).length, n: R.length, dd: avg(R.map(r => r.dd)), worst: Math.max(...R.map(r => r.dd)) });
+  console.log("Train: starts 2017–2019 to 2021-12-31. Test: starts 2022–2025 to 2026-12-18. Cells XIRR · gap · beats · drawdown / worst");
+  for (const a of AS) {
+    const id = `ma-vol:${a}`;
+    const tr = Object.values(LISTS).map(sy => sum([2017, 2018, 2019].flatMap(y => ACCOUNTS.map(ac => run(id, sy, { start: `${y}-01-01`, end: "2021-12-31", ...ac }))).filter(Boolean)));
+    const te = Object.values(LISTS).map(sy => grid(id, sy, [2022, 2023, 2024, 2025]));
+    console.log(`| α=${a} | train ${sg(avg(tr.map(g => g.gap)))} | test ${sg(avg(te.map(g => g.gap)))} · ${te.reduce((x, g) => x + g.beats, 0)}/24 | ${te.map(cell).join(" | ")} |`);
+    console.log(`    train per list: ${tr.map(cell).join(" | ")}`);
+  }
+  console.log("\nFull grid (2017/2020/2022/2025):");
+  for (const a of AS) { const gs = Object.values(LISTS).map(sy => grid(`ma-vol:${a}`, sy, [2017, 2020, 2022, 2025])); console.log(`| α=${a} | ${gs.map(cell).join(" | ")} | ${sg(avg(gs.map(g => g.gap)))} · ${gs.reduce((x, g) => x + g.beats, 0)}/24 |`); }
+  console.log("\nSolid mix 18 runs:");
+  for (const a of AS) { const g = grid(`ma-vol:${a}`, SOLID, [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]); console.log(`| α=${a} | ${cell(g)} |`); }
+  console.log("\nBear windows:");
+  for (const a of AS) {
+    const cs = Object.entries(LISTS).map(([ln, sy]) => { const W = BEAR.map(([, x, y]) => ACCOUNTS.map(ac => run(`ma-vol:${a}`, sy, { start: x, end: y, ...ac })).filter(r => r && r.end > r.start)); const ok = W.flat(); return { irr: avg(ok.map(r => r.irr)), gap: avg(ok.map(r => r.irr - r.bhIrr)), dd: avg(ok.map(r => r.dd)), y8: ln === "Solid 20" ? avg(W[1].map(r => r.irr)) : null }; });
+    console.log(`| α=${a} | ${cs.map(c => `${f1(c.irr)} (${sg(c.gap)}) / ${c.dd.toFixed(1)}%`).join(" | ")} | 2008: ${f1(cs[0].y8)} |`);
+  }
+  const lenAt = (s, a) => { const m = maSlope(s, a), D = INST[s].D; const i = D.length - 1; return m.len[i]; };
+  console.log("\nFast length on the last bar, α=1 / α=−1: " + ["SXR8.DE", "VWCE.DE", "EXH9.DE", "MSF.DE", "ASML.AS", "AMD.DE", "NVD.DE", "S0LR.DE", "9MD.F"].filter(s => INST[s]).map(s => `${s} ${lenAt(s, 1)}/${lenAt(s, -1)}`).join(", "));
+  process.exit(0);
+}
 if (flags.includes("--atr")) {
   // k is chosen on runs that end before 2022 and judged on runs that start in 2022 or later, so the reported test figures are out of sample.
   const KS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];

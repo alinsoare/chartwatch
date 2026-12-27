@@ -1399,6 +1399,33 @@ Before 2015 only 6 members have data, so the early windows say little about the 
 - **Results lean on a few winners.** From 2017 and 2020 with €20,000, the largest gains come from the gold-miners ETF, ASML, silver, Murata, Advantest, Rheinmetall, Alphabet and Meta. The largest loss is Carrefour, at −€4.8k to −€5.6k.
 - **Against the solid mix,** the own list gives a larger lead over buy & hold for about twice the drawdown, and loses more in bear windows.
 
+### Volatility-scaled fast MA length
+
+The fast length was set per instrument from its volatility, so calm ETFs get a longer line than volatile stocks, or the reverse. Fast length = 70 × (1.43% / ATR%)^α, rounded and clamped to 35–140:
+- **ATR%:** the mean true range as a share of the close over the trailing 250 bars, recomputed at each month's first bar.
+- **Reference:** 1.43% is the solid mix's median of that measure over 2010–2021.
+- **Slope tests:** the buy edge and the fall test compare the line at the bar's own length, so a monthly length change cannot fake a rise or a fall.
+- **Unchanged:** SMA1500, the 3/2 rule, and one line for both buy and sell (see "Separate buy and sell MAs").
+
+On the last bar, α = +1 gives SXR8.DE 97 and AMD.DE 35, and α = −1 gives 51 and 140. α = 0 is the current setup.
+
+α was chosen on runs that start in 2017–2019 and end on 2021-12-31, and judged on runs that start in 2022–2025, 8 per list, to 2026-12-18. It uses the D1 OHLC and tool of ADR 0013 (`tools/high_low_bands_backtest.mjs --mavol`), with 2.5% lots, rungs, no tax and both account setups. Gaps are averaged over the three lists:
+
+| α | Train gap | Test gap · beats | Full grid gap · beats | Solid mix, 18 runs | Bear windows, solid mix / 2008 |
+|---|---|---|---|---|---|
+| −1 | +4.3 | −0.3 · 12/24 | 0.0 · 10/24 | 14.6 · −3.1 · 0/18 · 19.7% / 30% | −1.8 / −2.5 |
+| −0.5 | +1.5 | −0.9 · 8/24 | −1.0 · 8/24 | 14.8 · −2.9 · 0/18 · 14.2% / 21% | 0.1 / −1.3 |
+| 0 (current) | +1.6 | +1.5 · 16/24 | +1.2 · 17/24 | 20.2 · +2.4 · 18/18 · 17.6% / 28% | −2.8 / −8.0 |
+| +0.5 | −0.2 | 0.0 · 11/24 | +0.2 · 12/24 | 17.2 · −0.6 · 7/18 · 21.9% / 31% | −3.8 / −6.4 |
+| +1 | 0.0 | 0.0 · 12/24 | −0.3 · 9/24 | 17.7 · 0.0 · 13/18 · 24.1% / 37% | −1.3 / −7.9 |
+
+- **A longer line on calm instruments and a shorter one on volatile ones (α > 0) loses the solid mix's edge.**
+  - The solid mix falls from 20.2% to about 17.5%, beating buy & hold in 7–13 of 18 runs instead of 18. Average drawdown rises from 18% to 22–24%.
+  - On a calm ETF the fast line's slope is already clean, so a longer line only adds lag. On a volatile stock a 35-bar line sells winners in ordinary pullbacks.
+- **The reverse (α < 0) wins training only through all 89.** There it gains 10–15 points of gap at 43–59% drawdowns. Out of sample it trails, and on the solid mix it beats buy & hold in none of 18 runs.
+- **α < 0 is gentler in bear windows** (2008: −1.3 and −2.5 against −8.0). The slow lines on volatile names skip failed rallies, but they cost about 5 points a year on the solid mix in full windows.
+- **SMA70 for every instrument stays.** It is the only setting near the top in training, testing and the full grid. As in "SMA 70/1500 on daily closes", the length is a portfolio choice, not a per-instrument one.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
