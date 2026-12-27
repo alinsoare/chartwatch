@@ -51,8 +51,9 @@ const state = {
   enabledIndicators: new Set(),
   syncPolling: null,
   screenerScores: {},
-  // null until loaded, and again after a failed load: rows then read "unavailable".
+  // "loading" until the first load settles: rows show no signal line then.
   signals: null,
+  signalsStatus: "loading",
   screenerScanning: false,
   screenerProgress: null,
   visibleCount: 0,
@@ -295,14 +296,20 @@ let signalsRequestSeq = 0;
 async function loadSignals() {
   const seq = ++signalsRequestSeq;
   let signals = null;
+  let failure = null;
   try {
     const data = await getJSON("data/ma-slope-signals.json");
     if (data && typeof data.symbols === "object" && data.symbols) signals = data.symbols;
-  } catch {
-    signals = null;
+    else failure = new Error("unexpected format");
+  } catch (error) {
+    failure = error;
   }
   if (seq !== signalsRequestSeq) return;
   state.signals = signals;
+  state.signalsStatus = signals ? "loaded" : "failed";
+  if (failure) {
+    reportError(new Error(`Could not load data/ma-slope-signals.json: ${failure.message}`));
+  }
   renderList();
 }
 
@@ -603,15 +610,17 @@ function renderList() {
         ${badges}
       </div>`;
     }
-    const signalText = buySignalLine(
-      state.signals ? state.signals[symbol.ticker] : null,
-      el.signalTimeframe.value,
-      Date.now(),
-    );
-    const signalLine = document.createElement("div");
-    signalLine.className = "symbol-signal" + (signalText.startsWith("▲") ? " buy" : "");
-    signalLine.textContent = signalText;
-    li.appendChild(signalLine);
+    if (state.signalsStatus !== "loading") {
+      const signalText = buySignalLine(
+        state.signals ? state.signals[symbol.ticker] : null,
+        el.signalTimeframe.value,
+        Date.now(),
+      );
+      const signalLine = document.createElement("div");
+      signalLine.className = "symbol-signal" + (signalText.startsWith("▲") ? " buy" : "");
+      signalLine.textContent = signalText;
+      li.appendChild(signalLine);
+    }
     li.addEventListener("click", () => select(symbol.ticker));
     el.list.appendChild(li);
   }
