@@ -275,6 +275,13 @@ function scanCode(file, code, root, fallback) {
     judge(m[2], m);
   }
   if (!fallback) {
+    for (const m of code.matchAll(/\b(?:from|import)(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*\n)*(["'`])([^"'`\n]*)\1/g)) {
+      if (m[1] === "`") {
+        violations.push({ file, specifier: m[2], reason: "template specifier" });
+      } else {
+        judge(m[2], m);
+      }
+    }
     const staticStarts = new Set(judgedRanges.map(([lo]) => lo));
     for (const m of code.matchAll(/\bimport\b(?![\w$-])/g)) {
       const meta = /^\s*\.\s*meta\b/.test(code.slice(m.index + m[0].length));
@@ -303,12 +310,12 @@ function scanCode(file, code, root, fallback) {
 }
 
 /* The comment-stripped scan reads statements and fails on anything it cannot
- * read. The unstripped scan is a conservative backstop: it judges static
- * statements in the raw text, and every other word-boundary `import` (except
- * `import.meta` and `import` followed by a word, which is prose or a static
- * import the loader gate covers) or `require` fails, whatever the stripper
- * misjudged, so commented-out mentions of calls fail closed too. The loader
- * gate below is the authoritative check for static imports. */
+ * read. The unstripped scan is a conservative backstop that does not depend on
+ * the stripper: it judges every quoted specifier following \`from\` or a bare
+ * \`import\`, with whitespace and comments in between, fails any other
+ * \`import\` (except \`import.meta\` and \`import\` before a word) and any
+ * \`require\`, so prose and commented-out mentions fail closed too. The loader
+ * gate below is the authoritative check for what actually loads. */
 function checkImportSource(file, source, root) {
   const stripped = scanCode(file, stripComments(source), root, true);
   const raw = scanCode(file, source, root, false);
@@ -385,6 +392,11 @@ function checkGraph(entry, root, read) {
   bad('const STARS = /\\/*/g;\nimport net from "node:net";\n/** probe */', "import after a regex literal with /*", "node:net");
   bad('const T = `${`//`}`; import net from "node:net";', "import after a nested template //", "node:net");
   bad('const T = `${`/*`}`;\nimport net from "node:net";\nconst U = `*/`;', "import after a nested template /*", "node:net");
+  bad('const SEP = /\\//; import net from /*x*/ "node:net";', "comment before the specifier", "node:net");
+  bad('const T = `${`//`}`; import net from /*x*/ "node:net";', "comment before the specifier after a nested template", "node:net");
+  bad('const SEP = /\\//; import n, * as m from /*x*/"node:net";', "default and namespace import with a comment", "node:net");
+  bad('const SEP = /\\//; export * from /*x*/ "node:net";', "export * with a comment", "node:net");
+  bad('const S=/\\//; import /*x*/ "node:net";', "side-effect import with a comment", "node:net");
   bad('const S = /\\//; function f(){ return import/**/("node:net"); }', "dynamic import with a comment after a regex literal");
   bad('const T = `${`//`}`; function f(){ return import/**/("node:net"); }', "dynamic import with a comment after a nested template");
   bad('const S = /\\//; function f(){ return import //x\n("node:net"); }', "dynamic import with a line comment");
@@ -413,7 +425,7 @@ import { appendFileSync } from "node:fs";
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const result = nextResolve(specifier, context);
-    appendFileSync(process.env.LOADER_GATE_LOG, JSON.stringify({ specifier, url: result.url }) + "\\n");
+    appendFileSync(process.env.LOADER_GATE_LOG, JSON.stringify({ specifier, url: result.url, parent: context.parentURL ?? null }) + "\\n");
     return result;
   },
 });
@@ -439,14 +451,15 @@ function runLoaderGate(script, root, workDir) {
     .filter(Boolean)
     .map((line) => JSON.parse(line));
   const violations = [];
-  for (const { specifier, url } of resolved) {
+  for (const { specifier, url, parent } of resolved) {
+    const file = parent && parent.startsWith("file:") ? fileURLToPath(parent) : null;
     if (url.startsWith("node:")) {
-      if (!ALLOWED_BUILTINS.has(url)) violations.push({ specifier, url });
+      if (!ALLOWED_BUILTINS.has(url)) violations.push({ file, specifier, url });
     } else if (url.startsWith("file:")) {
       const rel = path.relative(realRoot, fileURLToPath(url));
-      if (rel.startsWith("..") || path.isAbsolute(rel)) violations.push({ specifier, url });
+      if (rel.startsWith("..") || path.isAbsolute(rel)) violations.push({ file, specifier, url });
     } else {
-      violations.push({ specifier, url });
+      violations.push({ file, specifier, url });
     }
   }
   return { violations, resolved };
@@ -477,11 +490,13 @@ function runLoaderGate(script, root, workDir) {
       ["regex literal with //", 'const SEP = /\\//; import net from "node:net";'],
       ["regex literal with /*", 'const STARS = /\\/*/g;\nimport net from "node:net";\n/** probe */'],
       ["nested template", 'const T = `${`//`}`; import net from "node:net";'],
+      ["comment before the specifier", 'const SEP = /\\//; import net from /*x*/ "node:net";'],
+      ["export * with a comment", 'const SEP = /\\//; export * from /*x*/ "node:net";'],
     ]) {
       writeFileSync(copiedModule, `${moduleSource}\n${line}\n`);
       const r = runLoaderGate(copiedScript, copyRoot, dir);
-      if (!r.violations.some((v) => v.url === "node:net")) {
-        fail(`loader gate should reject node:net after ${label}: ${JSON.stringify(r.violations)}`);
+      if (!r.violations.some((v) => v.url === "node:net" && v.specifier === "node:net" && v.file && realpathSync(v.file) === realpathSync(copiedModule))) {
+        fail(`loader gate should reject node:net from the shared module after ${label}: ${JSON.stringify(r.violations)}`);
       }
       const staticResult = checkGraph(copiedScript, copyRoot, (f) => readFileSync(f, "utf8"));
       if (!staticResult.violations.some((v) => v.specifier === "node:net")) {
