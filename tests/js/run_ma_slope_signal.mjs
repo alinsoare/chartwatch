@@ -67,6 +67,8 @@ assertEqual(
   cs.push(110, 111, 112, 112);
   if (conditionAt(cs, 1603)) fail("condition should break at 1603");
   assertEqual(signalIndices(cs), [1600, 1702], "two runs fire twice");
+  const series = asSeries(cs);
+  assertEqual(latestSignal(series), { status: "buy", time: series[1702].t }, "latest signal is the later run");
 }
 
 // Failure: only two rising bars.
@@ -89,6 +91,26 @@ assertEqual(
     if (smaAt(cs, t, 70) > smaAt(cs, t, 1500)) fail(`fast<=slow fixture: SMA70 above SMA1500 at ${t}`);
   }
   assertEqual(signalIndices(cs), [], "fast at or below slow does not fire");
+}
+
+// Exact tie: both SMAs rise three bars running and SMA70 === SMA1500 is not above.
+{
+  const cs = [
+    ...closes(10, () => 100),
+    ...closes(1430, () => 103),
+    ...closes(67, () => 100),
+    135,
+    170,
+    205,
+    205,
+  ];
+  const t = 1509;
+  for (const k of [0, 1, 2]) {
+    if (!risesAt(cs, t - k, 70) || !risesAt(cs, t - k, 1500)) fail(`exact tie fixture: both SMAs rise at t-${k}`);
+  }
+  if (!(smaAt(cs, t, 70) === smaAt(cs, t, 1500))) fail("exact tie fixture: SMAs should be equal");
+  assertEqual(conditionAt(cs, t), false, "exact tie condition");
+  assertEqual(signalIndices(cs), [], "exact tie does not fire");
 }
 
 // Failure: a flat 0.1 series never rises.
@@ -210,8 +232,11 @@ assertEqual(
   const cs = closes(80, (i) => i);
   const sma = smaSeries(cs, 70);
   if (!Number.isNaN(sma[68])) fail(`SMA warm-up should be NaN, got ${sma[68]}`);
-  if (Math.abs(sma[69] - 34.5) > 1e-12) fail(`SMA at 69: ${sma[69]}`);
-  if (Math.abs(sma[79] - 44.5) > 1e-12) fail(`SMA on the newest bar: ${sma[79]}`);
+  if (!(Math.abs(sma[69] - 34.5) <= 1e-12)) fail(`SMA at 69: ${sma[69]}`);
+  if (!(Math.abs(sma[79] - 44.5) <= 1e-12)) fail(`SMA on the newest bar: ${sma[79]}`);
+  if (!(Math.abs(smaAt(cs, 69, 70) - 34.5) <= 1e-12)) fail(`smaAt at 69: ${smaAt(cs, 69, 70)}`);
+  assertEqual(risesAt(cs, 69, 70), null, "rising undefined before bar n");
+  assertEqual(risesAt(cs, 70, 70), true, "rising defined at bar n");
 }
 
 if (failures) {
