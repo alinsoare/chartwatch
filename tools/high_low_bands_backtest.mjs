@@ -102,7 +102,7 @@ function run(strategy, syms, { start, end = "9999", cap, topup }) {
       if (pend[s]) { pend[s] = false; last[s] = I.O[i]; buy(s, i, I.O[i]); }
       for (let k = lots.length - 1; k >= 0; k--) {
         const t = lots[k]; if (t.s !== s || t.e === i) continue;
-        const tp = t.px * 1.2, mid = st.mid[i];
+        const tp = strategy === "hlb-notp" ? Infinity : t.px * 1.2, mid = st.mid[i];
         let px = null;
         // A gap through either level fills at the open; when both levels trade inside one bar, the one nearer the open is taken as hit first.
         if (I.O[i] >= tp) px = I.O[i];
@@ -153,7 +153,7 @@ function grid(strategy, syms, years) {
 }
 const cell = g => `${f1(g.irr)} · ${sg(g.gap)} · ${g.beats}/${g.n} · ${g.dd.toFixed(1)}% / ${Math.round(g.worst)}%`;
 
-const STRATS = flags.includes("--check") ? [["MA slope", "ma"]] : [["MA slope (ADR 0007)", "ma"], ["High-Low Bands", "hlb"]];
+const STRATS = flags.includes("--check") ? [["MA slope", "ma"]] : [["MA slope (ADR 0007)", "ma"], ["High-Low Bands", "hlb"], ["High-Low Bands, no take-profit", "hlb-notp"]];
 console.log("D1, start years 2017/2020/2022/2025 × two accounts. XIRR · gap · beats B&H · drawdown / worst; then buys, sells, open lots at end, avg invested");
 for (const [name, k] of STRATS) {
   const gs = Object.entries(LISTS).map(([ln, syms]) => [ln, grid(k, syms, [2017, 2020, 2022, 2025])]);

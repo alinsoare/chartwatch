@@ -79,7 +79,29 @@ Bear windows on D1, averaged over the windows and both accounts. Each cell gives
 - **The exits work as designed but cap the winners.** About a third of sales hit +20%. The rest leave on the median after a stretch above the upper band, always below +20%, since the take-profit would have fired first. MA slope instead rides a trend until SMA70 turns.
 - **Bear windows look better only because the money is idle.** The gap over buy & hold is positive in every list, and 2008 loses −5.1% against −8.0%. The same low exposure costs 12 points a year on the solid mix in full windows.
 
+### Without the take-profit
+
+The grid was rerun with the median exit as the only exit. Everything else is unchanged.
+
+D1, in the same format as the first table:
+
+| Strategy | Solid 20 | Half 32 | All 89 | All three: gap · beats |
+|---|---|---|---|---|
+| MA slope (ADR 0007) | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 11.0 · −0.2 · 4/8 · 14.3% / 18% | 13.2 · +0.5 · 5/8 · 19.5% / 27% | +1.2 · 17/24 |
+| With +20% take-profit | 6.3 · −12.3 · 0/8 · 8.4% / 10% | 7.5 · −4.5 · 0/8 · 5.0% / 9% | 11.1 · −3.7 · 1/8 · 25.3% / 35% | −6.8 · 1/24 |
+| Median exit only | 8.7 · −9.9 · 0/8 · 9.8% / 13% | 8.9 · −3.2 · 0/8 · 5.5% / 8% | 12.2 · −2.5 · 1/8 · 25.6% / 34% | −5.2 · 1/24 |
+
+| Exit | Solid 20: bars held · invested | Half 32: bars held · invested | All 89: bars held · invested |
+|---|---|---|---|
+| With +20% take-profit | 89 · 18% | 156 · 22% | 114 · 78% |
+| Median exit only | 124 · 27% | 195 · 33% | 128 · 80% |
+
+The solid mix over 18 runs gives 8.6 · −10.2 · 0/18 · 9.8% / 13%. In the bear windows the solid mix averages 2.3 (+4.3) / 5.6%, the half and 2008 are unchanged, and all 89 gives 0.3 (+2.8) / 10.8%.
+
+- **Dropping the cap gains about 1.5 points a year on every list.** Winners run longer and more money stays invested, at a slightly deeper drawdown.
+- **It does not change the verdict.** The rare entry, not the exit, keeps the solid mix and the half mostly in XEON. The gap to MA slope stays about 10 points on the solid mix.
+
 ## Consequences
 
 - ADR 0007's MA-slope signals stay, and the pages are unchanged.
-- To be reconsidered, the dip needs to fire more often on solid instruments, for example with a smaller shift. Even then the +20% cap and the median exit would have to hold up against MA slope's trend exit.
+- To be reconsidered, the dip needs to fire more often on solid instruments, for example with a smaller shift. The median exit alone beats the +20% cap, but it would still have to hold up against MA slope's trend exit.
