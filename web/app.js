@@ -18,6 +18,7 @@ import { allIndicators, IndicatorPrimitive } from "./indicators/registry.js";
 import "./indicators/fvg.js"; // registers the FVG indicator
 import "./indicators/ob.js"; // registers the OB indicator
 import "./indicators/macd.js"; // registers the MACD indicator
+import "./indicators/ma-slope.js"; // registers the MA slope indicator
 import {
   DEFAULT_DISPLAY_LIMIT,
   DEFAULT_SETTINGS,
@@ -30,6 +31,7 @@ import {
   writeSettings,
 } from "./settings.js";
 import { visibleSymbolList } from "./symbol-list.js";
+import { buySignalLine } from "./buy-signal-row.js";
 import { renderScreenerRow } from "./screener/render.js";
 import { runScan } from "./screener/scan.js";
 
@@ -49,6 +51,8 @@ const state = {
   enabledIndicators: new Set(),
   syncPolling: null,
   screenerScores: {},
+  // null until loaded, and again after a failed load: rows then read "unavailable".
+  signals: null,
   screenerScanning: false,
   screenerProgress: null,
   visibleCount: 0,
@@ -63,6 +67,7 @@ const el = {
   currencyFilter: document.getElementById("currency-filter"),
   exchangeFilter: document.getElementById("exchange-filter"),
   sortOrder: document.getElementById("sort-order"),
+  signalTimeframe: document.getElementById("signal-timeframe"),
   compatibleOnly: document.getElementById("compatible-only"),
   enabledOnly: document.getElementById("enabled-only"),
   clearFilters: document.getElementById("clear-filters"),
@@ -131,6 +136,40 @@ candleSeries.attachPrimitive(indicatorPrimitive);
 /* Pane indicators own a separate sub-pane each. Keys are indicator ids; values
  * hold the chart series and any price lines created for reference levels. */
 const indicatorPanes = new Map();
+
+/* Overlay indicators draw on the price pane and never own one. Keys are
+ * indicator ids; values are the line series to remove on disable. */
+const indicatorOverlays = new Map();
+
+function removeIndicatorOverlay(indicatorId) {
+  const series = indicatorOverlays.get(indicatorId);
+  if (!series) return;
+  for (const s of series) chart.removeSeries(s);
+  indicatorOverlays.delete(indicatorId);
+}
+
+function syncOverlayIndicator(indicatorId, result) {
+  let series = indicatorOverlays.get(indicatorId);
+  if (!series || series.length !== result.lines.length) {
+    removeIndicatorOverlay(indicatorId);
+    series = result.lines.map((line) =>
+      chart.addSeries(
+        LightweightCharts.LineSeries,
+        {
+          title: line.title,
+          color: line.color,
+          lineWidth: 1,
+          autoscaleInfoProvider: () => null,
+          lastValueVisible: false,
+          priceLineVisible: false,
+        },
+        0,
+      ),
+    );
+    indicatorOverlays.set(indicatorId, series);
+  }
+  result.lines.forEach((line, i) => series[i].setData(line.data));
+}
 
 function refreshPaneIndices() {
   const panes = chart.panes();
@@ -249,6 +288,22 @@ async function getJSON(url, options) {
     throw new Error(body.detail || `${response.status} ${response.statusText}`);
   }
   return response.json();
+}
+
+let signalsRequestSeq = 0;
+
+async function loadSignals() {
+  const seq = ++signalsRequestSeq;
+  let signals = null;
+  try {
+    const data = await getJSON("data/ma-slope-signals.json");
+    if (data && typeof data.symbols === "object" && data.symbols) signals = data.symbols;
+  } catch {
+    signals = null;
+  }
+  if (seq !== signalsRequestSeq) return;
+  state.signals = signals;
+  renderList();
 }
 
 async function loadCatalog({ autoSelect = true } = {}) {
@@ -395,6 +450,7 @@ function recomputeIndicators() {
   const drawables = [];
   const notices = [];
   const activePaneIds = new Set();
+  const activeOverlayIds = new Set();
   const instrument = currentInstrument();
 
   for (const indicator of allIndicators()) {
@@ -414,9 +470,17 @@ function recomputeIndicators() {
     if (indicator.render === "pane") {
       syncPaneIndicator(indicator.id, result);
       activePaneIds.add(indicator.id);
+    } else if (indicator.render === "overlay") {
+      syncOverlayIndicator(indicator.id, result);
+      activeOverlayIds.add(indicator.id);
+      drawables.push(...(result.drawables || []));
     } else {
       drawables.push(...(result.drawables || []));
     }
+  }
+
+  for (const id of [...indicatorOverlays.keys()]) {
+    if (!activeOverlayIds.has(id)) removeIndicatorOverlay(id);
   }
 
   for (const id of indicatorPanes.keys()) {
@@ -497,6 +561,7 @@ function visibleSymbols() {
     sidebarFilters(),
     el.sortOrder.value,
     state.screenerScores,
+    { signals: state.signals || {}, signalTimeframe: el.signalTimeframe.value },
   );
 }
 
@@ -538,6 +603,15 @@ function renderList() {
         ${badges}
       </div>`;
     }
+    const signalText = buySignalLine(
+      state.signals ? state.signals[symbol.ticker] : null,
+      el.signalTimeframe.value,
+      Date.now(),
+    );
+    const signalLine = document.createElement("div");
+    signalLine.className = "symbol-signal" + (signalText.startsWith("▲") ? " buy" : "");
+    signalLine.textContent = signalText;
+    li.appendChild(signalLine);
     li.addEventListener("click", () => select(symbol.ticker));
     el.list.appendChild(li);
   }
@@ -680,6 +754,7 @@ function pollSync() {
       setSyncing(false);
       el.progress.classList.remove("hidden");
       await loadCatalog();
+      await loadSignals();
       await loadCandles();
     }
   }, 1000);
@@ -741,6 +816,7 @@ function persist() {
     compatibleOnly: el.compatibleOnly.checked,
     enabledOnly: el.enabledOnly.checked,
     sortOrder: el.sortOrder.value,
+    signalTimeframe: el.signalTimeframe.value,
   });
 }
 
@@ -787,6 +863,7 @@ function clearSidebarFilters() {
   el.compatibleOnly.checked = DEFAULT_SETTINGS.compatibleOnly;
   el.enabledOnly.checked = DEFAULT_SETTINGS.enabledOnly;
   el.sortOrder.value = DEFAULT_SETTINGS.sortOrder;
+  el.signalTimeframe.value = DEFAULT_SETTINGS.signalTimeframe;
   onFilterChange();
 }
 
@@ -795,6 +872,7 @@ el.assetFilter.addEventListener("change", onFilterChange);
 el.currencyFilter.addEventListener("change", onFilterChange);
 el.exchangeFilter.addEventListener("change", onFilterChange);
 el.sortOrder.addEventListener("change", onFilterChange);
+el.signalTimeframe.addEventListener("change", onFilterChange);
 el.compatibleOnly.addEventListener("change", onFilterChange);
 el.enabledOnly.addEventListener("change", onFilterChange);
 el.clearFilters.addEventListener("click", clearSidebarFilters);
@@ -819,6 +897,7 @@ async function boot() {
   // The catalog first, without selecting anything: a restored instrument has to
   // be checked against it before it can be trusted.
   await loadCatalog({ autoSelect: false });
+  await loadSignals();
 
   const assetClasses = [...new Set(state.symbols.map((s) => s.asset_class))];
   const currencies = [...new Set(state.symbols.map((s) => s.quote_currency))];
@@ -842,6 +921,7 @@ async function boot() {
   el.compatibleOnly.checked = restored.compatibleOnly;
   el.enabledOnly.checked = restored.enabledOnly;
   el.sortOrder.value = restored.sortOrder;
+  el.signalTimeframe.value = restored.signalTimeframe;
   el.assetFilter.value = restored.assetClass;
   el.currencyFilter.value = restored.quoteCurrency;
   el.exchangeFilter.value = restored.exchange;
