@@ -1368,6 +1368,37 @@ That is 30 combinations, run with 3/2 bars, 2.5% lots, rungs, no tax and both ac
   - Its warm-up is about 8 years against 6, and it buys about 10% fewer lots.
   - The gain is small, so 70/1500 with a 70 sell stays.
 
+### Own instrument list
+
+The chosen setup was run on the pages' own list: 92 instruments from a personal trading list, each mapped to a EUR Yahoo listing, with CFDs mapped to EUR trackers of the same underlying. The list is broad: ETFs for regions, sectors and themes (defence, AI, mining), single stocks from the US, Europe and Japan, and a few commodities, Bitcoin and a 3× S&P 500 product. Many members are young: 24 have fewer than 1,500 daily bars and never signal on D1. Runs used 3/2 bars, 2.5% lots, rungs, no reserve and no tax, with €500 and €20,000 starts both topping up €500 a month.
+
+Each cell gives XIRR · gap over buy & hold · runs beating B&H · drawdown / worst:
+
+| List | D1, 8 runs | D1, 18 runs (2017–2025) | H1, 4 runs |
+|---|---|---|---|
+| Own (92) | 21.4 · +6.3 · 8/8 · 34.8% / 53% | 20.8 · +5.2 · 18/18 · 33.5% / 53% | 18.3 · +8.1 · 4/4 · 13.0% / 16% |
+| Solid mix (20) | 20.5 · +3.3 · 8/8 · 17.8% / 28% | 20.2 · +2.4 · 18/18 · 17.6% / 28% | 24.5 · +5.3 · 3/4 · 14.0% / 22% |
+
+Over the 8 D1 runs, buy & hold's average drawdown is 32.9% on the own list and 34.6% on the solid mix.
+
+Bear windows on D1, averaged. Each cell gives XIRR (gap) / drawdown, then 2008's XIRR:
+
+| List | Bear windows | 2008 |
+|---|---|---|
+| Own | −6.7 (−5.7) / 14.8% | −12.7 |
+| Solid mix | −2.7 (−2.3) / 8.8% | −8.0 |
+| All 89 | −8.1 (−6.7) / 16.3% | −25.3 |
+
+Before 2015 only 6 members have data, so the early windows say little about the list.
+
+- **The strategy beats buy & hold on the own list by more than on the solid mix:** +5.2 points a year over 18 D1 runs against +2.4, and +8.1 on H1 against +5.3. Absolute XIRR is about the same on D1 and lower on H1.
+- **It does not cut drawdowns on this list.**
+  - On the solid mix it roughly halves buy & hold's drawdown. On the own list it is slightly worse than buy & hold, with a 53% worst.
+  - With 92 instruments it holds about 33 lots open against 19, so the account stays almost fully invested. XEON can't fund about two signals for every one taken.
+  - The worst drawdowns fall in June–November 2026, after large gains.
+- **Results lean on a few winners.** From 2017 and 2020 with €20,000, the largest gains come from the gold-miners ETF, ASML, silver, Murata, Advantest, Rheinmetall, Alphabet and Meta. The largest loss is Carrefour, at −€4.8k to −€5.6k.
+- **Against the solid mix,** the own list gives a larger lead over buy & hold for about twice the drawdown, and loses more in bear windows.
+
 ### Risks and open questions
 
 - **Losing lots are never sold.** On the volatile stocks run continuously from 2022 on D1, 42 lots costing €30.5k were still open at the end with a €10.5k loss (NKE, NESTE, 9MD, UNH) and the run trailed buy & hold by 28 points, although yearly runs beat it in 4 of 5 years. A stop or a time limit on losing lots is untested.
