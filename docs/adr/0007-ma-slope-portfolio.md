@@ -7,6 +7,8 @@
 - No reserve; idle cash sits in XEON.
 - Only lots in profit are sold.
 
+> Note: the backtest pages and `tools/` universes this record cites, and ADRs 0008–0011, are kept on the `backtests` branch and are not part of `main`.
+
 From start years 2017–2025 with monthly top-ups and no tax, it averages 20.5% XIRR against 17.3% for the page's buy & hold, beats it in 8 of 8 runs, and has an 18% money drawdown (worst 28%) against 35% (worst 56%). The 2/2 rule it replaced made 21.5% with a 22% drawdown (worst 35%); see "Rise and fall bar counts". With 2/2, against a buy & hold that spreads every deposit over all 20 instruments from the start, it was 22.0 against 19.4, with 6 of 8 runs and a 22% drawdown against 39% (see "Every ADR on the solid mix"). On broad lists the edge shrinks: it about ties buy & hold on all 89 and trails p50 or 4% lots on the half. It is the reference that ADRs 0008–0010 were measured against.
 
 The page `docs/backtests/ma-slope-portfolio.html` runs every variant here, from its original H1 default. When the lot size is 0, the page sizes lots as equity ÷ p75 of the open-lot count; it used p50 until the percentile sweep below. The main open risks:
