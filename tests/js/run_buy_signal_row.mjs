@@ -131,6 +131,13 @@ check(
 );
 check("null timeframe object", buySignalLine(entry(null, null), "h1", now), unavailable);
 check("sell status", buySignalLine(entry({ status: "sell", time: 1766448000 }, null), "d1", now), unavailable);
+for (const status of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+  check(
+    `prototype-key status ${status}`,
+    buySignalLine(entry({ status, time: null }, null), "d1", now),
+    unavailable,
+  );
+}
 check("missing status", buySignalLine(entry({ time: 1766448000 }, null), "d1", now), unavailable);
 check("buy with null time", buySignalLine(entry({ status: "buy", time: null }, null), "d1", now), unavailable);
 check(
