@@ -8,10 +8,7 @@ const REASON_BAD_ROW = "deposit or withdrawal row without a date or amount";
 const REASON_LATE_START = "report does not start at the account's first deposit";
 const REASON_NO_ELAPSED = "less than one day between the first deposit and the as-of date";
 const REASON_NO_RATE = "no rate solves the flows";
-const REASON_NO_CLOSES = "benchmark closes unavailable";
-const REASON_NO_STAMP = "benchmark snapshot time unknown";
 const REASON_NO_AS_OF = "report has no as-of date";
-const REASON_NO_SETTINGS = "benchmark settings missing";
 
 function toDate(value) {
   if (value == null) return null;
@@ -103,73 +100,6 @@ function solveWithTerminal(flows, asOfDay, terminalValue) {
   return xirr(cashflows);
 }
 
-function completedCloses(candlesPayload, stampDay) {
-  const list = candlesPayload?.candles;
-  if (!Array.isArray(list) || list.length === 0) return null;
-  const closes = [];
-  for (const c of list) {
-    const close = c?.close;
-    if (!Number.isFinite(c?.time) || typeof close !== "number" || !Number.isFinite(close) || close <= 0) return null;
-    const day = utcDay(new Date(c.time * 1000));
-    if (!day) return null;
-    if (day < stampDay) closes.push({ day, close });
-  }
-  closes.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-  return closes.length ? closes : null;
-}
-
-function closeOn(closes, day, ticker, maxGapDays) {
-  let found = null;
-  for (const c of closes) {
-    if (c.day > day) break;
-    found = c;
-  }
-  if (!found) return { close: null, reason: `${ticker} closes start ${closes[0].day}` };
-  if (dayIndex(day) - dayIndex(found.day) > maxGapDays) {
-    return { close: null, reason: `no ${ticker} close within ${maxGapDays} days before ${day}` };
-  }
-  return { close: found.close, reason: null };
-}
-
-function netByDate(flows) {
-  const out = [];
-  for (const f of flows) {
-    const last = out[out.length - 1];
-    if (last && last.date === f.date) last.amount += f.amount;
-    else out.push({ date: f.date, amount: f.amount });
-  }
-  return out;
-}
-
-function benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings) {
-  const undeterminable = (reason) => ({ xirr: null, value: null, reason });
-  const ticker = settings?.benchmarkTicker;
-  const maxGap = settings?.benchmarkMaxCloseGapDays;
-  if (typeof ticker !== "string" || !ticker || typeof maxGap !== "number" || !Number.isFinite(maxGap) || maxGap < 0) {
-    return undeterminable(REASON_NO_SETTINGS);
-  }
-  const stampDay = utcDay(snapshotUtc);
-  const closes = completedCloses(candlesPayload, stampDay ?? "9999-12-31");
-  if (!closes) return undeterminable(REASON_NO_CLOSES);
-  if (!stampDay) return undeterminable(REASON_NO_STAMP);
-  let units = 0;
-  for (const f of netByDate(flows)) {
-    const { close, reason } = closeOn(closes, f.date, ticker, maxGap);
-    if (reason) return undeterminable(reason);
-    const delta = f.amount / close;
-    if (delta < 0 && -delta > units * (1 + 1e-12)) {
-      return undeterminable(`benchmark holding cannot cover the withdrawal on ${f.date}`);
-    }
-    units = Math.max(0, units + delta);
-  }
-  const terminal = closeOn(closes, asOfDay, ticker, maxGap);
-  if (terminal.reason) return undeterminable(terminal.reason);
-  const value = units * terminal.close;
-  const solved = solveWithTerminal(flows, asOfDay, value);
-  if (solved.reason) return undeterminable(solved.reason);
-  return { xirr: solved.xirr, value, reason: null };
-}
-
 // externalFlows already rejects cash rows before the first deposit, so flows[0] is it.
 function positionsPrecede(parsed, firstDay) {
   const positions = [...(parsed?.openLegs ?? []), ...(parsed?.closedTrades ?? [])];
@@ -179,37 +109,22 @@ function positionsPrecede(parsed, firstDay) {
   });
 }
 
-export function computeBenchmark(parsed, candlesPayload, snapshotUtc, settings) {
+/** The account's money-weighted return from its deposits and withdrawals to Account equity. */
+export function computeAccountXirr(parsed) {
   const external = externalFlows(parsed?.cashFlows);
   const { flows } = external;
-  let flowsReason = external.reason;
-  if (!flowsReason && positionsPrecede(parsed, flows[0].date)) flowsReason = REASON_LATE_START;
+  if (external.reason) return { xirr: null, reason: external.reason };
+  if (positionsPrecede(parsed, flows[0].date)) return { xirr: null, reason: REASON_LATE_START };
   const meta = parsed?.metadata ?? {};
   const asOfDay = utcDay(meta.asOf);
+  if (!asOfDay) return { xirr: null, reason: REASON_NO_AS_OF };
   const equityOk = typeof meta.equity === "number" && Number.isFinite(meta.equity) && !meta.equityUndeterminable;
-  const parserReason = meta.equityUndeterminable;
-  const equityReason = equityOk
-    ? null
-    : typeof parserReason === "string" && parserReason
-      ? parserReason
-      : "account equity is undeterminable";
-
-  let account;
-  if (flowsReason) account = { xirr: null, reason: flowsReason };
-  else if (!asOfDay) account = { xirr: null, reason: REASON_NO_AS_OF };
-  else if (!equityOk) account = { xirr: null, reason: equityReason };
-  else account = solveWithTerminal(flows, asOfDay, meta.equity);
-
-  let benchmark;
-  if (flowsReason) benchmark = { xirr: null, value: null, reason: flowsReason };
-  else if (!asOfDay) benchmark = { xirr: null, value: null, reason: REASON_NO_AS_OF };
-  else benchmark = benchmarkResult(flows, asOfDay, candlesPayload, snapshotUtc, settings);
-
-  let gapEur = null;
-  let gapReason = null;
-  if (benchmark.reason) gapReason = benchmark.reason;
-  else if (!equityOk) gapReason = equityReason;
-  else gapEur = meta.equity - benchmark.value;
-
-  return { account, benchmark, gapEur, gapReason };
+  if (!equityOk) {
+    const parserReason = meta.equityUndeterminable;
+    return {
+      xirr: null,
+      reason: typeof parserReason === "string" && parserReason ? parserReason : "account equity is undeterminable",
+    };
+  }
+  return solveWithTerminal(flows, asOfDay, meta.equity);
 }

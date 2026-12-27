@@ -63,6 +63,3 @@ An armed ladder whose last completed daily close is at or above its trailing lev
 **Account equity**:
 Free cash plus open position value, both as stated by the report at its as-of date. The basis rung amounts are sized against.
 
-**Benchmark XIRR**:
-The annual money-weighted return of the report's deposits and withdrawals had each been invested in, or taken from, VWCE.DE at that day's close, valued at the as-of date.
-

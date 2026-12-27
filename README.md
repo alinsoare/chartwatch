@@ -39,7 +39,7 @@ node tests/js/run_reports_settings.mjs  # reports strategy constants (dev-time o
 node tests/js/run_reports_xlsx.mjs      # broker report unzip/parse (dev-time only)
 node tests/js/run_reports_lots.mjs      # open lots, sizing, buy-signal rows (dev-time only)
 node tests/js/run_reports_data.mjs      # three-file data check, partial failures, cache merge (dev-time only)
-node tests/js/run_reports_benchmark.mjs # account and VWCE.DE benchmark XIRR (dev-time only)
+node tests/js/run_reports_xirr.mjs      # account XIRR (dev-time only)
 node tests/js/run_reports_render.mjs    # dashboard rendering (dev-time only)
 node tests/js/run_broker_naming.mjs     # generic broker naming over web/, README, backtest pages, openspec/config.yaml, paths
 node tests/js/run_ladder_portfolio_backtest.mjs  # shared-cash ladder backtest (dev-time only)
@@ -70,12 +70,12 @@ Tabs: **Open lots**, **Instrument ranking**, **Buy signals today** and
   and Cash Operations sheets. Re-import replaces the cached report after
   confirmation.
 - **Data on disk** — the page never reads broker files from the repo. The
-  automatic check fetches three same-origin files (under `dist/data/` on the
-  static site): `data/catalog.json`, `data/ma-slope-signals.json` and
-  `data/candles/VWCE.DE/d1.json`, on every page load and again after each
-  import. If one fails, the page names it, keeps the last cached copies and
+  automatic check fetches two same-origin files (under `dist/data/` on the
+  static site): `data/catalog.json` and `data/ma-slope-signals.json`, on every
+  page load and again after each import. If one fails, the page names it, keeps the last cached copies and
   offers a retry. Cached data renders immediately while the refresh runs.
-- **Open lots** — one row per instrument ladder; expand it to see each rung (an
+- **Open lots** — one row per instrument ladder with its invested amount
+  (entry × volume, in the quote currency); expand it to see each rung (an
   opening order: legs sharing ticker, open time and open price merge). The
   MA-slope sell status judges the whole ladder: SELL when the sell condition
   holds and the ladder's net result (tax on winning lots only) beats a target
@@ -84,8 +84,8 @@ Tabs: **Open lots**, **Instrument ranking**, **Buy signals today** and
 - **Buy signals today** — instruments with a buy signal inside the freshness
   window, each sized as a percentage of Account equity times the rung
   multiplier; flagged cash short when the amount exceeds available cash.
-- **Benchmark strip** — account XIRR against the same external deposits and
-  withdrawals invested in `VWCE.DE`, and the EUR gap between them.
+- **Summary strip** — account XIRR, and the value and unrealized P/L of the
+  cash-parking position (`XEON.DE`).
 - **Settings** — strategy constants live in `web/reports/settings.js`. Edit that
   module and reload; a cached report picks up the new values without re-import.
 

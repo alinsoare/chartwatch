@@ -119,7 +119,7 @@ export function deserializeReport(stored) {
   };
 }
 
-const DATA_KEYS = ["catalog", "signals", "benchmarkCandles", "benchmarkCandlesStamp", "fetchedAt"];
+const DATA_KEYS = ["catalog", "signals", "fetchedAt"];
 
 function pickData(source) {
   const data = {};
@@ -128,8 +128,8 @@ function pickData(source) {
 }
 
 // Records written before the data check held a `screener` bundle with screener scores and
-// scan bars; only its catalog and candles (with their own stamp) carry over, and no
-// signals artifact, so the page reads the strategy data as not checked yet.
+// scan bars; only its catalog carries over, and no signals artifact, so the page reads the
+// strategy data as not checked yet.
 function normalizeRecord(raw) {
   if (!raw || raw.version !== 1) return null;
   let data = null;
@@ -181,21 +181,12 @@ export function saveReport(parsed, categoryFilter) {
   });
 }
 
-/**
- * Persists a data check's bundle. Candles left undefined (their fetch failed) keep the
- * previous candles and stamp. The returned bundle carries the check's `failures`, which
- * are not persisted.
- */
+/** Persists a data check's bundle; the cached report is kept. */
 export function saveDataBundle(bundle) {
   return serialized(async () => {
     const existing = await loadCache();
-    const prior = existing?.data ?? {};
     const data = pickData(bundle);
-    if (bundle.benchmarkCandles === undefined) {
-      data.benchmarkCandles = prior.benchmarkCandles ?? null;
-      data.benchmarkCandlesStamp = prior.benchmarkCandlesStamp ?? null;
-    }
     const res = await writeCache({ report: existing?.report ?? null, data });
-    return { bundle: { ...data, failures: bundle.failures ?? [] }, persisted: res.persisted };
+    return { bundle: data, persisted: res.persisted };
   });
 }

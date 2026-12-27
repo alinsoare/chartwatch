@@ -26,8 +26,8 @@ context: |
   pressing a sync control, startup auto-sync, fetch-on-view, live streaming
   quotes, websockets, or any network call triggered merely by loading/viewing
   a chart. Named exception (reports page only): the broker reports page always
-  fetches `data/catalog.json`, `data/ma-slope-signals.json` and
-  `data/candles/VWCE.DE/d1.json` on every page load and after every import,
+  fetches `data/catalog.json` and `data/ma-slope-signals.json` on every page
+  load and after every import,
   including when no report is cached yet — this is the automatic data check,
   not chart market-data sync. The release workflow's
   weekday CI schedule (03:00 and 15:00 UTC, Monday to Friday) is a separate exception that

@@ -243,7 +243,7 @@ function stateFor(parsed, data, { settings = defaultSettings(), filter, onFilter
     rankings: computeRankings(parsed, settings),
     view: buildLotView(parsed, data, settings, errors),
     settings,
-    benchmark: null,
+    accountXirr: null,
     filterSet: filter ?? new Set(cats),
     categories: cats,
     onFilterChange,
@@ -270,40 +270,30 @@ const rowsOf = (html) => html.split("<tr>").length - 1 - (html.includes("<thead>
 
 // --- exports -------------------------------------------------------------------------
 
-for (const name of ["sortRows", "createRenderer", "deriveCategories", "renderBenchmarkStats", "lotRowHtml", "buyRowHtml"]) {
+for (const name of ["sortRows", "createRenderer", "deriveCategories", "renderXirrStat", "lotRowHtml", "buyRowHtml"]) {
   if (typeof render[name] !== "function") fail(`${name} is not exported as a function`);
 }
 for (const gone of ["flagChips", "formatTpLine", "renderExitCallout", "ladderSortMeta", "renderRecommendationCallout"]) {
   check(`ladder export ${gone} is gone`, !(gone in render));
 }
 
-// --- benchmark stats (unchanged behaviour) -------------------------------------------
+// --- account XIRR and cash parking stats ----------------------------------------------
 
 {
-  const { renderBenchmarkStats } = render;
-  const good = {
-    account: { xirr: 5, reason: null },
-    benchmark: { xirr: 10, value: 11000, reason: null },
-    gapEur: -50,
-    gapReason: null,
-  };
-  const html = renderBenchmarkStats(good, { subset: false });
-  check("benchmark: XIRR +5.00% positive", /XIRR<\/span><span class="v pos">\+5\.00%/.test(html), html);
-  check("benchmark: gap -50.00 EUR negative", /vs VWCE\.DE<\/span><span class="v neg">-50\.00 EUR/.test(html), html);
-  const zero = renderBenchmarkStats(
-    { account: { xirr: 0, reason: null }, benchmark: { xirr: 0, value: 1, reason: null }, gapEur: 0, gapReason: null },
-    {},
-  );
-  check("benchmark: zero takes no sign or style", zero.includes(">0.00%<") && !zero.includes("pos") && !zero.includes("neg"), zero);
-  const filtered = renderBenchmarkStats(good, { subset: true });
-  check("benchmark: filtered label", filtered.includes(">XIRR (account)<"), filtered);
-  const und = renderBenchmarkStats({
-    account: { xirr: 5, reason: null },
-    benchmark: { xirr: null, value: null, reason: "benchmark closes unavailable" },
-    gapEur: null,
-    gapReason: "benchmark closes unavailable",
-  });
-  check("benchmark: undeterminable with reason on hover", und.includes('title="benchmark closes unavailable"') && und.includes("undeterminable<"), und);
+  const { renderXirrStat, renderParkingStats } = render;
+  const html = renderXirrStat({ xirr: 5, reason: null }, { subset: false });
+  check("XIRR +5.00% positive", /XIRR<\/span><span class="v pos">\+5\.00%/.test(html), html);
+  const zero = renderXirrStat({ xirr: 0, reason: null }, {});
+  check("XIRR zero takes no sign or style", zero.includes(">0.00%<") && !zero.includes("pos") && !zero.includes("neg"), zero);
+  check("XIRR filtered label", renderXirrStat({ xirr: 5, reason: null }, { subset: true }).includes(">XIRR (account)<"));
+  const und = renderXirrStat({ xirr: null, reason: "no deposits in the report" });
+  check("XIRR undeterminable with reason on hover", und.includes('title="no deposits in the report"') && und.includes("undeterminable<"), und);
+
+  const park = renderParkingStats({ tickers: ["XEON.DE"], value: 1500.5, pnl: 12, reason: null });
+  check("parking: value and P/L labelled with the ticker", park.includes(">XEON.DE value<") && park.includes("1,500.50 EUR") && /XEON\.DE P\/L<\/span><span class="v pos">\+12\.00 EUR/.test(park), park);
+  check("parking: nothing without parking legs", renderParkingStats({ tickers: [], value: 0, pnl: 0, reason: null }) === "");
+  const noValue = renderParkingStats({ tickers: ["XEON.DE"], value: null, pnl: null, reason: "XEON.DE has no value or price" });
+  check("parking: undeterminable with reason", noValue.includes('title="XEON.DE has no value or price"'), noValue);
 }
 
 // --- sorting: empty values last ------------------------------------------------------
@@ -411,10 +401,12 @@ const baseData = (symbols, extra = {}) => ({
   check("two lots on one instrument render as one ladder row", rowsOf(collapsed) === 1, collapsed);
   check("ladder row shows lot count, date span and avg entry", collapsed.includes("2 lots") && collapsed.includes("2026-10-01 – 2026-11-01") && collapsed.includes("103.3333"), collapsed);
   check("ladder in profit overall is SELL with the summed net", collapsed.includes(">SELL<") && collapsed.includes("74.00 EUR") && !collapsed.includes("HOLD"), collapsed);
+  check("ladder row shows the invested amount", collapsed.includes("1,240.00 EUR"), collapsed);
   const tbody = m.els["tab-panels"].find((e) => e.tag === "tbody")[0];
   tbody.fire("click", { target: { closest: () => ({ dataset: { instrument: "LAD.DE" } }) } });
   const expanded = m.panel();
   check("expanding lists each rung beneath the ladder", (expanded.match(/class="rung-row"/g) ?? []).length === 2 && />R1</.test(expanded) && />R2</.test(expanded), expanded);
+  check("rung rows show each lot's invested amount", expanded.includes("1,000.00 EUR") && expanded.includes("240.00 EUR"), expanded);
   check("rung rows carry no status badge", (expanded.match(/badge-sell/g) ?? []).length === 1, expanded);
 }
 
@@ -496,6 +488,7 @@ const baseData = (symbols, extra = {}) => ({
   const html = m.panel();
   check("lots tab lists the KEEP lot and the short row", html.includes("KEP.DE") && html.includes("SHR.DE") && html.includes("Short — unsupported"));
   check("lots tab lists no XEON.DE row", !html.includes("XEON.DE"), html);
+  check("summary shows XEON.DE value and P/L", m.summary().includes(">XEON.DE value<") && /XEON\.DE P\/L<\/span><span class="v pos">\+12\.00 EUR/.test(m.summary()), m.summary());
   check("merged legs form one lot row", rowsOf(html) === 2, String(rowsOf(html)));
   check("lots tab counts the lot and the short row", m.tabs()[0][1] === "2");
 }
@@ -503,7 +496,7 @@ const baseData = (symbols, extra = {}) => ({
 {
   const catalog = { symbols: [inst("OLD.DE")] };
   const parsed = report([leg("OLD.DE")]);
-  const restored = { catalog, signals: null, benchmarkCandles: null, fetchedAt: null };
+  const restored = { catalog, signals: null, fetchedAt: null };
   const m = mount(stateFor(parsed, restored));
   check("signals === null reads strategy data not checked yet despite a cached catalog", m.panel().includes("strategy data not checked yet") && m.panel().includes(">NO DATA<"), m.panel());
   const buy = mount(stateFor(parsed, restored), { tab: "buy" }).panel();

@@ -48,7 +48,6 @@ const CACHE_KEY = "report-v1";
 const PATHS = {
   catalog: "../data/catalog.json",
   signals: "../data/ma-slope-signals.json",
-  candles: "../data/candles/VWCE.DE/d1.json",
 };
 
 const { createDataCheck, fetchStrategyData, DATA_FILES } = await import("../../web/reports/data.js");
@@ -114,10 +113,6 @@ function signals(tickers, extra = {}) {
   };
 }
 
-function candles(day = Date.UTC(2026, 11, 8) / 1000) {
-  return { candles: [{ time: day, open: 100, high: 101, low: 99, close: 100, volume: 1 }] };
-}
-
 function jsonResponse(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => structuredClone(body) };
 }
@@ -138,7 +133,6 @@ function okResponses(overrides = {}) {
   return {
     [PATHS.catalog]: jsonResponse(catalog(["AAA.DE"])),
     [PATHS.signals]: jsonResponse(signals(["AAA.DE"])),
-    [PATHS.candles]: jsonResponse(candles()),
     ...overrides,
   };
 }
@@ -174,24 +168,20 @@ async function seedValidBundle() {
   return (await loadCache()).data;
 }
 
-await test("data files: the three paths are named as published", async () => {
-  assert.deepEqual(
-    [DATA_FILES.catalog, DATA_FILES.signals, DATA_FILES.candles],
-    ["data/catalog.json", "data/ma-slope-signals.json", "data/candles/VWCE.DE/d1.json"],
-  );
+await test("data files: the two paths are named as published", async () => {
+  assert.deepEqual(Object.values(DATA_FILES), ["data/catalog.json", "data/ma-slope-signals.json"]);
 });
 
-await test("check on load: exactly the three files are fetched and cached", async () => {
+await test("check on load: exactly the two files are fetched and cached", async () => {
   const calls = stubFetch(okResponses());
   const result = await createDataCheck()();
   assert.deepEqual([...calls].sort(), Object.values(PATHS).sort());
   assert.ok(!calls.some((u) => /screener-scores|scan-bars/.test(u)));
-  assert.deepEqual(result.failures, []);
+  assert.ok(!calls.some((u) => /candles/.test(u)));
+  assert.equal(result.signals.signal_model_version, 2);
   const { data } = await loadCache();
   assert.deepEqual(data.catalog, catalog(["AAA.DE"]));
   assert.deepEqual(data.signals, signals(["AAA.DE"]));
-  assert.deepEqual(data.benchmarkCandles, candles());
-  assert.equal(data.benchmarkCandlesStamp, "2026-12-09T15:00:00Z");
   assert.equal(typeof data.fetchedAt, "string");
 });
 
@@ -202,21 +192,6 @@ await test("check on load: no report is created before an import, so no buy row 
   assert.equal(cached.report, null);
   const raw = idbStore.get(CACHE_KEY);
   assert.equal(raw.report, null);
-});
-
-await test("candles stamp: comes from the catalog of the same check", async () => {
-  stubFetch(okResponses({ [PATHS.catalog]: jsonResponse(catalog(["AAA.DE"], "2026-12-10T06:00:00Z")) }));
-  const result = await createDataCheck()();
-  assert.equal(result.benchmarkCandlesStamp, "2026-12-10T06:00:00Z");
-  assert.equal((await loadCache()).data.benchmarkCandlesStamp, "2026-12-10T06:00:00Z");
-});
-
-await test("candles stamp: a catalog without generated_utc leaves the stamp null", async () => {
-  const cat = catalog(["AAA.DE"]);
-  delete cat.generated_utc;
-  stubFetch(okResponses({ [PATHS.catalog]: jsonResponse(cat) }));
-  await createDataCheck()();
-  assert.equal((await loadCache()).data.benchmarkCandlesStamp, null);
 });
 
 await test("overlapping triggers: one fetch per file, both triggers see the same outcome", async () => {
@@ -235,8 +210,7 @@ await test("overlapping triggers: one fetch per file, both triggers see the same
   const [a, b, c] = await Promise.all([onLoad, onImport, onRetry]);
   assert.equal(calls.filter((u) => u === PATHS.catalog).length, 1);
   assert.equal(calls.filter((u) => u === PATHS.signals).length, 1);
-  assert.equal(calls.filter((u) => u === PATHS.candles).length, 1);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 2);
   assert.equal(a, b);
   assert.equal(b, c);
 });
@@ -255,7 +229,7 @@ await test("overlapping triggers: a failed in-flight check fails every joined tr
   assert.equal(r2.status, "rejected");
   assert.equal(r1.reason, r2.reason);
   assert.equal(seen.length, 1);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 2);
 });
 
 await test("a finished check allows the next trigger to fetch again", async () => {
@@ -263,7 +237,7 @@ await test("a finished check allows the next trigger to fetch again", async () =
   const check = createDataCheck();
   await check();
   await check();
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 4);
 });
 
 await test("no implicit fetch: nothing is fetched after a check completes without a trigger", async () => {
@@ -271,7 +245,7 @@ await test("no implicit fetch: nothing is fetched after a check completes withou
   await createDataCheck()();
   await tick();
   await loadCache();
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 2);
 });
 
 await test("no implicit fetch: only data.js calls fetch among the page modules", async () => {
@@ -310,7 +284,7 @@ for (const [label, bad] of [
       return true;
     });
     assert.equal(seen.length, 1);
-    assert.equal(calls.length, 3);
+    assert.equal(calls.length, 2);
     assert.deepEqual((await loadCache()).data, before);
   });
 }
@@ -370,35 +344,6 @@ await test("signals HTTP 404: the failure names the artifact and the status", as
   });
 });
 
-await test("candles HTTP 500: fresh catalog and signals apply, old candles and stamp stay", async () => {
-  const before = await seedValidBundle();
-  const freshCat = catalog(["DDD.DE"], "2026-12-10T15:00:00Z");
-  const freshSig = signals(["DDD.DE"]);
-  stubFetch({
-    [PATHS.catalog]: jsonResponse(freshCat),
-    [PATHS.signals]: jsonResponse(freshSig),
-    [PATHS.candles]: jsonResponse({}, 500),
-  });
-  const result = await createDataCheck()();
-  assert.equal(result.failures.length, 1);
-  assert.equal(result.failures[0].file, "data/candles/VWCE.DE/d1.json");
-  assert.match(result.failures[0].cause, /500/);
-  const { data } = await loadCache();
-  assert.deepEqual(data.catalog, freshCat);
-  assert.deepEqual(data.signals, freshSig);
-  assert.deepEqual(data.benchmarkCandles, before.benchmarkCandles);
-  assert.equal(data.benchmarkCandlesStamp, "2026-12-09T15:00:00Z");
-  assert.notEqual(data.fetchedAt, null);
-});
-
-await test("candles malformed body: counts as a failed candles fetch", async () => {
-  const before = await seedValidBundle();
-  stubFetch(okResponses({ [PATHS.candles]: jsonResponse({ candles: [{ time: 1, close: -1 }] }) }));
-  const result = await createDataCheck()();
-  assert.equal(result.failures[0].file, "data/candles/VWCE.DE/d1.json");
-  assert.deepEqual((await loadCache()).data.benchmarkCandles, before.benchmarkCandles);
-});
-
 await test("snapshot mismatch: the check succeeds, NEW.DE reads NO DATA, OLD.DE appears nowhere", async () => {
   stubFetch(
     okResponses({
@@ -447,36 +392,34 @@ function legacyRecord() {
       screener: { generated_utc: LEGACY_STAMP, symbols: {} },
       catalog: catalog(["AAA.DE"], LEGACY_STAMP),
       scanBars: { generated_utc: LEGACY_STAMP, symbols: { "AAA.DE": { d1: [] } } },
-      benchmarkCandles: candles(),
+      benchmarkCandles: { candles: [] },
       benchmarkCandlesStamp: LEGACY_STAMP,
-      failures: [],
       fetchedAt: LEGACY_STAMP,
     },
   };
 }
 
-await test("cache: an old record restores with no signals and the candles keep their stamp", async () => {
+await test("cache: an old record restores its catalog with no signals and no candles", async () => {
   idbStore.set(CACHE_KEY, legacyRecord());
   const cached = await loadCache();
   assert.equal(cached.report.categoryFilter[0], "ETF");
   assert.equal(cached.data.signals, null);
-  assert.deepEqual(cached.data.benchmarkCandles, candles());
-  assert.equal(cached.data.benchmarkCandlesStamp, LEGACY_STAMP);
+  assert.deepEqual(cached.data.catalog, catalog(["AAA.DE"], LEGACY_STAMP));
+  assert.ok(!("benchmarkCandles" in cached.data));
   assert.ok(!("screener" in cached.data));
   assert.ok(!("scanBars" in cached.data));
 });
 
 await test("cache: the next write after an old record drops the screener and scan-bars payloads", async () => {
   idbStore.set(CACHE_KEY, legacyRecord());
-  stubFetch(okResponses({ [PATHS.candles]: jsonResponse({}, 500) }));
+  stubFetch(okResponses());
   await createDataCheck()();
   const raw = idbStore.get(CACHE_KEY);
   assert.deepEqual(Object.keys(raw).sort(), ["data", "report", "version"]);
   assert.ok(!JSON.stringify(raw).includes("scanBars"));
   assert.ok(!("screener" in raw));
   assert.equal(raw.report.categoryFilter[0], "ETF");
-  assert.deepEqual(raw.data.benchmarkCandles, candles());
-  assert.equal(raw.data.benchmarkCandlesStamp, LEGACY_STAMP);
+  assert.ok(!JSON.stringify(raw).includes("benchmarkCandles"));
   assert.equal(raw.data.signals.signal_model_version, 2);
 });
 
@@ -486,41 +429,17 @@ await test("cache: a re-import over an old record also drops the old payloads", 
   const raw = idbStore.get(CACHE_KEY);
   assert.ok(!("screener" in raw));
   assert.ok(!JSON.stringify(raw).includes("scanBars"));
-  assert.equal(raw.data.benchmarkCandlesStamp, LEGACY_STAMP);
+  assert.ok(!JSON.stringify(raw).includes("benchmarkCandles"));
 });
 
-await test("cache: a written record holds report, catalog, signals, candles, stamp and fetch time only", async () => {
+await test("cache: a written record holds report, catalog, signals and fetch time only", async () => {
   await saveReport(parsedReport(), ["ETF"]);
   stubFetch(okResponses());
   await createDataCheck()();
   const raw = idbStore.get(CACHE_KEY);
   assert.deepEqual(Object.keys(raw).sort(), ["data", "report", "version"]);
-  assert.deepEqual(Object.keys(raw.data).sort(), [
-    "benchmarkCandles",
-    "benchmarkCandlesStamp",
-    "catalog",
-    "fetchedAt",
-    "signals",
-  ]);
+  assert.deepEqual(Object.keys(raw.data).sort(), ["catalog", "fetchedAt", "signals"]);
   assert.notEqual(raw.report, null);
-});
-
-await test("cache: saveDataBundle without candles keeps the previous candles and stamp", async () => {
-  await saveDataBundle({
-    catalog: catalog(["AAA.DE"]),
-    signals: signals(["AAA.DE"]),
-    benchmarkCandles: candles(),
-    benchmarkCandlesStamp: "2026-12-09T15:00:00Z",
-    fetchedAt: "2026-12-09T15:01:00Z",
-  });
-  const { bundle } = await saveDataBundle({
-    catalog: catalog(["BBB.DE"]),
-    signals: signals(["BBB.DE"]),
-    fetchedAt: "2026-12-10T15:01:00Z",
-  });
-  assert.equal(bundle.benchmarkCandlesStamp, "2026-12-09T15:00:00Z");
-  assert.deepEqual(bundle.benchmarkCandles, candles());
-  assert.equal((await loadCache()).data.fetchedAt, "2026-12-10T15:01:00Z");
 });
 
 await test("cache: a re-import replaces the report and keeps the data bundle unchanged", async () => {
@@ -544,8 +463,6 @@ for (const order of ["report first", "bundle first"]) {
     const bundle = {
       catalog: catalog(["AAA.DE"]),
       signals: signals(["AAA.DE"]),
-      benchmarkCandles: candles(),
-      benchmarkCandlesStamp: "2026-12-09T15:00:00Z",
       fetchedAt: "2026-12-09T15:01:00Z",
     };
     const writes = [() => saveReport(parsedReport(), ["ETF"]), () => saveDataBundle(bundle)];
@@ -556,7 +473,7 @@ for (const order of ["report first", "bundle first"]) {
     assert.deepEqual(cached.report.categoryFilter, ["ETF"]);
     assert.notEqual(cached.data, null);
     assert.deepEqual(cached.data.signals, bundle.signals);
-    assert.equal(cached.data.benchmarkCandlesStamp, "2026-12-09T15:00:00Z");
+    assert.equal(cached.data.fetchedAt, "2026-12-09T15:01:00Z");
   });
 }
 
@@ -570,8 +487,8 @@ await test("fetchStrategyData: takes an injected fetch", async () => {
     seen.push(url);
     return okResponses()[url];
   });
-  assert.equal(seen.length, 3);
-  assert.equal(bundle.benchmarkCandlesStamp, "2026-12-09T15:00:00Z");
+  assert.equal(seen.length, 2);
+  assert.deepEqual(bundle.catalog, catalog(["AAA.DE"]));
 });
 
 if (failures) {

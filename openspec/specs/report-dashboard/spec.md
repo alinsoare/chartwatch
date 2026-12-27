@@ -54,9 +54,9 @@ Once a report is imported and parsed (per `report-parser`), the system SHALL com
 
 ### Requirement: Cache the imported report in the browser and recompute on return
 
-After a successful import the system SHALL persist the parsed records and report metadata to IndexedDB; after each automatic data check it SHALL persist the fetched catalog, signals artifact and benchmark candles (with the candles' snapshot stamp) and the fetch time, keeping the previous candles when their fetch failed. On every load with a cached report, lots, statuses, buy rows, rankings and the benchmark SHALL be recomputed from the cached data and the current settings module, without re-picking or re-parsing the file. Reading the cache SHALL make no network request.
+After a successful import the system SHALL persist the parsed records and report metadata to IndexedDB; after each automatic data check it SHALL persist the fetched catalog, signals artifact and the fetch time. On every load with a cached report, lots, statuses, buy rows, rankings and the account XIRR SHALL be recomputed from the cached data and the current settings module, without re-picking or re-parsing the file. Reading the cache SHALL make no network request.
 
-A record written before this change (screener scores and scan bars, no signals artifact) SHALL restore: lots read NO DATA "strategy data not checked yet", the Buy signals tab says the data has not been checked, and the cached candles keep their stamp, until the next check completes. The next write SHALL drop the screener and scan-bars payloads. A record written by this change SHALL hold the report, catalog, signals artifact, candles with their stamp and fetch time, and no screener or scan-bars payload.
+An older record (screener scores and scan bars, no signals artifact) SHALL restore: lots read NO DATA "strategy data not checked yet" and the Buy signals tab says the data has not been checked, until the next check completes. Any cached candles SHALL be ignored, and the next write SHALL drop the screener, scan-bars and candles payloads. A written record SHALL hold the report, catalog, signals artifact and fetch time only.
 
 A denied or unavailable IndexedDB SHALL degrade to an in-memory session with a visible notice; the current import still renders.
 
@@ -73,12 +73,12 @@ A denied or unavailable IndexedDB SHALL degrade to an in-memory session with a v
 #### Scenario: Failure — an older cache restores without the new payloads
 
 - **WHEN** the cached record holds a report, screener scores, scan bars and candles but no signals artifact
-- **THEN** the dashboard restores with lots NO DATA "strategy data not checked yet", the benchmark computed from the cached candles and their stamp, and after the next successful check the record holds no screener or scan-bars payload
+- **THEN** the dashboard restores with lots NO DATA "strategy data not checked yet", and after the next successful check the record holds no screener, scan-bars or candles payload
 
 #### Scenario: A written record holds no old payloads
 
 - **WHEN** a successful check completes after an import
-- **THEN** the record holds the report, catalog, signals artifact, candles with their stamp and fetch time, and no screener or scan-bars payload
+- **THEN** the record holds the report, catalog, signals artifact and fetch time, and no screener, scan-bars or candles payload
 
 #### Scenario: Storage denied still allows the current session to work
 
@@ -87,12 +87,12 @@ A denied or unavailable IndexedDB SHALL degrade to an in-memory session with a v
 
 ### Requirement: A new import replaces the cached report
 
-When the user imports a file while a cached report exists, the system SHALL ask for confirmation and then replace the cached parsed data with the new import; it SHALL NOT merge the two imports. The cached catalog, signals artifact and candles SHALL be kept.
+When the user imports a file while a cached report exists, the system SHALL ask for confirmation and then replace the cached parsed data with the new import; it SHALL NOT merge the two imports. The cached catalog and signals artifact SHALL be kept.
 
 #### Scenario: Re-import replaces, not merges
 
 - **WHEN** a user with a cached report confirms the import of a new `.xlsx`
-- **THEN** the dashboard reflects only the new file, and the cached catalog, artifact and candles are unchanged
+- **THEN** the dashboard reflects only the new file, and the cached catalog and artifact are unchanged
 
 #### Scenario: Re-import is confirmed first
 
@@ -102,7 +102,7 @@ When the user imports a file while a cached report exists, the system SHALL ask 
 #### Scenario: Failure — a rejected file keeps the cached report
 
 - **WHEN** the user confirms a new file that is not a recognized broker report
-- **THEN** the rejection is shown and the cached report, catalog, artifact and candles are unchanged
+- **THEN** the rejection is shown and the cached report, catalog and artifact are unchanged
 
 ### Requirement: Filter instruments by category from the page
 
@@ -227,24 +227,24 @@ All text originating from the imported report or the screener and catalog data �
 - **WHEN** an imported instrument name contains `<b>X</b> & Y`
 - **THEN** the page displays that exact text and renders no bold element or other injected markup
 
-### Requirement: Show the account's XIRR against the VWCE.DE benchmark in the summary header
+### Requirement: Show the account's XIRR and its cash parking in the summary header
 
-The portfolio summary strip SHALL show, after its existing figures, three labelled values computed per `account-benchmark`: **XIRR** (the account's money-weighted return), **VWCE.DE XIRR** (the Benchmark XIRR) and **vs VWCE.DE** (the euro gap, Account equity minus the benchmark's terminal value). Rates SHALL render as percentages with two decimals and an explicit sign for non-zero values, a rate that rounds to 0.00 counting as zero; the gap SHALL render as a signed EUR amount with thousands separators, a gap that rounds to 0.00 likewise counting as zero. Each SHALL use the positive style when above zero and the negative style when below, and neither at zero. The three values SHALL be whole-account figures, identical under every category filter, and in a filtered view their labels SHALL say so as the Equity label does. A value that is undeterminable SHALL read `undeterminable`, with its stated reason available on hover or focus, and SHALL NOT read as zero, a dash or blank. Reasons and labels SHALL be displayed as literal text.
+The portfolio summary strip SHALL show, after its existing figures, **XIRR** (the account's money-weighted return per `account-benchmark`) and, when the report holds cash-parking legs (`report-lots`), **<tickers> value** and **<tickers> P/L**: the legs' summed value (`volume × current price` for a leg stating none) and summed unrealized P/L, labelled with their report tickers. The VWCE.DE Benchmark XIRR and gap SHALL NOT be shown. The rate SHALL render as a percentage with two decimals and an explicit sign for non-zero values, a rate that rounds to 0.00 counting as zero; amounts SHALL render in EUR with thousands separators, the P/L signed. Signed values SHALL use the positive style when above zero and the negative style when below, and neither at zero. These values SHALL be whole-account figures, identical under every category filter, and in a filtered view the XIRR label SHALL say so as the Equity label does. A value that is undeterminable SHALL read `undeterminable`, with its stated reason available on hover or focus, and SHALL NOT read as zero, a dash or blank. Reasons and labels SHALL be displayed as literal text.
 
-#### Scenario: Benchmark figures render signed
+#### Scenario: XIRR and cash parking render
 
-- **WHEN** the account XIRR is 5.00 %, the Benchmark XIRR 10.00 % and the gap −50.00 EUR
-- **THEN** the strip shows `XIRR` `+5.00%` and `VWCE.DE XIRR` `+10.00%` in the positive style, and `vs VWCE.DE` `-50.00 EUR` in the negative style
+- **WHEN** the account XIRR is 5.00 % and an `XEON.DE` leg is worth 1,500.50 EUR at +12.00 EUR
+- **THEN** the strip shows `XIRR` `+5.00%`, `XEON.DE value` `1,500.50 EUR` and `XEON.DE P/L` `+12.00 EUR` in the positive style, and no `VWCE.DE` figure
 
-#### Scenario: Filter does not change the benchmark
+#### Scenario: Failure — no parking legs, no parking figures
 
-- **WHEN** the user unticks a category
-- **THEN** the three benchmark values are unchanged and their labels mark them as account-wide
+- **WHEN** the report holds no cash-parking leg
+- **THEN** the strip shows no parking value or P/L
 
 #### Scenario: Failure — undeterminable is stated with its reason
 
-- **WHEN** the Benchmark XIRR is undeterminable with reason "benchmark closes unavailable" and the account XIRR is 5.00 %
-- **THEN** `VWCE.DE XIRR` and `vs VWCE.DE` read `undeterminable` with that reason on hover or focus, `XIRR` reads `+5.00%`, and no benchmark value reads `0.00%` or `0.00 EUR`
+- **WHEN** the account XIRR is undeterminable with reason "no deposits in the report"
+- **THEN** `XIRR` reads `undeterminable` with that reason on hover or focus, not `0.00%`
 
 #### Scenario: Failure — reason text is escaped
 
@@ -253,7 +253,7 @@ The portfolio summary strip SHALL show, after its existing figures, three labell
 
 ### Requirement: Show one row per instrument ladder with its status
 
-The Open lots tab SHALL render one row per instrument ladder (per `report-lots`) with: instrument (ticker set apart from name), open date (first – last when they differ), average entry, latest D1 close with its date, unrealized P/L in EUR with sign styling, rungs (the rung label for a single lot, else the lot count as a toggle), and the ladder's status. Expanding a ladder SHALL list its lots beneath it in rung order, each with rung, open date, entry and unrealized P/L, a NO DATA lot with its reason, and no status badge. Expansion SHALL survive re-rendering within the page session. SELL SHALL render as a badge distinct in word and colour from the others and SHALL show the ladder's net result with its currency; HOLD (below target) SHALL show its net result and target (`28.20 EUR / 30.00 EUR`); HOLD (at loss), KEEP and NO DATA SHALL render as their own labelled badges, NO DATA with its reason on hover or focus and in text. A short position SHALL render as one unsupported row. The tab count SHALL count ladders and short rows. Open P/L and the open-leg count in the summary SHALL count every open leg, cash-parking and short legs included, under the current filter; a lot's unrealized P/L is the sum of its legs'. A ladder holding a lot of unknown direction SHALL show the note `direction not reported, assumed long` in its row. Report- and catalog-derived text (names, tickers, reasons) SHALL be displayed as literal text.
+The Open lots tab SHALL render one row per instrument ladder (per `report-lots`) with: instrument (ticker set apart from name), open date (first – last when they differ), average entry, invested amount (`Σ entry × volume` in the catalog's `quote_currency`), latest D1 close with its date, unrealized P/L in EUR with sign styling, rungs (the rung label for a single lot, else the lot count as a toggle), and the ladder's status. Expanding a ladder SHALL list its lots beneath it in rung order, each with rung, open date, entry, invested amount and unrealized P/L, a NO DATA lot with its reason, and no status badge. Expansion SHALL survive re-rendering within the page session. SELL SHALL render as a badge distinct in word and colour from the others and SHALL show the ladder's net result with its currency; HOLD (below target) SHALL show its net result and target (`28.20 EUR / 30.00 EUR`); HOLD (at loss), KEEP and NO DATA SHALL render as their own labelled badges, NO DATA with its reason on hover or focus and in text. A short position SHALL render as one unsupported row. The tab count SHALL count ladders and short rows. Open P/L and the open-leg count in the summary SHALL count every open leg, cash-parking and short legs included, under the current filter; a lot's unrealized P/L is the sum of its legs'. A ladder holding a lot of unknown direction SHALL show the note `direction not reported, assumed long` in its row. Report- and catalog-derived text (names, tickers, reasons) SHALL be displayed as literal text.
 
 #### Scenario: A SELL ladder shows its projected net result
 
@@ -316,7 +316,7 @@ The Buy signals today tab SHALL render one row per listed instrument (per `repor
 
 ### Requirement: Surface a failed data check with a retry affordance
 
-When the automatic data check fails, or completes with the candles fetch failed, the page SHALL show a dismissible notice naming the failed file and its cause, while the previously cached lots, buy signals and benchmark stay displayed. The notice SHALL offer a retry that re-runs the same check, all three files, subject to the same in-flight joining. Dismissing the notice SHALL NOT clear cached data. A retry after any partial failure SHALL be safe to repeat: it overwrites only what it fetches successfully.
+When the automatic data check fails, the page SHALL show a dismissible notice naming the failed file and its cause, while the previously cached lots and buy signals stay displayed. The notice SHALL offer a retry that re-runs the same check, both files, subject to the same in-flight joining. Dismissing the notice SHALL NOT clear cached data.
 
 #### Scenario: Failure notice names the file and offers retry
 
@@ -331,7 +331,7 @@ When the automatic data check fails, or completes with the candles fetch failed,
 #### Scenario: Failure — dismissing keeps the cache
 
 - **WHEN** the user dismisses the notice
-- **THEN** the cached lots, buy rows and benchmark stay displayed unchanged
+- **THEN** the cached lots and buy rows stay displayed unchanged
 
 ### Requirement: Name the broker generically
 
@@ -369,7 +369,7 @@ Visible text, error strings and comments under `web/`, `README.md`, every `docs/
 
 ### Requirement: Present the lot tabs below a fixed header
 
-The summary, benchmark values, import control, freshness indicators and category filter SHALL stay visible above a tab bar. There SHALL be no manual data-check control in the header; the check runs automatically per `report-lots`. Below the header the page SHALL present four tabs in this order — Open lots, Instrument ranking, Buy signals today, No closed trade history — showing one section at a time without reloading, with Open lots selected on every load (selection not persisted). Each tab label SHALL carry the count of rows visible under the current filter and update when the filter changes; the count SHALL be visually distinct from the label text. The selected tab SHALL be visually distinguished and exposed to assistive technology as selected, and each section SHALL be exposed as the panel of its tab. Tabs SHALL be keyboard operable with left/right arrow keys.
+The summary, import control, freshness indicators and category filter SHALL stay visible above a tab bar. There SHALL be no manual data-check control in the header; the check runs automatically per `report-lots`. Below the header the page SHALL present four tabs in this order — Open lots, Instrument ranking, Buy signals today, No closed trade history — showing one section at a time without reloading, with Open lots selected on every load (selection not persisted). Each tab label SHALL carry the count of rows visible under the current filter and update when the filter changes; the count SHALL be visually distinct from the label text. The selected tab SHALL be visually distinguished and exposed to assistive technology as selected, and each section SHALL be exposed as the panel of its tab. Tabs SHALL be keyboard operable with left/right arrow keys.
 
 #### Scenario: Tab order and default
 

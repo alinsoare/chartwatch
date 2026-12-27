@@ -1,7 +1,7 @@
 import { parseReportFile } from "./parse.js";
 import { computeRankings } from "./rank.js";
 import { defaultSettings, validateLotSettings } from "./settings.js";
-import { computeBenchmark } from "./benchmark.js";
+import { computeAccountXirr } from "./xirr.js";
 import { createDataCheck } from "./data.js";
 import { buildLotView } from "./summary.js";
 import {
@@ -31,18 +31,12 @@ function rebuild() {
   // Validated on every rebuild so a new artifact's recent_buy_bars bounds freshnessBars.
   const errors = validateLotSettings(settings, data?.signals?.recent_buy_bars);
   const view = buildLotView(parsed, data, settings, errors);
-  const benchmark = computeBenchmark(
-    parsed,
-    data?.benchmarkCandles,
-    data?.benchmarkCandlesStamp,
-    settings,
-  );
   ui.render({
     parsed,
     rankings,
     view,
     settings,
-    benchmark,
+    accountXirr: computeAccountXirr(parsed),
     filterSet,
     categories: deriveCategories(parsed),
     onFilterChange: async () => {
@@ -86,10 +80,6 @@ const ensureDataChecked = createDataCheck({
   onSuccess(bundle) {
     data = bundle;
     ui.clearDataFailure();
-    if (bundle.failures?.length) {
-      const named = bundle.failures.map((f) => `${f.file}: ${f.cause}`).join("; ");
-      ui.showDataFailure(`Data check incomplete: ${named}`, { onRetry: retryCheck });
-    }
     ui.setFreshness(
       reportFreshnessLabel(),
       dataFreshnessLabel(),

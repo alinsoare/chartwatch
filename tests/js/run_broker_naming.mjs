@@ -44,7 +44,7 @@ export function classify(p) {
 
 export function configProblems(text) {
   const out = [];
-  const want = ["data/candles/VWCE.DE/d1.json", "data/catalog.json", "data/ma-slope-signals.json"];
+  const want = ["data/catalog.json", "data/ma-slope-signals.json"];
   const m = /Named exception[\s\S]*?automatic data check/.exec(text);
   if (!m) {
     out.push("named exception paragraph not found");
@@ -79,15 +79,15 @@ check(inPathScope("tests/fixtures/xtb-report/synthetic.xlsx"), "self-test: path 
 check(!inPathScope("docs/adr/0001-x.md"), "self-test: ADRs exempt");
 check(!inPathScope("openspec/changes/archive/x/y.md"), "self-test: archive exempt");
 const EXC = (files) => `Named exception (reports page only): fetches ${files} on every page load, this is the automatic data check.`;
-const THREE = "`data/catalog.json`, `data/ma-slope-signals.json` and `data/candles/VWCE.DE/d1.json`";
-check(configProblems(EXC(THREE)).length === 0, "self-test: config ok");
-check(configProblems(EXC("`data/catalog.json`")).length === 2, "self-test: config missing files");
+const TWO = "`data/catalog.json` and `data/ma-slope-signals.json`";
+check(configProblems(EXC(TWO)).length === 0, "self-test: config ok");
+check(configProblems(EXC("`data/catalog.json`")).length === 1, "self-test: config missing a file");
 check(
-  configProblems(EXC(`${THREE} and \`data/screener-history.json\``)).join() ===
+  configProblems(EXC(`${TWO} and \`data/screener-history.json\``)).join() ===
     "exception must not name data/screener-history.json",
-  "self-test: a fourth file in the exception fails",
+  "self-test: a third file in the exception fails",
 );
-check(configProblems(EXC(THREE) + " data/scan-bars.json").length > 0, "self-test: scan-bars fails");
+check(configProblems(EXC(TWO) + " data/scan-bars.json").length > 0, "self-test: scan-bars fails");
 check(configProblems("no exception here").length > 0, "self-test: missing paragraph fails");
 
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], {

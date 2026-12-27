@@ -43,8 +43,6 @@ check("fullConfidenceTrades", d.fullConfidenceTrades, 5);
 check("semaphoreAmberDrawdownPct", d.semaphoreAmberDrawdownPct, -8);
 check("semaphoreRedDrawdownPct", d.semaphoreRedDrawdownPct, -15);
 check("semaphoreGreenMinWinRate", d.semaphoreGreenMinWinRate, 0.6);
-check("benchmarkTicker", d.benchmarkTicker, "VWCE.DE");
-check("benchmarkMaxCloseGapDays", d.benchmarkMaxCloseGapDays, 7);
 check("suffixAliasTable", d.suffixAliasTable, [
   [".FR", ".PA"],
   [".NL", ".AS"],

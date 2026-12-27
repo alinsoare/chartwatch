@@ -7,7 +7,7 @@ Turns an imported broker report and the published MA slope signal facts into lot
 
 ### Requirement: Hold the lot strategy settings in the page's settings module
 
-`web/reports/settings.js` SHALL hold, with no settings user interface, these shipped values: `lotEquityPct` 2.5, `rungMultipliers` `[1, 1.625, 2.625]`, `freshnessBars` 3, `buyInstrumentTypes` `["REAL"]`, `categoryByAssetClass` `{ETF: "ETF", STOCK: "STOCK", ETC: "ETC", ETN: "ETN"}`, `cashParkingTickers` `["XEON.DE"]`, `incomeTaxPct` 6, `longHoldTaxPct` 3, `longHoldDays` 365, plus the existing ranking constants, benchmark ticker and close-gap limit, and the suffix alias table. It SHALL export no ladder constant (rung percentages, triggers, net take-profit rates, flat tax rate, minimum net profit, escalation, equity cap, ATR, screener staleness, watch-list cap) and no SMA length and no rise or fall count. Editing a value and reloading SHALL change every dependent figure for a cached report with no re-import.
+`web/reports/settings.js` SHALL hold, with no settings user interface, these shipped values: `lotEquityPct` 2.5, `rungMultipliers` `[1, 1.625, 2.625]`, `freshnessBars` 3, `buyInstrumentTypes` `["REAL"]`, `categoryByAssetClass` `{ETF: "ETF", STOCK: "STOCK", ETC: "ETC", ETN: "ETN"}`, `cashParkingTickers` `["XEON.DE"]`, `incomeTaxPct` 6, `longHoldTaxPct` 3, `longHoldDays` 365, `sellTargetPctPer30Days` 1, plus the existing ranking constants and the suffix alias table. It SHALL export no ladder constant (rung percentages, triggers, net take-profit rates, flat tax rate, minimum net profit, escalation, equity cap, ATR, screener staleness, watch-list cap) and no SMA length and no rise or fall count. Editing a value and reloading SHALL change every dependent figure for a cached report with no re-import.
 
 Before use, the page SHALL validate each lot setting: `lotEquityPct` a number with `0 < x ≤ 100`; `rungMultipliers` an array of exactly three finite numbers above 0; `freshnessBars` an integer from 1 to the loaded artifact's `recent_buy_bars`; `buyInstrumentTypes` a non-empty array of non-empty strings; `categoryByAssetClass` a plain object whose values are strings; `cashParkingTickers` an array of strings, possibly empty; `incomeTaxPct`, `longHoldTaxPct` and `sellTargetPctPer30Days` numbers from 0 to 100; `longHoldDays` a non-negative integer. A value that fails SHALL stop only the outputs that depend on it, and the page SHALL name the key and the rule it broke. It SHALL NOT fall back to a default. The dependencies are: `lotEquityPct` and `rungMultipliers` → every Buy signals amount; `freshnessBars` and `buyInstrumentTypes` → the Buy signals listing; `categoryByAssetClass` → the category of buy rows; `cashParkingTickers` → available cash, the lot listing and the Buy signals listing; `incomeTaxPct`, `longHoldTaxPct`, `longHoldDays` and `sellTargetPctPer30Days` → the ladder sell statuses.
 
@@ -72,23 +72,23 @@ The system SHALL resolve a report ticker to a catalog ticker by trying, in order
 
 ### Requirement: Fetch the strategy data automatically on load and import
 
-The page SHALL run an **automatic data check** that fetches `data/catalog.json`, `data/ma-slope-signals.json` and `data/candles/VWCE.DE/d1.json` as same-origin relative paths: once on every page load, whether or not a report is cached, after each successful import, and from the failure notice's retry. A trigger arriving while a check is in flight SHALL join it instead of fetching again. The page SHALL NOT fetch these files at any other moment, such as on a filter change or tab switch, and SHALL NOT fetch `data/screener-scores.json` or `data/scan-bars.json`.
+The page SHALL run an **automatic data check** that fetches `data/catalog.json` and `data/ma-slope-signals.json` as same-origin relative paths: once on every page load, whether or not a report is cached, after each successful import, and from the failure notice's retry. A trigger arriving while a check is in flight SHALL join it instead of fetching again. The page SHALL NOT fetch these files at any other moment, such as on a filter change or tab switch, and SHALL NOT fetch `data/screener-scores.json` or `data/scan-bars.json`.
 
-The catalog and the signals artifact are required. A required file that fails to load or parse, or a signals artifact whose `symbols` is not an object, whose `signal_model_version` is not an integer of at least 2, or whose `recent_buy_bars` is not a positive integer, SHALL fail the check: every previously cached payload stays, and the failure names the file. A failed candles fetch SHALL NOT fail the check: the fresh catalog and signals are applied and cached, the previous candles are kept with their own snapshot stamp, and the failure names `data/candles/VWCE.DE/d1.json`. Candles fetched successfully SHALL be cached with the catalog's `generated_utc` from the same check as their snapshot stamp.
+Both files are required. A file that fails to load or parse, or a signals artifact whose `symbols` is not an object, whose `signal_model_version` is not an integer of at least 2, or whose `recent_buy_bars` is not a positive integer, SHALL fail the check: every previously cached payload stays, and the failure names the file.
 
 The page SHALL NOT require the catalog's and the signals artifact's `generated_utc` to match, since the dev backend builds them in separate requests and a deploy can land between the fetches. A catalog symbol absent from the artifact SHALL count as having no signal data, and an artifact entry with no catalog symbol SHALL be ignored.
 
-The named offline-first exception in `openspec/config.yaml` SHALL name exactly these three files and SHALL NOT name a broker.
+The named offline-first exception in `openspec/config.yaml` SHALL name exactly these two files and SHALL NOT name a broker.
 
 #### Scenario: Check on load with no cached report
 
 - **WHEN** the page loads with nothing cached
-- **THEN** exactly the three files are fetched and cached, neither `screener-scores.json` nor `scan-bars.json` is requested, and no buy row renders before an import
+- **THEN** exactly the two files are fetched and cached, neither `screener-scores.json` nor `scan-bars.json` is requested, and no buy row renders before an import
 
 #### Scenario: Overlapping triggers share one fetch
 
 - **WHEN** an import completes while the load-time check is in flight
-- **THEN** each of the three files is fetched once and both triggers see the same outcome
+- **THEN** each of the two files is fetched once and both triggers see the same outcome
 
 #### Scenario: Failure — a version-1 artifact fails the check
 
@@ -100,25 +100,20 @@ The named offline-first exception in `openspec/config.yaml` SHALL name exactly t
 - **WHEN** the signals fetch returns `signal_model_version: 3` with every field version 2 defines
 - **THEN** the check succeeds and the artifact is applied
 
-#### Scenario: Failure — a failed candles fetch keeps the old candles
-
-- **WHEN** the candles fetch returns HTTP 500 while catalog and signals load
-- **THEN** the fresh catalog and signals are applied, the previous candles and their stamp stay cached, and the failure names `data/candles/VWCE.DE/d1.json`
-
 #### Scenario: Failure — catalog and artifact from different snapshots
 
 - **WHEN** the catalog lists `NEW.DE`, which the artifact lacks, and the artifact holds `OLD.DE`, which the catalog lacks
 - **THEN** the check succeeds, lots on `NEW.DE` read NO DATA, `OLD.DE` appears nowhere, and nothing throws
 
-#### Scenario: The offline-first exception names the three files
+#### Scenario: The offline-first exception names the two files
 
 - **WHEN** the `context` of `openspec/config.yaml` is read
-- **THEN** its reports-page exception names `data/catalog.json`, `data/ma-slope-signals.json` and `data/candles/VWCE.DE/d1.json`, and neither `screener-scores.json`, `scan-bars.json` nor the broker
+- **THEN** its reports-page exception names `data/catalog.json` and `data/ma-slope-signals.json`, and neither `screener-scores.json`, `scan-bars.json` nor the broker
 
 #### Scenario: No implicit fetch
 
 - **WHEN** the user changes the category filter or switches tabs
-- **THEN** none of the three files is fetched
+- **THEN** neither file is fetched
 
 ### Requirement: Merge open legs into lots and number their rungs
 
@@ -210,7 +205,7 @@ The open lots on one instrument form its ladder, and the advice SHALL be the lad
 - **HOLD (below target)**: `sell` is `true` and the net result is positive but at or below the target.
 - **HOLD (at loss)**: `sell` is `true` and the net result is zero or negative.
 
-A ladder under the sell condition SHALL carry its net result, labelled with the catalog's `quote_currency`, and its target. A ladder SHALL carry its lot count, first and last open dates, volume-weighted average entry, latest D1 close with its date, and the sum of its lots' unrealized P/L.
+A ladder under the sell condition SHALL carry its net result, labelled with the catalog's `quote_currency`, and its target. A lot's invested amount is `entry × volume`. A ladder SHALL carry its lot count, first and last open dates, volume-weighted average entry, invested amount (the sum of its lots'), latest D1 close with its date, and the sum of its lots' unrealized P/L.
 
 #### Scenario: A ladder in profit overall sells every rung
 

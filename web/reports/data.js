@@ -3,7 +3,6 @@ import { saveDataBundle } from "./cache.js";
 export const DATA_FILES = Object.freeze({
   catalog: "data/catalog.json",
   signals: "data/ma-slope-signals.json",
-  candles: "data/candles/VWCE.DE/d1.json",
 });
 
 const URL_PREFIX = "../";
@@ -62,46 +61,13 @@ export function checkSignals(payload) {
   return payload;
 }
 
-// A malformed body must reject so the merge keeps the last good cached copy.
-function checkCandles(payload) {
-  const list = payload?.candles;
-  const usable = (c) => Number.isFinite(c?.time) && Number.isFinite(c.close) && c.close > 0;
-  if (!Array.isArray(list) || list.length === 0 || !list.every(usable)) {
-    throw new DataFileError(DATA_FILES.candles, "unexpected candles shape");
-  }
-  return payload;
-}
-
-/**
- * Fetches the three published files. Catalog and artifact are required and reject the
- * whole fetch; a candles failure is reported in `failures` and leaves the candles undefined.
- */
+/** Fetches the catalog and the signals artifact; either failing rejects the whole fetch. */
 export async function fetchStrategyData(fetchImpl = globalThis.fetch) {
-  const [catalog, signals, candles] = await Promise.allSettled([
+  const [catalog, signals] = await Promise.all([
     fetchJson(fetchImpl, DATA_FILES.catalog).then(checkCatalog),
     fetchJson(fetchImpl, DATA_FILES.signals).then(checkSignals),
-    fetchJson(fetchImpl, DATA_FILES.candles).then(checkCandles),
   ]);
-  for (const r of [catalog, signals]) {
-    if (r.status === "rejected") throw r.reason;
-  }
-  const bundle = {
-    catalog: catalog.value,
-    signals: signals.value,
-    fetchedAt: new Date().toISOString(),
-    failures: [],
-  };
-  if (candles.status === "fulfilled") {
-    bundle.benchmarkCandles = candles.value;
-    bundle.benchmarkCandlesStamp = catalog.value.generated_utc ?? null;
-  } else {
-    const err = candles.reason;
-    bundle.failures.push({
-      file: DATA_FILES.candles,
-      cause: err instanceof DataFileError ? err.reason : causeOf(err),
-    });
-  }
-  return bundle;
+  return { catalog, signals, fetchedAt: new Date().toISOString() };
 }
 
 /**

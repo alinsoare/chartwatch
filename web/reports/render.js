@@ -1,6 +1,6 @@
 import { signalSeverity } from "./rank.js";
 import { accountEquity, categoryAllowed, computeScopedSummary } from "./summary.js";
-import { STATUS } from "./lots.js";
+import { STATUS, parkingSummary } from "./lots.js";
 
 const TABS = [
   { id: "lots", label: "Open lots" },
@@ -182,6 +182,7 @@ export const LOT_COLUMNS = [
   ["name", "Instrument"],
   ["openDate", "Opened"],
   ["entry", "Avg entry"],
+  ["invested", "Invested"],
   ["close", "Latest D1 close"],
   ["unrealizedPnl", "P/L"],
   ["rung", "Rungs"],
@@ -239,6 +240,7 @@ export function ladderRowModel(ladder) {
       name: ladder.name || ladder.ticker,
       openDate: ladder.firstOpenDate,
       entry: ladder.avgEntry,
+      invested: ladder.invested,
       close: ladder.close,
       unrealizedPnl: ladder.unrealizedPnl,
       rung: ladder.lotCount,
@@ -255,12 +257,17 @@ export function shortRowModel(row) {
       name: row.name || row.ticker,
       openDate: null,
       entry: row.avgOpenPrice,
+      invested: null,
       close: row.currentPrice,
       unrealizedPnl: row.unrealizedPnl,
       rung: null,
       status: SHORT_STATUS,
     },
   };
+}
+
+function investedCell(amount, currency) {
+  return `<td class="num">${amount != null ? esc(fmtMoney(amount, currency ?? "").trim()) : "—"}</td>`;
 }
 
 function closeCell(close, closeDate) {
@@ -289,6 +296,7 @@ function rungRowHtml(lot) {
   return `<td class="rung-label">${esc(lot.rung)}</td>
         <td>${esc(lot.openDate ?? "—")}</td>
         <td class="num">${fmtPrice(lot.entry)}</td>
+        ${investedCell(lot.invested, lot.quoteCurrency)}
         <td></td>
         <td class="num ${signClass(lot.unrealizedPnl)}">${fmtEurAmount(lot.unrealizedPnl, { signed: true })}</td>
         <td></td>
@@ -300,6 +308,7 @@ export function lotRowHtml(row, { expanded = false } = {}) {
     return `${instrumentCell(row.name, row.ticker)}
         <td>—</td>
         <td class="num">${fmtPrice(row.avgOpenPrice)}</td>
+        <td class="num">—</td>
         <td class="num">${row.currentPrice != null ? fmtPrice(row.currentPrice) : "—"}</td>
         <td class="num ${signClass(row.unrealizedPnl)}">${fmtEurAmount(row.unrealizedPnl, { signed: true })}</td>
         <td>—</td>
@@ -309,6 +318,7 @@ export function lotRowHtml(row, { expanded = false } = {}) {
   return `${instrumentCell(row.name, row.ticker)}
         <td>${esc(openedText(row))}</td>
         <td class="num">${fmtPrice(row.avgEntry)}</td>
+        ${investedCell(row.invested, row.quoteCurrency)}
         <td class="num">${closeCell(row.close, row.closeDate)}</td>
         <td class="num ${signClass(row.unrealizedPnl)}">${fmtEurAmount(row.unrealizedPnl, { signed: true })}</td>
         <td>${rungsCell(row, expanded)}</td>
@@ -382,7 +392,7 @@ function settingsNoticeHtml(errors, outputs) {
   if (!hits.length) return "";
   return `<div class="banner banner-warn settings-notice">${hits.map((e) => `<p>${esc(e.message)}</p>`).join("")}</div>`;
 }
-function benchmarkStat(label, text, signCls, reason) {
+function reasonedStat(label, text, signCls, reason) {
   if (text != null) return summaryStat(label, esc(text), signCls);
   const tip = ` title="${esc(reason ?? "undeterminable")}" tabindex="0"`;
   return `<span class="stat"><span class="k">${esc(label)}</span><span class="v na"${tip}>undeterminable</span></span>`;
@@ -393,29 +403,30 @@ function fmtSignedPct(n) {
   return n > 0 ? `+${body}%` : `${body}%`;
 }
 
-export function renderBenchmarkStats(benchmark, { subset = false } = {}) {
+export function renderXirrStat(accountXirr, { subset = false } = {}) {
   const suffix = subset ? " (account)" : "";
-  const missing = "benchmark not computed";
-  const acct = benchmark?.account;
-  const bench = benchmark?.benchmark;
+  const acct = accountXirr;
   // Rounded before signing so a value inside ±0.005 reads as an unsigned, unstyled zero.
-  const cents = (v) => (Number.isFinite(v) ? Number(v.toFixed(2)) + 0 : null);
-  const pct = (v) => (v != null ? fmtSignedPct(v) : null);
-  const acctRate = cents(acct?.xirr);
-  const benchRate = cents(bench?.xirr);
-  const gap = cents(benchmark?.gapEur);
-  return [
-    benchmarkStat(`XIRR${suffix}`, pct(acctRate), signClass(acctRate), acct?.reason ?? missing),
-    benchmarkStat(`VWCE.DE XIRR${suffix}`, pct(benchRate), signClass(benchRate), bench?.reason ?? missing),
-    benchmarkStat(
-      `vs VWCE.DE${suffix}`,
-      gap != null ? fmtEurAmount(gap, { signed: true }) : null,
-      signClass(gap),
-      benchmark?.gapReason ?? missing,
-    ),
-  ].join("\n        ");
+  const rate = Number.isFinite(acct?.xirr) ? Number(acct.xirr.toFixed(2)) + 0 : null;
+  return reasonedStat(
+    `XIRR${suffix}`,
+    rate != null ? fmtSignedPct(rate) : null,
+    signClass(rate),
+    acct?.reason ?? "XIRR not computed",
+  );
 }
 
+/** Cash-parking value and P/L; whole-account, since parked cash belongs to no category. */
+export function renderParkingStats(parking) {
+  if (!parking || !parking.tickers.length) return "";
+  const label = parking.tickers.join(", ");
+  const value = parking.value != null ? fmtEurAmount(parking.value) : null;
+  const pnl = parking.pnl != null ? fmtEurAmount(parking.pnl, { signed: true }) : null;
+  return [
+    value != null ? summaryStat(`${label} value`, value) : reasonedStat(`${label} value`, null, "", parking.reason),
+    pnl != null ? summaryStat(`${label} P/L`, pnl, signClass(parking.pnl)) : reasonedStat(`${label} P/L`, null, "", parking.reason),
+  ].join("\n        ");
+}
 
 export function createRenderer(root) {
   const tabSort = structuredClone(DEFAULT_TAB_SORT);
@@ -562,7 +573,7 @@ export function createRenderer(root) {
     return wrap;
   }
 
-  function renderSummary(parsed, rankings, filterSet, categories, benchmark) {
+  function renderSummary(parsed, rankings, filterSet, categories, accountXirr, parking) {
     const m = parsed.metadata;
     const scoped = computeScopedSummary(parsed, rankings, filterSet, categories);
     const equityLabel = scoped.subset ? "Equity (account)" : "Equity";
@@ -581,7 +592,8 @@ export function createRenderer(root) {
         ${summaryStat("Closed", String(scoped.closedCount), "")}
         ${summaryStat("Legs", String(scoped.openLegCount), "")}
         ${summaryStat(equityLabel, equityValue, signClass(scoped.equity))}
-        ${renderBenchmarkStats(benchmark, { subset: scoped.subset })}
+        ${renderXirrStat(accountXirr, { subset: scoped.subset })}
+        ${renderParkingStats(parking)}
       </div>
       ${
         scoped.subset
@@ -785,7 +797,7 @@ export function createRenderer(root) {
     els.dashboard?.classList.remove("hidden");
 
     renderCategoryFilters(categories, filterSet, state.onFilterChange);
-    renderSummary(parsed, rankings, filterSet, categories, state.benchmark);
+    renderSummary(parsed, rankings, filterSet, categories, state.accountXirr, parkingSummary(view.parkingLegs));
 
     const allowed = (cat) => categoryAllowed(cat, filterSet, categories);
     const rankRows = rankings.ranking.filter((r) => allowed(r.category));

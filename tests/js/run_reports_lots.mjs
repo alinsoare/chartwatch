@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { namesMatch, normalizeInstrumentName, resolveTicker } from "../../web/reports/resolve.js";
-import { availableCash, buildBuyRows, buildLots } from "../../web/reports/lots.js";
+import { availableCash, buildBuyRows, buildLots, parkingSummary } from "../../web/reports/lots.js";
 
 let failures = 0;
 let passed = 0;
@@ -455,6 +455,8 @@ test("ladder: profitable overall is SELL even with a rung at a loss", () => {
   assert.equal(ladder.unrealizedPnl, 80);
   assert.equal(ladder.projectedNet.amount, 74);
   assert.equal(ladder.projectedNet.gross, 80);
+  assert.equal(ladder.invested, 1240);
+  assert.deepEqual(ladder.lots.map((l) => l.invested), [1000, 240]);
   assert.deepEqual(ladder.target, { amount: 37.2, pct: 3, days: 100, periods: 3 });
   assert.deepEqual(ladder.lots.map((l) => l.rung), ["R1", "R2"]);
 });
@@ -547,6 +549,15 @@ test("ladder: one ladder per instrument", () => {
 });
 
 // ---- cash parking ----
+
+test("parking: summary sums value and P/L with fallbacks", () => {
+  const p = parkingSummary([
+    leg("XEON.DE", { value: 1000, netProfit: 4 }),
+    leg("XEON.DE", { value: null, volume: 2, currentPrice: 150, openPrice: 148, netProfit: null }),
+  ]);
+  assert.deepEqual(p, { tickers: ["XEON.DE"], value: 1300, pnl: 8, reason: null });
+  assert.equal(parkingSummary([leg("XEON.DE", { value: null, currentPrice: null })]).value, null);
+});
 
 test("parking: adds to available cash only", () => {
   const legs = [

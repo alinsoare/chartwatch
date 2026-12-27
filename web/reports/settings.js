@@ -1,4 +1,4 @@
-/** Lot strategy, ranking and benchmark constants (shipped values; no settings UI). */
+/** Lot strategy and ranking constants (shipped values; no settings UI). */
 
 export const LOT_EQUITY_PCT = 2.5;
 
@@ -41,10 +41,6 @@ export const SEMAPHORE_RED_DRAWDOWN_PCT = -15;
 
 export const SEMAPHORE_GREEN_MIN_WIN_RATE = 0.6;
 
-export const BENCHMARK_TICKER = "VWCE.DE";
-
-export const BENCHMARK_MAX_CLOSE_GAP_DAYS = 7;
-
 /** Same-listing suffix aliases (broker suffix → Yahoo/catalog suffix). */
 export const SUFFIX_ALIAS_TABLE = [
   [".FR", ".PA"],
@@ -82,8 +78,6 @@ export function defaultSettings() {
     semaphoreAmberDrawdownPct: SEMAPHORE_AMBER_DRAWDOWN_PCT,
     semaphoreRedDrawdownPct: SEMAPHORE_RED_DRAWDOWN_PCT,
     semaphoreGreenMinWinRate: SEMAPHORE_GREEN_MIN_WIN_RATE,
-    benchmarkTicker: BENCHMARK_TICKER,
-    benchmarkMaxCloseGapDays: BENCHMARK_MAX_CLOSE_GAP_DAYS,
     suffixAliasTable: SUFFIX_ALIAS_TABLE.map(([a, b]) => [a, b]),
   };
 }

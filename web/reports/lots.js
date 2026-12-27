@@ -252,6 +252,7 @@ export function buildLots(report, signals, catalog, settings) {
       openAt: d.openAt,
       openDate: d.openAt ? d.openAt.toISOString().slice(0, 10) : null,
       volume,
+      invested: isNum(volume) && isNum(d.entry) ? cents(volume * d.entry) : null,
       unrealizedPnl: d.defect === "volume missing" ? null : sumOrNull(d.legs.map(legPnl)),
       rungIndex: Math.min(rungIndex, 2),
       rung: rungLabel(rungIndex),
@@ -332,6 +333,8 @@ export function buildLadders(lots, settings) {
       lastOpenDate: dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null,
       volume,
       avgEntry: volume && cost != null ? cost / volume : null,
+      invested: cost != null ? cents(cost) : null,
+      quoteCurrency: first.quoteCurrency ?? null,
       close: rungLots.map((l) => l.close).find(isNum) ?? null,
       closeDate: rungLots.map((l) => l.closeDate).find(Boolean) ?? null,
       unrealizedPnl: sumOrNull(rungLots.map((l) => l.unrealizedPnl)),
@@ -365,6 +368,28 @@ export function availableCash(report, parkingLegs) {
     parked += value;
   }
   return { value: cents(freeCash + parked), reason: null, freeCash, parked: cents(parked) };
+}
+
+/**
+ * Value and unrealized P/L of the cash-parking legs, each falling back to
+ * `volume × current price` and `volume × (current − open)` when the report states none.
+ */
+export function parkingSummary(parkingLegs) {
+  const legs = parkingLegs ?? [];
+  const tickers = [...new Set(legs.map((l) => l.ticker))];
+  let value = 0;
+  let pnl = 0;
+  for (const leg of legs) {
+    let v = isNum(leg.value) ? leg.value : null;
+    if (v === null && isNum(leg.volume) && isNum(leg.currentPrice)) v = leg.volume * leg.currentPrice;
+    const p = legPnl(leg);
+    if (v === null || p === null) {
+      return { tickers, value: null, pnl: null, reason: `${leg.ticker} has no value or price` };
+    }
+    value += v;
+    pnl += p;
+  }
+  return { tickers, value: cents(value), pnl: cents(pnl), reason: null };
 }
 
 function newestCloseTime(signals, catMap) {
