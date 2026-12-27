@@ -113,17 +113,21 @@ def test_export_leaves_store_unchanged(seeded, tmp_path):
 
 
 def test_missing_node_names_script_and_writes_nothing(db, tmp_path, monkeypatch):
+    from chartwatch import screener_scores
+
+    monkeypatch.setattr(screener_scores, "build_screener_scores", lambda c, s: {"symbols": {}})
     monkeypatch.setenv("PATH", "")
     out = tmp_path / "dist"
-    with pytest.raises(RuntimeError) as err:
+    with pytest.raises(RuntimeError, match=r"build-ma-slope-signals\.mjs") as err:
         export_site(out)
-    assert "build-ma-slope-signals.mjs" in str(err.value) or "node" in str(err.value)
+    assert "node" in str(err.value)
     assert not (out / "data" / "ma-slope-signals.json").exists()
+    assert not (out / "data" / "candles").exists()
 
 
 def test_missing_node_error_text(monkeypatch):
     monkeypatch.setenv("PATH", "")
-    with pytest.raises(RuntimeError, match=r"node is required .*not found"):
+    with pytest.raises(RuntimeError, match=r"build-ma-slope-signals\.mjs.*not found on PATH|node is required .*build-ma-slope-signals\.mjs.*not found"):
         ma_slope_signals.build_ma_slope_signals({"symbols": []}, {"symbols": {}})
 
 
@@ -138,6 +142,7 @@ def test_failing_script_error_and_no_file(db, tmp_path, monkeypatch):
     assert "exit 1" in message and "boom" in message
     assert not (out / "data" / "ma-slope-signals.json").exists()
     assert not (out / "data" / "candles").exists()
+    assert (out / "data" / "screener-scores.json").is_file()
 
 
 def test_script_name_in_failure_messages(monkeypatch, tmp_path):
