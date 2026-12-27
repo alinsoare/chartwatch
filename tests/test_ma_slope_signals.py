@@ -269,5 +269,7 @@ def test_build_started_before_sync_does_not_overwrite_newer(counted, client, mon
     client.get("/data/ma-slope-signals.json")
     monkeypatch.setattr(ma_slope_signals, "build_ma_slope_signals", real)
     client.get("/data/ma-slope-signals.json")
-    assert counted["build"] == 1
+    assert counted["build"] == 2
+    client.get("/data/ma-slope-signals.json")
+    assert counted["build"] == 2
     assert runner.snapshot()["finished_utc"] is not None
