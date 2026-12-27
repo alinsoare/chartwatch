@@ -255,9 +255,7 @@ def test_failed_build_is_not_cached(counted, client):
     assert counted["build"] == 3
 
 
-def test_build_started_before_sync_does_not_overwrite_newer(counted, client, monkeypatch):
-    from chartwatch.sync import runner
-
+def test_sync_completing_during_build_recomputes_next_request(counted, client, monkeypatch):
     real = ma_slope_signals.build_ma_slope_signals
 
     def build_then_sync(catalog, closes_):
@@ -272,4 +270,36 @@ def test_build_started_before_sync_does_not_overwrite_newer(counted, client, mon
     assert counted["build"] == 2
     client.get("/data/ma-slope-signals.json")
     assert counted["build"] == 2
-    assert runner.snapshot()["finished_utc"] is not None
+
+
+def test_started_but_unfinished_sync_keeps_cache_until_it_completes(counted, client, monkeypatch):
+    from chartwatch.sync import SyncProgress, runner
+
+    client.get("/data/ma-slope-signals.json")
+    monkeypatch.setattr(
+        runner, "_progress", SyncProgress(running=True, started_utc="2026-03-01T00:00:00")
+    )
+    client.get("/data/ma-slope-signals.json")
+    assert (counted["build"], counted["closes"]) == (1, 1)
+    _complete_sync(monkeypatch, "2026-03-01T00:00:0")
+    client.get("/data/ma-slope-signals.json")
+    assert (counted["build"], counted["closes"]) == (2, 2)
+
+
+def test_new_bars_after_completed_sync_reach_the_second_build(seeded, client, monkeypatch):
+    seen = []
+
+    def build(catalog, closes_):
+        seen.append(closes_)
+        return {"generated_utc": catalog["generated_utc"]}
+
+    monkeypatch.setattr(ma_slope_signals, "build_ma_slope_signals", build)
+    client.get("/data/ma-slope-signals.json")
+    last = D1_START + len(_long_series()) * D1_STEP
+    with store.connect() as conn:
+        store.upsert_bars(conn, "ABEA.DE", "d1", _bars([777.0], start=last))
+    _complete_sync(monkeypatch, "2026-04-01T00:00:0")
+    client.get("/data/ma-slope-signals.json")
+    assert len(seen) == 2
+    assert "777.0" not in json.dumps(seen[0])
+    assert "777.0" in json.dumps(seen[1])
