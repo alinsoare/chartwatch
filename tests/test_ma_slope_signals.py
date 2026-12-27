@@ -15,6 +15,8 @@ D1_START = 1_500_000_000
 D1_STEP = 86_400
 FLAT_BARS = 1600
 TAIL_BARS = 600
+D1_FIELDS = {"status", "time", "bars", "close", "close_time", "sell", "recent_buys"}
+NULL_FACTS = {"bars": None, "close": None, "close_time": None, "sell": None, "recent_buys": []}
 
 
 def _bars(closes, start=D1_START, step=D1_STEP):
@@ -78,7 +80,12 @@ def test_dev_and_export_match_and_use_full_history(seeded, client, tmp_path):
     catalog = json.loads((out / "data" / "catalog.json").read_text())
 
     assert exported["generated_utc"] == catalog["generated_utc"]
-    assert exported["signal_model_version"] == 1
+    assert exported["signal_model_version"] == 2
+    assert (exported["buy_min_bars"], exported["sell_min_bars"], exported["recent_buy_bars"]) == (
+        1505,
+        73,
+        20,
+    )
     exported.pop("generated_utc")
     dev.pop("generated_utc")
     assert exported == dev
@@ -87,8 +94,19 @@ def test_dev_and_export_match_and_use_full_history(seeded, client, tmp_path):
     assert entry["d1"]["status"] == "buy"
     cutoff = D1_START + (len(_long_series()) - contract.SCAN_BAR_CAP) * D1_STEP
     assert D1_START + FLAT_BARS * D1_STEP <= entry["d1"]["time"] < cutoff
+    assert set(entry["d1"]) == D1_FIELDS
+    n = len(_long_series())
+    assert entry["d1"]["bars"] == n
+    assert entry["d1"]["close"] == 105.0
+    assert entry["d1"]["close_time"] == D1_START + (n - 2) * D1_STEP
+    assert entry["d1"]["sell"] is False
+    assert entry["d1"]["recent_buys"] == []
     assert entry["h1"] == {"status": "insufficient-history", "time": None}
-    assert exported["symbols"]["GLD"]["d1"] == {"status": "not-screened", "time": None}
+    assert exported["symbols"]["GLD"]["d1"] == {
+        "status": "not-screened",
+        "time": None,
+        **NULL_FACTS,
+    }
 
 
 def test_empty_store_exports(db, tmp_path):
@@ -99,8 +117,10 @@ def test_empty_store_exports(db, tmp_path):
     assert set(data["symbols"]) == {s["ticker"] for s in catalog["symbols"]}
     for entry in catalog["symbols"]:
         want = "insufficient-history" if entry["enabled"] else "not-screened"
-        for tf in ("d1", "h1"):
-            assert data["symbols"][entry["ticker"]][tf] == {"status": want, "time": None}
+        got = data["symbols"][entry["ticker"]]
+        assert got["h1"] == {"status": want, "time": None}
+        facts = {**NULL_FACTS, "bars": 0} if entry["enabled"] else NULL_FACTS
+        assert got["d1"] == {"status": want, "time": None, **facts}
 
 
 def test_export_leaves_store_unchanged(seeded, tmp_path):

@@ -1,0 +1,3 @@
+# Reports page advises MA slope lots
+
+The reports page drops the averaging-down ladder (ADR 0001) and advises the ADR 0007 MA slope setup on D1: a lot of 2.5% of account equity at every buy signal, scaled ×1 / 1.625 / 2.625 by the instrument's open-lot count, and each lot sold on the sell condition only while in profit, because on the same instruments the ladder trailed it, mostly on stocks, and concentrated the account in a few large bets. Signal and sell facts come from the shared signal computation through `data/ma-slope-signals.json`, so the page never disagrees with the chart sidebar; this replaces the screener check and the `data/scan-bars.json` fetch of ADR 0002, while the benchmark still reads the published VWCE.DE candles.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write tests/fixtures/xtb-report/synthetic.xlsx, an XTB-shaped account report with fictional data.
+"""Write tests/fixtures/broker-report/synthetic.xlsx, a broker-shaped account report with fictional data.
 
 Real broker statements must never be committed; tests read this file instead.
 Output is byte-for-byte deterministic so regeneration only diffs when the content changes.
@@ -12,7 +12,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 REPO = Path(__file__).resolve().parents[1]
-OUT = REPO / "tests" / "fixtures" / "xtb-report" / "synthetic.xlsx"
+OUT = REPO / "tests" / "fixtures" / "broker-report" / "synthetic.xlsx"
 
 Row = dict[str, str | float]
 

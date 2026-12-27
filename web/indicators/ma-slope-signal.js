@@ -11,6 +11,10 @@ export const MA_SLOPE = Object.freeze({
   rise: 3,
   // slow + rise + 1 (defined previous condition) + 1 (forming bar)
   minBars: 1505,
+  // Sell state: fast SMA falling `fall` bars running; slow bound is fast + fall + 1 (forming bar).
+  fall: 2,
+  sellMinBars: 73,
+  recentBuyBars: 20,
 });
 
 /* Fresh sum over the window, never a running sum: the verdict at t must not
@@ -65,4 +69,38 @@ export function latestSignal(series, params = MA_SLOPE) {
   const indices = signalIndices(series.map((bar) => bar.c), params);
   if (!indices.length) return { status: "no-signal", time: null };
   return { status: "buy", time: series[indices[indices.length - 1]].t };
+}
+
+// Equivalent to SMA_n[t] < SMA_n[t-1] without floating-point drift.
+export function fallsAt(closes, t, n) {
+  if (t < n || t >= closes.length) return null;
+  return closes[t] < closes[t - n];
+}
+
+export function sellConditionAt(closes, t, params = MA_SLOPE) {
+  const { fast, fall } = params;
+  if (t < fast + fall - 1 || t >= closes.length) return null;
+  for (let k = 0; k < fall; k++) {
+    if (!fallsAt(closes, t - k, fast)) return false;
+  }
+  return true;
+}
+
+/* Facts for the reports page, taken at the newest complete bar (N-2). */
+export function d1Facts(series, params = MA_SLOPE) {
+  const bars = Array.isArray(series) ? series.length : 0;
+  const facts = { bars, close: null, close_time: null, sell: null, recent_buys: [] };
+  if (bars < 2) return facts;
+  const last = bars - 2;
+  facts.close = series[last].c;
+  facts.close_time = series[last].t;
+  const closes = series.map((bar) => bar.c);
+  if (bars >= params.sellMinBars) facts.sell = sellConditionAt(closes, last, params);
+  const indices = signalIndices(closes, params);
+  for (let i = indices.length - 1; i >= 0; i--) {
+    const barsAgo = last - indices[i];
+    if (barsAgo >= params.recentBuyBars) break;
+    facts.recent_buys.push({ time: series[indices[i]].t, bars_ago: barsAgo });
+  }
+  return facts;
 }

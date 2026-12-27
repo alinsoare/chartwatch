@@ -119,51 +119,83 @@ export function deserializeReport(stored) {
   };
 }
 
+const DATA_KEYS = ["catalog", "signals", "benchmarkCandles", "benchmarkCandlesStamp", "fetchedAt"];
+
+function pickData(source) {
+  const data = {};
+  for (const k of DATA_KEYS) data[k] = source?.[k] ?? null;
+  return data;
+}
+
+// Records written before the data check held a `screener` bundle with screener scores and
+// scan bars; only its catalog and candles (with their own stamp) carry over, and no
+// signals artifact, so the page reads the strategy data as not checked yet.
+function normalizeRecord(raw) {
+  if (!raw || raw.version !== 1) return null;
+  let data = null;
+  if (raw.data) {
+    data = pickData(raw.data);
+  } else if (raw.screener) {
+    data = { ...pickData(raw.screener), signals: null, fetchedAt: null };
+  }
+  return { report: raw.report ?? null, data };
+}
+
 export async function loadCache() {
   try {
-    const raw = await idbGet(CACHE_KEY);
-    if (!raw || raw.version !== 1) return null;
-    return raw;
+    return normalizeRecord(await idbGet(CACHE_KEY));
   } catch {
     storageDenied = true;
     return memoryFallback;
   }
 }
 
-export async function saveCache(payload) {
-  const record = { version: 1, ...payload };
+async function writeCache({ report, data }) {
+  const record = { version: 1, report: report ?? null, data: data ?? null };
+  memoryFallback = normalizeRecord(record);
   try {
     await idbSet(CACHE_KEY, record);
-    memoryFallback = record;
     return { ok: true, persisted: true };
   } catch {
     storageDenied = true;
-    memoryFallback = record;
     return { ok: true, persisted: false };
   }
 }
 
-export async function saveReport(parsed, categoryFilter, screenerBundle) {
+// Both writers read the record and rewrite the other half from that read, so they run one
+// at a time; otherwise an import and a data check overlapping in one IndexedDB round trip
+// would each re-save the stale half and lose the other's write.
+let writeChain = Promise.resolve();
+function serialized(task) {
+  const run = writeChain.then(task);
+  writeChain = run.catch(() => {});
+  return run;
+}
+
+/** Replaces the cached report; the cached data bundle is kept. */
+export function saveReport(parsed, categoryFilter) {
   const report = serializeReport(parsed, categoryFilter);
-  const existing = (await loadCache()) ?? {};
-  return saveCache({
-    report,
-    screener: screenerBundle ?? existing.screener ?? null,
+  return serialized(async () => {
+    const existing = await loadCache();
+    return writeCache({ report, data: existing?.data ?? null });
   });
 }
 
-export async function saveScreenerBundle(bundle) {
-  const existing = (await loadCache()) ?? {};
-  const prior = existing.screener ?? {};
-  const merged = { ...bundle };
-  if (bundle.scanBars === undefined) merged.scanBars = prior.scanBars;
-  if (bundle.benchmarkCandles === undefined) {
-    merged.benchmarkCandles = prior.benchmarkCandles;
-    merged.benchmarkCandlesStamp = prior.benchmarkCandlesStamp;
-  }
-  const res = await saveCache({
-    report: existing.report ?? null,
-    screener: merged,
+/**
+ * Persists a data check's bundle. Candles left undefined (their fetch failed) keep the
+ * previous candles and stamp. The returned bundle carries the check's `failures`, which
+ * are not persisted.
+ */
+export function saveDataBundle(bundle) {
+  return serialized(async () => {
+    const existing = await loadCache();
+    const prior = existing?.data ?? {};
+    const data = pickData(bundle);
+    if (bundle.benchmarkCandles === undefined) {
+      data.benchmarkCandles = prior.benchmarkCandles ?? null;
+      data.benchmarkCandlesStamp = prior.benchmarkCandlesStamp ?? null;
+    }
+    const res = await writeCache({ report: existing?.report ?? null, data });
+    return { bundle: { ...data, failures: bundle.failures ?? [] }, persisted: res.persisted };
   });
-  return { bundle: merged, persisted: res.persisted };
 }

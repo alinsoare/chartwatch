@@ -22,8 +22,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { computeLadders } from "../web/reports/ladder.js";
-import { defaultSettings, grossMoveFromNetRate, netProfitFromGross } from "../web/reports/settings.js";
+import { computeLadders } from "./ladder/ladder.js";
+import { defaultSettings, grossMoveFromNetRate, netProfitFromGross } from "./ladder/settings.js";
 import { STATIC_SCHEDULE } from "./ladder_static_schedule.mjs";
 import { dayKey, FUNDING_RANKS, loadSeries, readCatalog, readSymbolList, ytdReturnFn } from "./ladder_portfolio_backtest.mjs";
 

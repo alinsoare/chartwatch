@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import { dayKey, loadSeries, parseSizing, readCatalog, readSymbolList, runPortfolio } from "./ladder_portfolio_backtest.mjs";
-import { defaultSettings } from "../web/reports/settings.js";
+import { defaultSettings } from "./ladder/settings.js";
 import { ENTRIES } from "./r1_only_backtest.mjs";
 import { yearEnd } from "./year_end_rule.mjs";
 

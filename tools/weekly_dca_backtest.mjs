@@ -13,7 +13,7 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defaultSettings, netProfitFromGross } from "../web/reports/settings.js";
+import { defaultSettings, netProfitFromGross } from "./ladder/settings.js";
 import { dayKey, loadSeries, mulberry32, readCatalog, readSymbolList } from "./ladder_portfolio_backtest.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

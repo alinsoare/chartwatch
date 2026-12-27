@@ -1,13 +1,14 @@
 /* Ladder backtest harness tests (exit mode). Dev-time only; run: node tests/js/run_ladder_backtest.mjs */
 
 import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { computeLadders } from "../../web/reports/ladder.js";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { computeLadders } from "../../tools/ladder/ladder.js";
 import { computeRankings } from "../../web/reports/rank.js";
-import { defaultSettings } from "../../web/reports/settings.js";
+import { defaultSettings } from "../../tools/ladder/settings.js";
 import { scoreInstrument } from "../../web/screener/score.js";
 import { STATIC_SCHEDULE } from "../../tools/ladder_static_schedule.mjs";
 
@@ -98,11 +99,11 @@ function isoDay(bar) {
 }
 
 /**
- * Independent oracle: rebuild one entry's ladder day by day with the real
- * production modules (computeRankings / computeLadders), from the entry's
+ * Independent oracle: rebuild one entry's ladder day by day with the frozen
+ * engine in tools/ladder/ and the live computeRankings, from the entry's
  * recorded open date and base price, and report each day on which the active
  * rung's TP is reached (before the entry's recorded close, and on it).
- * Rung adds follow the real recommendation, exactly as the live ladder does.
+ * Rung adds follow the engine's own recommendation.
  */
 function replayEntry(entry) {
   const settings = { ...defaultSettings(), ...STATIC_SCHEDULE };
@@ -303,6 +304,251 @@ try {
   checkTrue("macd-only stdout is empty", badRes.stdout === "");
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+
+// The frozen engine and its settings live under tools/ladder/; the harness takes only
+// computeRankings from the page, and the page never imports from tools/.
+//
+// The import graph comes from Node's own resolver, not a text scan. A child process
+// registers a resolve hook and imports every scanned file behind a synthetic entry
+// whose first dependency throws: linking resolves the whole static graph (imports
+// and re-exports) before anything evaluates, and evaluation then stops before any
+// tool body runs, so no backtest executes; dynamic import() is covered by a token
+// check below. web/ modules are browser code with no side effects in Node, so they
+// are then evaluated as well; that pass blocks any load from tools/ and must complete
+// for every module except one needing a DOM or the known missing engine.
+// rank.js is served to harness files through a shim exporting only computeRankings,
+// so taking any other name fails to link. The shim also star-exports a sentinel name;
+// a second halted entry per harness file imports that name, and it links only when
+// the file star-re-exports rank.js. A namespace import (import * as / export * as)
+// of rank.js is not detectable this way and is rejected by a token check. A relative import whose target is missing
+// is stubbed so the rest of the graph still links, and its intended path is judged;
+// every missing relative import is a failure.
+{
+  const ROOT = path.join(HERE, "..", "..");
+  const listSources = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((ent) => {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) return ent.name === "node_modules" ? [] : listSources(full);
+      return /\.m?js$/.test(ent.name) ? [full] : [];
+    });
+  const lc = (p) => p.toLowerCase();
+  const under = (p, ...parts) => lc(p).startsWith(lc(path.join(ROOT, ...parts) + path.sep));
+  const isHarness = (p) =>
+    under(p, "tools") || (under(p, "tests", "js") && /^run_ladder_.*\.mjs$/i.test(path.basename(p)));
+  const rankPath = path.join(ROOT, "web", "reports", "rank.js");
+  const rel = (f) => path.relative(ROOT, f);
+
+  checkTrue("engine lives at tools/ladder/ladder.js", fs.existsSync(path.join(ROOT, "tools", "ladder", "ladder.js")));
+  checkTrue("ladder settings live at tools/ladder/settings.js", fs.existsSync(path.join(ROOT, "tools", "ladder", "settings.js")));
+  checkTrue("engine no longer at web/reports/ladder.js", !fs.existsSync(path.join(ROOT, "web", "reports", "ladder.js")));
+
+  const CHILD = String.raw`
+import fs from "node:fs";
+import { registerHooks } from "node:module";
+import { fileURLToPath } from "node:url";
+const { root, rankPath, entries } = JSON.parse(process.argv[1]);
+const lc = (p) => p.toLowerCase();
+const sep = root.includes("\\") ? "\\" : "/";
+const under = (p, ...parts) => lc(p).startsWith(lc([root, ...parts].join(sep) + sep));
+const isHarness = (p) =>
+  under(p, "tools") || (under(p, "tests", "js") && /^run_ladder_.*\.mjs$/i.test(p.split(sep).pop()));
+const toPath = (u) => { try { return u && u.startsWith("file:") ? fileURLToPath(u) : null; } catch { return null; } };
+const edges = [];
+let rankUrl = null;
+let evaluatingWeb = false;
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (/^chartwatch-(halt|star|entry|star-entry|missing):/.test(spec)) return { url: spec, shortCircuit: true };
+    let r;
+    try {
+      r = next(spec, ctx);
+    } catch (err) {
+      const intended = err?.code === "ERR_MODULE_NOT_FOUND" && /^(\.{1,2}\/|\/|file:)/.test(spec) && ctx.parentURL ? new URL(spec, ctx.parentURL).href : null;
+      if (!intended) throw err;
+      edges.push([toPath(ctx.parentURL) ?? ctx.parentURL, toPath(intended) ?? intended, spec]);
+      return { url: "chartwatch-missing:" + encodeURIComponent(intended), format: "module", shortCircuit: true };
+    }
+    const parent = toPath(ctx.parentURL);
+    const child = toPath(r.url);
+    edges.push([parent ?? ctx.parentURL ?? null, child ?? r.url, null]);
+    if (evaluatingWeb && child && under(child, "tools")) return { url: "chartwatch-halt:", shortCircuit: true };
+    if (parent && child && isHarness(parent) && lc(child) === lc(rankPath)) {
+      rankUrl = r.url;
+      return { ...r, url: "chartwatch-rank:", format: "module", shortCircuit: true };
+    }
+    return r;
+  },
+  load(url, ctx, next) {
+    if (url.startsWith("chartwatch-missing:")) return { format: "module", source: "", shortCircuit: true };
+    if (url === "chartwatch-halt:") return { format: "module", source: "throw new Error('__halt__');", shortCircuit: true };
+    if (url === "chartwatch-rank:")
+      return {
+        format: "module",
+        source: "export { computeRankings } from " + JSON.stringify(rankUrl) + '; export * from "chartwatch-star:";',
+        shortCircuit: true,
+      };
+    if (url === "chartwatch-star:") return { format: "module", source: "export const __chartwatch_star__ = 1;", shortCircuit: true };
+    if (url.startsWith("chartwatch-star-entry:")) {
+      const target = decodeURIComponent(url.slice("chartwatch-star-entry:".length));
+      return {
+        format: "module",
+        source: 'import "chartwatch-halt:";\nimport { __chartwatch_star__ } from ' + JSON.stringify(target) + ";",
+        shortCircuit: true,
+      };
+    }
+    if (url.startsWith("chartwatch-entry:")) {
+      const target = decodeURIComponent(url.slice("chartwatch-entry:".length));
+      return { format: "module", source: 'import "chartwatch-halt:";\nimport ' + JSON.stringify(target) + ";", shortCircuit: true };
+    }
+    return next(url, ctx);
+  },
+});
+const errors = [];
+for (const [file, url] of entries) {
+  try {
+    await import("chartwatch-entry:" + encodeURIComponent(url));
+    errors.push([file, "evaluated past the halt"]);
+  } catch (err) {
+    if (err?.message !== "__halt__") errors.push([file, String(err?.name) + ": " + String(err?.message ?? err)]);
+  }
+}
+const starred = [];
+for (const [file, url] of entries) {
+  if (!isHarness(fileURLToPath(url))) continue;
+  try {
+    await import("chartwatch-star-entry:" + encodeURIComponent(url));
+    starred.push(file);
+  } catch (err) {
+    if (err?.message === "__halt__") starred.push(file);
+  }
+}
+const evalErrors = [];
+const webToTools = edges.some(([p, c]) => typeof p === "string" && typeof c === "string" && under(p, "web") && under(c, "tools"));
+if (!webToTools) {
+  evaluatingWeb = true;
+  for (const [file, url] of entries) {
+    if (!under(fileURLToPath(url), "web")) continue;
+    try {
+      await import(url);
+    } catch (err) {
+      evalErrors.push([file, String(err?.name) + ": " + String(err?.message ?? err)]);
+    }
+  }
+}
+fs.writeSync(1, JSON.stringify({ edges, errors, starred, evalErrors, webToTools }));
+process.exit(0);
+`;
+  const scanned = [
+    ...listSources(path.join(ROOT, "tools")),
+    ...listSources(path.join(ROOT, "web")),
+    ...listSources(path.join(ROOT, "tests", "js")),
+  ];
+  const payload = {
+    root: ROOT,
+    rankPath,
+    entries: scanned.map((f) => [rel(f), pathToFileURL(f).href]),
+  };
+  const res = spawnSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", CHILD, JSON.stringify(payload)], {
+    encoding: "utf8",
+    timeout: 120_000,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  let graph = null;
+  try {
+    graph = res.status === 0 ? JSON.parse(res.stdout) : null;
+  } catch {
+    graph = null;
+  }
+  checkTrue(`import graph probe ran (status ${res.status}, ${String(res.stderr).slice(0, 400)})`, graph !== null);
+  if (graph) {
+    const fileEdges = graph.edges.filter(([p, c]) => path.isAbsolute(String(p)) && path.isAbsolute(String(c)));
+    for (const [p, c, missingSpec] of fileEdges) {
+      if (missingSpec === null) continue;
+      checkTrue(`${rel(p)} imports a module that exists (${missingSpec})`, false);
+    }
+    for (const [file, msg] of graph.errors) checkTrue(`${file} links under Node's resolver (${msg})`, false);
+    for (const file of graph.starred) checkTrue(`${file} does not star-re-export rank.js`, false);
+    // The evaluation pass must take every web/ module to completion, short of needing
+    // a DOM.
+    for (const [file, msg] of graph.evalErrors) {
+      checkTrue(
+        `${file} evaluates under Node (${msg})`,
+        msg === "ReferenceError: document is not defined",
+      );
+    }
+    checkTrue(
+      "import graph probe saw tools/ladder_backtest.mjs -> web/reports/rank.js",
+      fileEdges.some(([p, c]) => lc(p) === lc(path.join(ROOT, "tools", "ladder_backtest.mjs")) && lc(c) === lc(rankPath)),
+    );
+    // Halted files never evaluate, so a dynamic import() is not resolved for them.
+    // Every import( token must take a plain string literal, which is then judged by the
+    // same rules; tests/js runners outside the harness are exempt (their only rule is
+    // the missing web/reports/ladder.js, which crashes the runner when loaded).
+    const GAP = String.raw`(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*`;
+    const DYN_RE = new RegExp(String.raw`\bimport${GAP}\(`, "g");
+    const DYN_LIT_RE = new RegExp(String.raw`${GAP}(?:"([^"\\\x00-\x1f]*)"|'([^'\\\x00-\x1f]*)')${GAP}\)`, "y");
+    const NS_RE = new RegExp(String.raw`\b(?:import|export)${GAP}\*${GAP}as\b`);
+    const self = lc(path.join(ROOT, "tests", "js", "run_ladder_backtest.mjs"));
+    const tokenScoped = scanned.filter((f) => lc(f) !== self && (under(f, "tools") || under(f, "web") || isHarness(f)));
+    for (const file of tokenScoped) {
+      const src = fs.readFileSync(file, "utf8");
+      for (const m of src.matchAll(DYN_RE)) {
+        DYN_LIT_RE.lastIndex = m.index + m[0].length;
+        const lit = DYN_LIT_RE.exec(src);
+        const spec = lit ? (lit[1] ?? lit[2]) : null;
+        if (spec !== null && spec.startsWith("node:")) continue;
+        const relative = spec !== null && /^\.{1,2}\//.test(spec);
+        checkTrue(`${rel(file)} dynamic import takes a relative or node: string literal (at ${m.index})`, relative);
+        if (!relative) continue;
+        const target = path.resolve(path.dirname(file), spec);
+        // import() yields the whole namespace, so it cannot be limited to computeRankings.
+        if (isHarness(file)) checkTrue(`${rel(file)} takes rank.js statically by name, not through import()`, lc(target) !== lc(rankPath));
+        fileEdges.push([file, target, null]);
+      }
+      const takesRank = fileEdges.some(([p, c]) => lc(p) === lc(file) && lc(c) === lc(rankPath));
+      if (isHarness(file) && takesRank) checkTrue(`${rel(file)} takes rank.js by name, not as a namespace`, !NS_RE.test(src));
+    }
+    for (const [p, c] of fileEdges) {
+      if (isHarness(p) && under(c, "web", "reports")) {
+        checkTrue(`${rel(p)} imports only rank.js from web/reports (got ${rel(c)})`, lc(c) === lc(rankPath));
+      }
+      if (under(p, "tests", "js")) {
+        checkTrue(`${rel(p)} does not import web/reports/ladder.js`, lc(c) !== lc(path.join(ROOT, "web", "reports", "ladder.js")));
+      }
+      if (under(p, "web")) {
+        checkTrue(`${rel(p)} does not import from tools/ (got ${rel(c)})`, !under(c, "tools"));
+      }
+    }
+  }
+}
+
+// The frozen engine and settings must stay byte-identical to the page modules as they
+// stood when copied (the page files change afterwards); the golden fixtures never reach the re-anchor, red-signal or
+// floor paths, so only the content digest catches an edit there.
+{
+  const ROOT = path.join(HERE, "..", "..");
+  const sha256 = (rel) => crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, rel))).digest("hex");
+  checkTrue(
+    "tools/ladder/ladder.js is unchanged",
+    sha256("tools/ladder/ladder.js") === "90958a95fffca84c0a4080b22e1b2a67d7515a1f471c273c400ca96ef8009091",
+  );
+  checkTrue(
+    "tools/ladder/settings.js is unchanged",
+    sha256("tools/ladder/settings.js") === "d7ee99b0b3d8f68123e2582c54316c565a240a8741f5a2752b494aa1e387c9ae",
+  );
+
+  const d = defaultSettings();
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  checkTrue("frozen rungEquityPct", same(d.rungEquityPct, [8, 13, 21]));
+  checkTrue("frozen rungTriggersPct", same(d.rungTriggersPct, [null, -23.6, -38.2]));
+  checkTrue("frozen rungNetTpPct", same(d.rungNetTpPct, [8, 5, 3]));
+  checkTrue("frozen taxRate", d.taxRate === 0.1);
+  checkTrue("frozen minNetProfitEur", d.minNetProfitEur === 15);
+  checkTrue("frozen escalationStepPct", d.escalationStepPct === 1);
+  checkTrue("frozen escalationPeriodDays", d.escalationPeriodDays === 30);
+  checkTrue("frozen equityCapPct", d.equityCapPct === 33);
+  checkTrue("frozen semaphoreRedDrawdownPct", d.semaphoreRedDrawdownPct === -15);
 }
 
 if (failures) {

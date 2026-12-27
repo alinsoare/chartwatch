@@ -9,7 +9,8 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildMaSlopeSignals } from "../../scripts/build-ma-slope-signals.mjs";
-import { signalIndices } from "../../web/indicators/ma-slope-signal.js";
+import { buySignalLine } from "../../web/buy-signal-row.js";
+import { MA_SLOPE, signalIndices } from "../../web/indicators/ma-slope-signal.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const scriptPath = path.join(repoRoot, "scripts", "build-ma-slope-signals.mjs");
@@ -42,8 +43,8 @@ function flatSeries(length) {
   return asSeries(Array.from({ length }, () => 100));
 }
 
-function throwingSeries() {
-  const s = flatSeries(1600);
+function throwingSeries(length = 1600) {
+  const s = flatSeries(length);
   Object.defineProperty(s[10], "c", {
     get() {
       throw new Error("boom");
@@ -77,15 +78,24 @@ const closesPayload = {
 
 const artifact = buildMaSlopeSignals(catalog, closesPayload);
 
+const D1_FIELDS = ["bars", "close", "close_time", "recent_buys", "sell", "status", "time"];
+const core = (o) => ({ status: o.status, time: o.time });
+
 // Shape.
 {
   assertEqual(
     Object.keys(artifact).sort(),
-    ["generated_utc", "signal_model_version", "symbols"],
+    ["buy_min_bars", "generated_utc", "recent_buy_bars", "sell_min_bars", "signal_model_version", "symbols"],
     "top-level keys",
   );
+  assertEqual(artifact.buy_min_bars, 1505, "buy_min_bars");
+  assertEqual(artifact.sell_min_bars, 73, "sell_min_bars");
+  assertEqual(artifact.recent_buy_bars, 20, "recent_buy_bars");
+  assertEqual(artifact.buy_min_bars, MA_SLOPE.minBars, "buy_min_bars from the shared module");
+  assertEqual(artifact.sell_min_bars, MA_SLOPE.sellMinBars, "sell_min_bars from the shared module");
+  assertEqual(artifact.recent_buy_bars, MA_SLOPE.recentBuyBars, "recent_buy_bars from the shared module");
   assertEqual(artifact.generated_utc, catalog.generated_utc, "generated_utc from catalog");
-  assertEqual(artifact.signal_model_version, 1, "signal_model_version");
+  assertEqual(artifact.signal_model_version, 2, "signal_model_version");
   assertEqual(
     Object.keys(artifact.symbols),
     catalog.symbols.map((s) => s.ticker),
@@ -93,34 +103,203 @@ const artifact = buildMaSlopeSignals(catalog, closesPayload);
   );
   for (const [ticker, entry] of Object.entries(artifact.symbols)) {
     assertEqual(Object.keys(entry).sort(), ["d1", "h1"], `${ticker} entry keys`);
-    for (const tf of ["d1", "h1"]) {
-      assertEqual(Object.keys(entry[tf]).sort(), ["status", "time"], `${ticker} ${tf} keys`);
-    }
+    assertEqual(Object.keys(entry.d1).sort(), D1_FIELDS, `${ticker} d1 keys`);
+    assertEqual(Object.keys(entry.h1).sort(), ["status", "time"], `${ticker} h1 keys`);
   }
 }
 
 // Statuses.
 {
   const s = artifact.symbols;
-  assertEqual(s["BUY.DE"].d1, { status: "buy", time: buy[1600].t }, "buy d1");
+  assertEqual(core(s["BUY.DE"].d1), { status: "buy", time: buy[1600].t }, "buy d1");
   assertEqual(s["BUY.DE"].h1, { status: "no-signal", time: null }, "no-signal h1");
-  assertEqual(s["FLAT.DE"].d1, { status: "no-signal", time: null }, "1600 flat bars");
+  assertEqual(core(s["FLAT.DE"].d1), { status: "no-signal", time: null }, "1600 flat bars");
   assertEqual(s["FLAT.DE"].h1, { status: "no-signal", time: null }, "exactly 1505 bars");
-  assertEqual(s["SHORT.DE"].d1, { status: "insufficient-history", time: null }, "1504 bars");
+  assertEqual(core(s["SHORT.DE"].d1), { status: "insufficient-history", time: null }, "1504 bars");
   assertEqual(s["SHORT.DE"].h1, { status: "insufficient-history", time: null }, "empty series");
-  assertEqual(s["OFF.US"].d1, { status: "not-screened", time: null }, "disabled d1");
+  assertEqual(core(s["OFF.US"].d1), { status: "not-screened", time: null }, "disabled d1");
   assertEqual(s["OFF.US"].h1, { status: "not-screened", time: null }, "disabled h1");
-  assertEqual(s["NONE.DE"].d1, { status: "insufficient-history", time: null }, "missing symbol d1");
+  assertEqual(core(s["NONE.DE"].d1), { status: "insufficient-history", time: null }, "missing symbol d1");
   assertEqual(s["NONE.DE"].h1, { status: "insufficient-history", time: null }, "missing symbol h1");
-  assertEqual(s["THROWS.DE"].d1, { status: "insufficient-history", time: null }, "throwing d1");
+  assertEqual(core(s["THROWS.DE"].d1), { status: "insufficient-history", time: null }, "throwing d1");
   assertEqual(s["THROWS.DE"].h1, { status: "buy", time: buy[1600].t }, "other timeframe survives");
 }
 
-// No sell, price or size facts anywhere.
+// No bar lists, SMA values or sizes anywhere.
 {
-  const text = JSON.stringify(artifact);
-  if (/sell|exit|price|sma|size/i.test(text.replace(/signal_model_version/, ""))) {
-    fail("artifact leaks sell, exit, price, SMA or size fields");
+  for (const [ticker, entry] of Object.entries(artifact.symbols)) {
+    for (const tf of ["d1", "h1"]) {
+      for (const [k, v] of Object.entries(entry[tf])) {
+        if (k === "recent_buys") continue;
+        if (v !== null && typeof v === "object") fail(`${ticker} ${tf}.${k} holds a nested value`);
+      }
+    }
+  }
+  if (/sma|size|lot/i.test(JSON.stringify(artifact).replace(/signal_model_version|close/g, ""))) {
+    fail("artifact leaks SMA or size fields");
+  }
+}
+
+// D1 lot facts.
+{
+  const s = artifact.symbols;
+  // 1603 bars: newest complete bar is index 1601.
+  assertEqual(
+    s["BUY.DE"].d1,
+    {
+      status: "buy",
+      time: buy[1600].t,
+      bars: 1603,
+      close: 103,
+      close_time: buy[1601].t,
+      sell: false,
+      recent_buys: [{ time: buy[1600].t, bars_ago: 1 }],
+    },
+    "buy d1 facts",
+  );
+  assertEqual(
+    s["OFF.US"].d1,
+    {
+      status: "not-screened",
+      time: null,
+      bars: null,
+      close: null,
+      close_time: null,
+      sell: null,
+      recent_buys: [],
+    },
+    "disabled d1 facts",
+  );
+  assertEqual(s["OFF.US"].h1, { status: "not-screened", time: null }, "disabled h1");
+  assertEqual(
+    s["NONE.DE"].d1,
+    {
+      status: "insufficient-history",
+      time: null,
+      bars: 0,
+      close: null,
+      close_time: null,
+      sell: null,
+      recent_buys: [],
+    },
+    "no stored bars d1",
+  );
+  assertEqual(s["THROWS.DE"].d1.bars, null, "throwing d1 nulls bars");
+  assertEqual(s["THROWS.DE"].d1.recent_buys, [], "throwing d1 empties recent_buys");
+  assertEqual(s["FLAT.DE"].d1.sell, false, "flat series does not sell");
+  assertEqual(s["FLAT.DE"].d1.close_time, closesPayload.symbols["FLAT.DE"].d1[1598].t, "flat close_time");
+}
+
+// Throwing computation on a short series nulls every d1 field.
+{
+  const a = buildMaSlopeSignals(
+    { generated_utc: "g", symbols: [{ ticker: "T", enabled: true }, { ticker: "U", enabled: true }] },
+    { symbols: { T: { d1: throwingSeries(500), h1: [] }, U: { d1: flatSeries(500), h1: [] } } },
+  );
+  assertEqual(
+    a.symbols.T.d1,
+    { status: "insufficient-history", time: null, bars: null, close: null, close_time: null, sell: null, recent_buys: [] },
+    "throwing 500-bar d1",
+  );
+  assertEqual(
+    a.symbols.U.d1,
+    {
+      status: "insufficient-history",
+      time: null,
+      bars: 500,
+      close: 100,
+      close_time: flatSeries(500)[498].t,
+      sell: false,
+      recent_buys: [],
+    },
+    "short series still reports sell state and close",
+  );
+}
+
+// Long history: the newest signal is far outside the recent window.
+{
+  const cs = Array.from({ length: 9000 }, () => 100);
+  cs[8397] = 101;
+  cs[8398] = 102;
+  for (let i = 8399; i < 9000; i++) cs[i] = 103;
+  const series = asSeries(cs);
+  const a = buildMaSlopeSignals(
+    { generated_utc: "g", symbols: [{ ticker: "L", enabled: true }] },
+    { symbols: { L: { d1: series, h1: [] } } },
+  );
+  const d1 = a.symbols.L.d1;
+  assertEqual(d1.status, "buy", "9000-bar status");
+  assertEqual(d1.time, series[8399].t, "9000-bar time is 600 bars before the newest");
+  assertEqual(d1.bars, 9000, "9000-bar bars");
+  assertEqual(d1.recent_buys, [], "9000-bar recent_buys");
+}
+
+// Recent signals carry their distance, newest first.
+{
+  const cs = Array.from({ length: 1598 }, () => 100);
+  cs.push(101, 102, 103);
+  while (cs.length < 1688) cs.push(103);
+  cs.push(104, 105, 106);
+  while (cs.length < 1700) cs.push(106);
+  const series = asSeries(cs);
+  assertEqual(signalIndices(cs), [1600, 1690], "fixture signals");
+  const a = buildMaSlopeSignals(
+    { generated_utc: "g", symbols: [{ ticker: "R", enabled: true }] },
+    { symbols: { R: { d1: series, h1: [] } } },
+  );
+  const d1 = a.symbols.R.d1;
+  assertEqual(d1.recent_buys, [{ time: series[1690].t, bars_ago: 8 }], "recent_buys");
+  assertEqual(d1.time, series[1690].t, "time is the newest signal");
+  assertEqual(d1.recent_buys[0].time, d1.time, "first recent buy equals time");
+  assertEqual(d1.close, 106, "close of bar N-2");
+  assertEqual(d1.close_time, series[1698].t, "close_time of bar N-2");
+}
+
+// Two recent signals are listed newest first.
+{
+  const cs = Array.from({ length: 1598 }, () => 100);
+  cs.push(101, 102, 103, 103, 103, 99, 99, 99, 101, 102, 103);
+  while (cs.length < 1620) cs.push(103);
+  const series = asSeries(cs);
+  assertEqual(signalIndices(cs), [1600, 1608], "two-signal fixture");
+  const a = buildMaSlopeSignals(
+    { generated_utc: "g", symbols: [{ ticker: "R2", enabled: true }] },
+    { symbols: { R2: { d1: series, h1: [] } } },
+  );
+  const d1 = a.symbols.R2.d1;
+  assertEqual(
+    d1.recent_buys,
+    [
+      { time: series[1608].t, bars_ago: 10 },
+      { time: series[1600].t, bars_ago: 18 },
+    ],
+    "recent_buys newest first",
+  );
+  assertEqual(d1.recent_buys[0].time, d1.time, "first recent buy equals time");
+}
+
+// The sell condition holds on the newest complete bar.
+{
+  const cs = Array.from({ length: 100 }, () => 100);
+  cs[97] = 99;
+  cs[98] = 98;
+  const a = buildMaSlopeSignals(
+    { generated_utc: "g", symbols: [{ ticker: "S", enabled: true }] },
+    { symbols: { S: { d1: asSeries(cs), h1: [] } } },
+  );
+  assertEqual(a.symbols.S.d1.sell, true, "sell holds at N-2");
+  assertEqual(a.symbols.S.d1.close, 98, "close of the sell bar");
+}
+
+// The sidebar reads a version-2 d1 object like a two-field one.
+{
+  const now = Date.UTC(2026, 8, 7, 12);
+  for (const key of ["BUY.DE", "FLAT.DE", "SHORT.DE", "OFF.US"]) {
+    const full = artifact.symbols[key];
+    const slim = { d1: core(full.d1), h1: full.h1 };
+    for (const tf of ["d1", "h1"]) {
+      assertEqual(buySignalLine(full, tf, now), buySignalLine(slim, tf, now), `${key} ${tf} sidebar line`);
+    }
   }
 }
 
@@ -151,8 +330,14 @@ const artifact = buildMaSlopeSignals(catalog, closesPayload);
   assertEqual(
     empty.symbols,
     {
-      E: { d1: { status: "insufficient-history", time: null }, h1: { status: "insufficient-history", time: null } },
-      F: { d1: { status: "not-screened", time: null }, h1: { status: "not-screened", time: null } },
+      E: {
+        d1: { status: "insufficient-history", time: null, bars: 0, close: null, close_time: null, sell: null, recent_buys: [] },
+        h1: { status: "insufficient-history", time: null },
+      },
+      F: {
+        d1: { status: "not-screened", time: null, bars: null, close: null, close_time: null, sell: null, recent_buys: [] },
+        h1: { status: "not-screened", time: null },
+      },
     },
     "empty store",
   );

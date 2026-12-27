@@ -9,7 +9,7 @@
 <body class="reports-page">
   <header class="reports-head">
     <div>
-      <h1>XTB report analysis</h1>
+      <h1>Broker report analysis</h1>
       <p class="muted"><a href="../index.html">← Back to charts</a></p>
     </div>
     <div class="reports-controls">
@@ -22,15 +22,16 @@
 
   <div class="freshness">
     <span class="fresh-chip"><span class="fresh-chip-k">Report</span><span id="fresh-report" class="fresh-chip-v muted">none</span></span>
-    <span class="fresh-chip"><span class="fresh-chip-k">Screener</span><span id="fresh-screener" class="fresh-chip-v muted">not checked</span></span>
+    <span class="fresh-chip"><span class="fresh-chip-k">Data check</span><span id="fresh-data" class="fresh-chip-v muted">not checked</span></span>
     <span class="fresh-chip"><span class="fresh-chip-k">Import</span><span id="fresh-import" class="fresh-chip-v muted">—</span></span>
   </div>
 
   <div id="import-error" class="hidden"></div>
+  <div id="data-notice" class="hidden"></div>
   <div id="storage-notice" class="hidden"></div>
 
   <div id="empty-state">
-    <p class="muted">No report loaded. Import an XTB export to see rankings and ladders.</p>
+    <p class="muted">No report loaded. Import a broker report to see lots, rankings and buy signals.</p>
   </div>
 
   <div id="dashboard" class="hidden">

@@ -104,7 +104,7 @@ function parseOpenPositionSummaryValue(openRows, stopBeforeIndex) {
     }
   }
 
-  // xtb-reports loader: 1-based row 5, column C (0-based row index 4).
+  // broker-report loader: 1-based row 5, column C (0-based row index 4).
   if (limit > 4) {
     const n = parseNumber(openRows[4][amountCol] ?? openRows[4].C);
     if (n != null) return n;
@@ -121,7 +121,7 @@ export function parseReport(sheets) {
   if (missing.length) {
     return {
       ok: false,
-      error: `Not a recognized XTB report; missing sheet(s): ${missing.join(", ")}`,
+      error: `Not a recognized broker report; missing sheet(s): ${missing.join(", ")}`,
     };
   }
 

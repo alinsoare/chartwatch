@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { loadSeries, parseSizing, psarSeries, readCatalog, readSymbolList, runPortfolio } from "./ladder_portfolio_backtest.mjs";
 import { yearEnd } from "./year_end_rule.mjs";
 import { MACD_PARAMS } from "../web/indicators/macd.js";
-import { defaultSettings } from "../web/reports/settings.js";
+import { defaultSettings } from "./ladder/settings.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CAPITAL = 40000;

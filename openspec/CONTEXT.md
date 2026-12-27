@@ -1,6 +1,6 @@
 # Chartwatch
 
-Charts, an accumulation screener and an XTB report dashboard for a buy-the-dip ladder strategy with no stop-loss.
+Charts, an accumulation screener and a broker report dashboard that advises the MA slope strategy; the buy-the-dip ladder survives only in the backtest tools.
 
 ## Language
 
@@ -15,9 +15,28 @@ The mirror of the MACD entry event: three consecutive D1 histogram bars all posi
 _Avoid_: MACD sell signal, inverse trough
 
 **MA slope buy signal**:
-The ADR 0007 buy rule: SMA 70 and SMA 1500 have each risen three bars running and SMA 70 is above SMA 1500, on the first bar of that run. Defined on D1 or H1; the newest stored bar is excluded as still forming. Distinct from the ladder's **Sell signal**; the app issues no sell output.
+The ADR 0007 buy rule: SMA 70 and SMA 1500 have each risen three bars running and SMA 70 is above SMA 1500, on the first bar of that run. Defined on D1 or H1; the newest stored bar is excluded as still forming.
 
-### Ladder
+**MA slope sell condition**:
+SMA 70 has fallen two D1 bars running, judged on the newest complete bar. A lot is sold on it only while in profit. Distinct from the ladder's **Sell signal**.
+_Avoid_: MA slope sell signal, exit signal
+
+### Lots
+
+**Lot**:
+One opening order of an instrument, as shown in the broker report; legs opened at the same time and price are one lot.
+_Avoid_: leg, position
+
+**Rung**:
+A lot's place among the instrument's open lots in opening order (R1, R2, R3+), which scales its size ×1, ×1.625, then ×2.625.
+
+**Cash parking**:
+A money-market holding (XEON) counted as cash, never as a lot.
+
+**Available cash**:
+Free cash plus the market value of cash parking: what a new lot can be funded from.
+
+### Ladder (backtest tools only)
 
 **Ladder**:
 All open long legs of one ticker, treated as one staged position of up to N rungs.

@@ -440,7 +440,7 @@ function render() {
     `${r0.from} → ${r0.to} · ${c.instruments} instruments (${state.universe}) · starting capital ${eur(state.capital)}` +
     (c.missing.length ? ` · no price history: ${c.missing.join(", ")}` : "") +
     (Object.keys(c.adjusted ?? {}).length ? ` · split-adjusted or cleaned: ${Object.keys(c.adjusted).join(", ")}` : "");
-  segmented("f-universe", ["watchlist", "catalog"], "universe", { watchlist: "Watchlist (XTB lists)", catalog: "Catalog (screener)" });
+  segmented("f-universe", ["watchlist", "catalog"], "universe", { watchlist: "Watchlist (broker lists)", catalog: "Catalog (screener)" });
   segmented("f-capital", [10000, 20000], "capital", { 10000: "€10,000", 20000: "€20,000" });
   segmented("f-exit", EXITS, "exit", EXIT_LABEL);
   renderTiles();

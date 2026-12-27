@@ -273,12 +273,20 @@ for (const stamp of [null, undefined, "not a time"]) {
 }
 
 {
-  // Kept candles carry their own 2026-12-08 stamp; a newer scan-bars stamp is not passed in.
+  // Kept candles carry their own 2026-12-08 stamp; a newer catalog stamp is not passed in.
   const kept = payload(["2025-01-02", 100], ["2026-12-07", 110], ["2026-12-08", 100]);
   const res = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-12-09", 1050), kept, "2026-12-08T15:00:00Z", settings);
   expectClose("kept candles judged against their own stamp", res.benchmark.value, 1100);
   const newer = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-12-09", 1050), kept, "2026-12-09T15:00:00Z", settings);
   expectClose("a newer stamp would admit the 2026-12-08 candle", newer.benchmark.value, 1000);
+}
+
+{
+  // Candles cached with a scan-bars stamp and no signals artifact are judged against that stamp as-is.
+  const legacy = payload(["2025-01-02", 100], ["2026-12-07", 110], ["2026-12-08", 100]);
+  const res = computeBenchmark(parsedWith([dep(1000, "2025-01-02")], "2026-12-08", 1050), legacy, "2026-12-08T06:30:00Z", settings);
+  expectEq("pre-change stamp: reason", res.benchmark.reason, null);
+  expectClose("pre-change stamp: forming candle ignored", res.benchmark.value, 1100);
 }
 
 {

@@ -1,34 +1,24 @@
 import { signalSeverity } from "./rank.js";
-import { accountEquity, computeScopedSummary } from "./summary.js";
+import { accountEquity, categoryAllowed, computeScopedSummary } from "./summary.js";
+import { STATUS } from "./lots.js";
 
 const TABS = [
-  { id: "ladders", label: "Open ladders & TP projections" },
+  { id: "lots", label: "Open lots" },
   { id: "ranking", label: "Instrument ranking" },
-  { id: "watch", label: "Watch list" },
+  { id: "buy", label: "Buy signals today" },
   { id: "nohist", label: "No closed trade history" },
 ];
 
 const DEFAULT_TAB_SORT = {
+  lots: { column: "name", dir: "asc" },
   ranking: { column: "score", dir: "desc" },
-  watch: { column: "score", dir: "desc" },
+  buy: { column: "name", dir: "asc" },
   nohist: { column: "ticker", dir: "asc" },
-  ladders: { column: "ticker", dir: "asc" },
 };
 
-const RECOMMENDED_BADGE = {
-  1: "RECOMMENDED",
-  2: "RECOMMENDED+",
-  3: "RECOMMENDED++",
-  4: "RECOMMENDED+++",
-};
-
-const FLAG_CHIP_WARN = new Set([
-  "min-net-profit-floor",
-  "over-budget",
-  "equity-cap-breach",
-  "no-averaging-into-red",
-  "rung-sizing-undeterminable",
-]);
+const SHORT_STATUS = "Short — unsupported";
+const LOT_OUTPUTS = ["SELL projected net results", "available cash", "lot listing"];
+const BUY_OUTPUTS = ["Buy signals amounts", "Buy signals listing", "buy row category", "available cash"];
 
 function esc(text) {
   if (text == null) return "";
@@ -70,15 +60,6 @@ function fmtPct(n) {
   return `${n.toFixed(2)}%`;
 }
 
-/** Ladder P/L: EUR amount plus its percentage of the invested amount shown in the same row. */
-function plCell(lad) {
-  if (lad.unrealized == null || Number.isNaN(lad.unrealized)) return "—";
-  const eur = fmtEurAmount(lad.unrealized, { signed: true });
-  if (!(lad.invested > 0)) return eur;
-  const pct = (lad.unrealized / lad.invested) * 100;
-  const sign = pct > 0 ? "+" : "";
-  return `${eur} <span class="pl-pct">(${sign}${pct.toFixed(2)}%)</span>`;
-}
 
 function fmtVelocity(n) {
   if (n == null || Number.isNaN(n)) return "n/a";
@@ -134,49 +115,14 @@ function basisPill(label) {
   return `<span class="pill basis-pill">${esc(label)}</span>`;
 }
 
-export function flagChips(lad) {
-  const list = lad.flags;
-  if (!Array.isArray(list) || !list.length) {
-    return '<span class="chip chip-ok">Compliant</span>';
-  }
-  return list
-    .map((f) => {
-      const warn = FLAG_CHIP_WARN.has(f);
-      const cls = warn ? "chip-warn" : "chip-info";
-      return `<span class="chip ${cls}">${esc(f)}</span>`;
-    })
-    .join("");
-}
-
-function recommendedBadgeLabel(badge) {
-  const n = badge ?? 1;
-  return RECOMMENDED_BADGE[n] ?? RECOMMENDED_BADGE[1];
-}
-
-function screenerTooltipAttrs(screener, ticker, source = "screener") {
-  if (!screener) return "";
-  const bits = [];
-  if (screener.screenerKey && screener.screenerKey !== ticker) {
-    bits.push(`as ${screener.screenerKey}`);
-  }
-  if (screener.generatedUtc) bits.push(screener.generatedUtc);
-  if (!bits.length) return "";
-  return ` title="${esc(`${source} ${bits.join(" ")}`)}"`;
-}
-
 function stripFreshPrefix(label, prefix) {
   if (!label) return label;
   return label.startsWith(prefix) ? label.slice(prefix.length).trim() : label;
 }
 
-function categoryAllowed(rowCategory, filterSet) {
-  const cat = rowCategory || "";
-  if (!cat) return true;
-  return filterSet.has(cat);
-}
 
 function isEmptySortValue(v) {
-  return v == null || v === "n/a" || v === "";
+  return v == null || v === "n/a" || v === "" || (typeof v === "number" && Number.isNaN(v));
 }
 
 function emptyLastCompare(va, vb) {
@@ -186,20 +132,14 @@ function emptyLastCompare(va, vb) {
   return aEmpty ? 1 : -1;
 }
 
-function sortValue(row, column, ladderSort) {
-  if (ladderSort && row._sort) return row._sort[column];
-  if (column === "signal") return row.signal;
-  if (column === "flags") {
-    if (row.flagsText != null) return row.flagsText;
-    const list = row.flags;
-    return Array.isArray(list) ? list.join(", ") : list ?? "";
-  }
-  if (column === "strategy") return row._strategySort ?? "";
+function sortValue(row, column, keyed) {
+  if (keyed && row._sort) return row._sort[column];
   if (column === "name") return row.name ?? "";
   return row[column];
 }
 
-export function sortRows(rows, column, dir, { ladderSort = false } = {}) {
+/** Rows with no value in the sort column follow every row that has one, in both directions. */
+export function sortRows(rows, column, dir, { keyed = false } = {}) {
   const mul = dir === "asc" ? 1 : -1;
   const copy = [...rows];
   copy.sort((a, b) => {
@@ -209,8 +149,8 @@ export function sortRows(rows, column, dir, { ladderSort = false } = {}) {
       if (el) return el;
       return (signalSeverity(a.signal) - signalSeverity(b.signal)) * mul;
     }
-    const av = sortValue(a, column, ladderSort);
-    const bv = sortValue(b, column, ladderSort);
+    const av = sortValue(a, column, keyed);
+    const bv = sortValue(b, column, keyed);
     if (isEmptySortValue(av) && isEmptySortValue(bv)) return 0;
     const el = emptyLastCompare(av, bv);
     if (el) return el;
@@ -222,13 +162,6 @@ export function sortRows(rows, column, dir, { ladderSort = false } = {}) {
   return copy;
 }
 
-/** Take-profit lines shown per ladder (active + next only; matches xtb-reports). */
-export function visibleTpLevels(levels, activeRung) {
-  return (levels ?? []).filter(
-    (lvl) => lvl.rung >= activeRung && lvl.rung <= activeRung + 1,
-  );
-}
-
 export function deriveCategories(parsed) {
   const cats = new Set();
   for (const t of parsed.closedTrades) if (t.category) cats.add(t.category);
@@ -236,198 +169,177 @@ export function deriveCategories(parsed) {
   return [...cats].sort();
 }
 
-function ladderStrategyLabel(lad) {
-  if (lad.unsupported) {
-    if (lad.direction === "short") return "Short — unsupported";
-    return "Long — no projection";
-  }
-  return `R${lad.activeRung} (${lad.effectiveNetTpPct ?? "—"}% net TP)`;
+function fmtMoney(n, currency) {
+  const abs = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${n < 0 ? "-" : ""}${abs} ${currency}`;
 }
 
-function ladderFlagsText(lad) {
-  const list = lad.flags;
-  if (Array.isArray(list)) return list.length ? list.join(", ") : "";
-  return list ? String(list) : "";
+function fmtPrice(n) {
+  return Number.isFinite(n) ? n.toFixed(4) : "—";
 }
 
-export function ladderVolume(legs) {
-  if (!Array.isArray(legs) || !legs.length) return null;
-  let sum = 0;
-  for (const leg of legs) {
-    if (!Number.isFinite(leg?.volume)) return null;
-    sum += leg.volume;
-  }
-  return sum;
-}
-
-export function fmtVolume(n) {
-  return n.toLocaleString("en-US", { maximumFractionDigits: 6 });
-}
-
-export function volumeCellHtml(legs) {
-  const total = ladderVolume(legs);
-  return total == null
-    ? naCell("Volume missing for one or more legs")
-    : fmtVolume(total);
-}
-
-/**
- * Entry size as a percentage of the account's current balance + profit
- * (equity = free cash + open position value, per parse.js). Returns null
- * when either the invested amount or equity is unavailable/non-positive, so
- * callers render "n/a" rather than a misleading 0%/Infinity%.
- */
-export function entryPct(invested, equity) {
-  if (!Number.isFinite(invested) || !Number.isFinite(equity) || equity <= 0) {
-    return null;
-  }
-  return (invested / equity) * 100;
-}
-
-export function entryPctCellHtml(invested, equity) {
-  const pct = entryPct(invested, equity);
-  return pct == null
-    ? naCell("Entry % needs both invested amount and account equity")
-    : fmtPct(pct);
-}
-
-export const LADDER_COLUMNS = [
+export const LOT_COLUMNS = [
   ["name", "Instrument"],
-  ["ticker", "Ticker"],
-  ["category", "Category"],
-  ["strategy", "Strategy"],
-  ["legCount", "Legs"],
-  ["volume", "Volume"],
-  ["invested", "Invested"],
-  ["entryPct", "Entry %"],
-  ["blendedAverage", "Avg price"],
-  ["currentPrice", "Current"],
-  ["unrealized", "P/L"],
-  ["ageDays", "Age (d)"],
-  ["flags", "Compliance"],
+  ["openDate", "Opened"],
+  ["entry", "Entry"],
+  ["close", "Latest D1 close"],
+  ["unrealizedPnl", "P/L"],
+  ["rung", "Rung"],
+  ["status", "Status"],
 ];
 
-export function ladderSortMeta(lad, equity) {
-  const legCount = lad.legs?.length ?? 0;
-  const volume = ladderVolume(lad.legs);
-  const flagsText = ladderFlagsText(lad);
-  const strategy = ladderStrategyLabel(lad);
-  const invested = lad.invested ?? lad.held?.invested ?? null;
-  const entryPctValue = entryPct(invested, equity);
+export const BUY_COLUMNS = [
+  ["name", "Instrument"],
+  ["signalDate", "Signal"],
+  ["closeDate", "Latest close"],
+  ["nextRung", "Next rung"],
+  ["amount", "Amount"],
+  ["units", "Units"],
+  ["cashShort", "Cash"],
+];
+
+function instrumentCell(name, ticker) {
+  return `<td class="instrument-cell"><span class="instrument-name">${esc(name || "—")}</span> <span class="ticker-code">${esc(ticker)}</span></td>`;
+}
+
+function statusCell(lot) {
+  const note = lot.note ? ` <span class="callout-note assumed-direction">${esc(lot.note)}</span>` : "";
+  if (lot.status === STATUS.SELL) {
+    const net = lot.projectedNet;
+    const amount = net ? ` <span class="projected-net">${esc(fmtMoney(net.amount, net.currency))}</span>` : "";
+    return `<span class="badge badge-sell">SELL</span>${amount}${note}`;
+  }
+  if (lot.status === STATUS.HOLD) {
+    return `<span class="badge badge-hold">${esc(STATUS.HOLD)}</span>${note}`;
+  }
+  if (lot.status === STATUS.KEEP) {
+    return `<span class="badge badge-keep">KEEP</span>${note}`;
+  }
+  const reason = lot.reason ?? "";
+  return `<span class="badge badge-nodata" title="${esc(reason)}" tabindex="0">NO DATA</span> <span class="nodata-reason">${esc(reason)}</span>${note}`;
+}
+
+export function lotRowModel(lot) {
   return {
-    ...lad,
-    name: lad.name || lad.legs?.[0]?.name || "",
-    category: lad.category || lad.legs?.[0]?.category || "",
-    legCount,
-    volume,
-    entryPct: entryPctValue,
-    flagsText,
-    _strategySort: lad.unsupported ? `z-${strategy}` : strategy,
+    ...lot,
     _sort: {
-      name: lad.name || lad.legs?.[0]?.name || "",
-      ticker: lad.ticker,
-      category: lad.category || lad.legs?.[0]?.category || "",
-      strategy,
-      legCount,
-      volume,
-      invested,
-      entryPct: entryPctValue,
-      blendedAverage: lad.blendedAverage ?? lad.held?.avg ?? null,
-      currentPrice: lad.currentPrice ?? null,
-      unrealized: lad.unrealized ?? null,
-      ageDays: lad.ageDays ?? null,
-      flags: flagsText || "Compliant",
+      name: lot.name || lot.ticker,
+      openDate: lot.openDate,
+      entry: lot.entry,
+      close: lot.close,
+      unrealizedPnl: lot.unrealizedPnl,
+      rung: lot.rungIndex,
+      status: lot.status,
     },
   };
 }
 
-export function formatTpLine(lvl, lad) {
-  const basis =
-    lvl.basis === "current-position"
-      ? `current position (${fmtEur(lad.invested)})`
-      : `staged plan (${fmtEur(lvl.cumulativeEur)})`;
-  const escalated = lvl.escalated
-    ? ` · escalated from ${lvl.configuredNetPct} %`
-    : "";
-  const state =
-    lvl.rung === lad.activeRung && lvl.reached != null
-      ? lvl.reached
-        ? "reached"
-        : "pending"
-      : (lvl.planState ?? "");
-  return `R${lvl.rung}: ${basis} · exit ${lvl.exitPrice?.toFixed(4) ?? "—"} · net ${fmtEur(lvl.netProfitEur)} · ${state}${escalated}`;
+export function shortRowModel(row) {
+  return {
+    ...row,
+    _short: true,
+    _sort: {
+      name: row.name || row.ticker,
+      openDate: null,
+      entry: row.avgOpenPrice,
+      close: row.currentPrice,
+      unrealizedPnl: row.unrealizedPnl,
+      rung: null,
+      status: SHORT_STATUS,
+    },
+  };
 }
 
-function tpCardStateClass(lvl, lad) {
-  const isActive = lvl.rung === lad.activeRung;
-  if (!isActive) return "plan";
-  const flags = lad.flags;
-  const belowFloor =
-    Array.isArray(flags) && flags.includes("min-net-profit-floor");
-  if (belowFloor) return "below-floor";
-  if (lvl.reached) return "reached";
-  return "pending";
-}
-
-function renderTpCardHtml(lvl, lad) {
-  const state = tpCardStateClass(lvl, lad);
-  const line = esc(formatTpLine(lvl, lad));
-  const isActive = lvl.rung === lad.activeRung;
-  const activeBadge = isActive
-    ? ' <span class="badge badge-active">ACTIVE</span>'
-    : "";
-  return `<div class="tp-card tp-${state}"><span class="tp-line">${line}</span>${activeBadge}</div>`;
-}
-
-export function renderRecommendationCallout(lad) {
-  if (!lad.recommendation) return "";
-  const rec = lad.recommendation;
-  const screener = lad.screener;
-  const tip = screenerTooltipAttrs(screener, lad.ticker);
-  let badgeHtml = "";
-  const status = screener?.status;
-  if (status === "confirmed" && lad.recommendedBadge != null) {
-    badgeHtml = `<span class="badge badge-recommended"${tip}>${esc(recommendedBadgeLabel(lad.recommendedBadge))}</span>`;
-  } else if (status === "not-confirmed") {
-    badgeHtml = `<span class="callout-note"${tip}>not confirmed by screener</span>`;
-  } else if (status === "stale") {
-    const stamp = screener?.generatedUtc ?? "unknown time";
-    badgeHtml = `<span class="callout-note">screener snapshot stale (${esc(stamp)})</span>`;
-  } else if (status === "unknown") {
-    const reason = screener?.reason ?? "unknown";
-    badgeHtml = `<span class="callout-note"${tip}>Screener withheld: ${esc(reason)}</span>`;
+export function lotRowHtml(row) {
+  if (row._short) {
+    return `${instrumentCell(row.name, row.ticker)}
+        <td>—</td>
+        <td class="num">${fmtPrice(row.avgOpenPrice)}</td>
+        <td class="num">${row.currentPrice != null ? fmtPrice(row.currentPrice) : "—"}</td>
+        <td class="num ${signClass(row.unrealizedPnl)}">${fmtEurAmount(row.unrealizedPnl, { signed: true })}</td>
+        <td>—</td>
+        <td><span class="badge badge-muted">${esc(SHORT_STATUS)}</span></td>`;
   }
-  const shortfall = esc(fmtEur(rec.shortfallEur));
-  return `<div class="ladder-callout"${tip}>Next R${esc(String(rec.tier))}: shortfall ${shortfall} ${badgeHtml}</div>`;
+  const close =
+    row.close != null
+      ? `${fmtPrice(row.close)} <span class="muted">(${esc(row.closeDate ?? "—")})</span>`
+      : "—";
+  return `${instrumentCell(row.name, row.ticker)}
+        <td>${esc(row.openDate ?? "—")}</td>
+        <td class="num">${fmtPrice(row.entry)}</td>
+        <td class="num">${close}</td>
+        <td class="num ${signClass(row.unrealizedPnl)}">${fmtEurAmount(row.unrealizedPnl, { signed: true })}</td>
+        <td>${esc(row.rung)}</td>
+        <td class="status-cell">${statusCell(row)}</td>`;
 }
 
-function fmtExitPrice(n) {
-  return Number.isFinite(n) ? n.toFixed(4) : "—";
+export function buyRowModel(row) {
+  return {
+    ...row,
+    _sort: {
+      name: row.name || row.ticker,
+      signalDate: row.insufficient ? null : row.signalDate,
+      closeDate: row.insufficient ? null : row.closeDate,
+      nextRung: row.insufficient ? null : row.rungIndex,
+      amount: row.amount,
+      units: row.units,
+      cashShort: row.insufficient || row.cashShort == null ? null : row.cashShort ? "cash short" : "ok",
+    },
+  };
 }
 
-export function renderExitCallout(lad) {
-  const exit = lad?.exit;
-  if (exit == null && lad?.levels?.[lad.activeRung - 1]?.reached !== true) return "";
-  const status = exit?.status;
-  const title = screenerTooltipAttrs(exit, lad.ticker, "daily bars");
-  const tip = title ? `${title} tabindex="0"` : "";
-  let inner;
-  if (status === "sell") {
-    inner = `<span class="badge badge-sell"${tip}>SELL SIGNAL</span> <span class="callout-note">Last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}) below trailing level ${esc(fmtExitPrice(exit.trailingLevel))}.</span>`;
-  } else if (status === "holding") {
-    inner = `<span class="badge badge-holding"${tip}>HOLDING FOR EXIT</span> <span class="callout-note">Trailing level ${esc(fmtExitPrice(exit.trailingLevel))}; last close ${esc(fmtExitPrice(exit.lastClose))} (${esc(exit.lastCloseDate ?? "unknown date")}).</span>`;
-  } else if (status === "stale") {
-    const stamp = exit.generatedUtc ?? "unknown time";
-    inner = `<span class="callout-note"${tip}>Exit unconfirmed: daily bars stale (${esc(stamp)})</span>`;
-  } else if (status === "unconfirmed") {
-    const reason = exit.reason ?? "unknown";
-    inner = `<span class="callout-note"${tip}>Exit unconfirmed: ${esc(reason)}</span>`;
+export function buyRowHtml(row) {
+  if (row.insufficient) {
+    return `${instrumentCell(row.name, row.ticker)}
+        <td colspan="${BUY_COLUMNS.length - 1}"><span class="callout-note">${esc(row.text)}</span></td>`;
+  }
+  const stale = row.stale ? ' <span class="badge badge-stale">stale</span>' : "";
+  const bought = row.bought ? ' <span class="badge badge-bought">bought</span>' : "";
+  let units = "—";
+  if (row.amount != null) {
+    if (row.units != null) units = row.units.toFixed(2);
+    else if (row.quoteCurrency && row.quoteCurrency !== "EUR") units = `quoted in ${esc(row.quoteCurrency)}`;
+  }
+  const cash = row.cashShort ? '<span class="badge badge-warn">cash short</span>' : "";
+  return `${instrumentCell(row.name, row.ticker)}
+        <td>${esc(row.signalDate)}</td>
+        <td>${esc(row.closeDate ?? "—")}${stale}</td>
+        <td>${esc(row.nextRung)}${bought}</td>
+        <td class="num">${row.amount != null ? fmtEurAmount(row.amount) : "—"}</td>
+        <td class="num">${units}</td>
+        <td>${cash}</td>`;
+}
+
+function parkedTickers(parkingLegs) {
+  return [...new Set((parkingLegs ?? []).map((l) => l.ticker))];
+}
+
+/** States the sizing basis; amounts appear only when equity is determinable. */
+export function buyBasisNote(view, settings, equity) {
+  const parts = [];
+  if (view.buy.amountReason) {
+    parts.push(`Amounts unavailable: ${view.buy.amountReason}.`);
   } else {
-    inner = `<span class="callout-note">Exit unconfirmed: daily bars not checked</span>`;
+    parts.push(
+      `Lot size ${settings.lotEquityPct}% of Account equity ${fmtEurAmount(equity)}, scaled by the next rung's multiplier.`,
+    );
   }
-  return `<div class="ladder-callout ladder-exit-callout">${inner}</div>`;
+  const cash = view.cash;
+  if (view.buy.cashReason) {
+    parts.push(`Available cash undeterminable: ${view.buy.cashReason}.`);
+  } else {
+    const tickers = parkedTickers(view.parkingLegs);
+    const parked = tickers.length ? ` plus ${tickers.join(", ")} ${fmtEurAmount(cash.parked)}` : "";
+    parts.push(`Available cash ${fmtEurAmount(cash.value)} (free cash ${fmtEurAmount(cash.freeCash)}${parked}).`);
+  }
+  return parts.join(" ");
 }
 
+function settingsNoticeHtml(errors, outputs) {
+  const hits = Object.values(errors ?? {}).filter((e) => e.outputs.some((o) => outputs.includes(o)));
+  if (!hits.length) return "";
+  return `<div class="banner banner-warn settings-notice">${hits.map((e) => `<p>${esc(e.message)}</p>`).join("")}</div>`;
+}
 function benchmarkStat(label, text, signCls, reason) {
   if (text != null) return summaryStat(label, esc(text), signCls);
   const tip = ` title="${esc(reason ?? "undeterminable")}" tabindex="0"`;
@@ -462,35 +374,10 @@ export function renderBenchmarkStats(benchmark, { subset = false } = {}) {
   ].join("\n        ");
 }
 
-function ladderRowCells(lad, equity, strategyHtml) {
-  const name = lad.name || "—";
-  const dir = lad.direction === "short" ? "Short" : "Long";
-  const unrealCls = signClass(lad.unrealized);
-  return `
-        <td class="instrument-cell"><span class="instrument-name">${esc(name)}</span> <span class="badge badge-dir">${esc(dir)}</span></td>
-        <td><span class="ticker-code">${esc(lad.ticker)}</span></td>
-        <td>${esc(lad.category || "—")}</td>
-        <td>${strategyHtml}</td>
-        <td class="num">${lad.legCount ?? lad.legs?.length ?? 0}</td>
-        <td class="num">${volumeCellHtml(lad.legs)}</td>
-        <td class="num">${lad.invested != null ? fmtEurAmount(lad.invested) : "—"}</td>
-        <td class="num">${entryPctCellHtml(lad.invested, equity)}</td>
-        <td class="num">${lad.blendedAverage != null ? lad.blendedAverage.toFixed(4) : "—"}</td>
-        <td class="num">${lad.currentPrice != null ? lad.currentPrice.toFixed(4) : "—"}</td>
-        <td class="num ${unrealCls}">${plCell(lad)}</td>
-        <td class="num">${lad.ageDays != null ? lad.ageDays.toFixed(1) : "—"}</td>
-        <td class="flags-cell">${flagChips(lad)}</td>`;
-}
-
-export function renderSizingUndeterminableRow(lad, equity = null) {
-  const reason = lad.sizingReason ?? "rung sizing undeterminable";
-  const strategy = `<span class="badge badge-muted">${esc(ladderStrategyLabel(lad))}</span> <span class="sizing-reason">${esc(reason)}</span>`;
-  return ladderRowCells(lad, equity, strategy);
-}
 
 export function createRenderer(root) {
   const tabSort = structuredClone(DEFAULT_TAB_SORT);
-  let activeTab = "ladders";
+  let activeTab = "lots";
   let lastState = null;
 
   const els = {
@@ -502,20 +389,18 @@ export function createRenderer(root) {
     panels: root.querySelector("#tab-panels"),
     categoryFilters: root.querySelector("#category-filters"),
     reportFresh: root.querySelector("#fresh-report"),
-    screenerFresh: root.querySelector("#fresh-screener"),
+    dataFresh: root.querySelector("#fresh-data"),
     importFresh: root.querySelector("#fresh-import"),
     storageNotice: root.querySelector("#storage-notice"),
+    dataNotice: root.querySelector("#data-notice"),
   };
 
-  function setFreshness(reportLabel, screenerLabel, importLabel) {
+  function setFreshness(reportLabel, dataLabel, importLabel) {
     if (els.reportFresh) {
       els.reportFresh.textContent = stripFreshPrefix(reportLabel, "Report:");
     }
-    if (els.screenerFresh) {
-      els.screenerFresh.textContent = stripFreshPrefix(
-        screenerLabel,
-        "Screener:",
-      );
+    if (els.dataFresh) {
+      els.dataFresh.textContent = stripFreshPrefix(dataLabel, "Data check:");
     }
     if (els.importFresh) {
       els.importFresh.textContent = stripFreshPrefix(importLabel, "Import:");
@@ -561,20 +446,25 @@ export function createRenderer(root) {
     }
   }
 
+  const TEXT_ASC = new Set([
+    "ticker",
+    "name",
+    "category",
+    "basisLabel",
+    "status",
+    "openDate",
+    "signalDate",
+    "closeDate",
+    "nextRung",
+    "cashShort",
+  ]);
+
   function onHeaderSort(tabId, column, refresh) {
     const s = tabSort[tabId];
     if (s.column === column) s.dir = s.dir === "asc" ? "desc" : "asc";
     else {
       s.column = column;
-      const textAsc = new Set([
-        "ticker",
-        "name",
-        "category",
-        "basisLabel",
-        "strategy",
-        "flags",
-      ]);
-      s.dir = textAsc.has(column) ? "asc" : "desc";
+      s.dir = TEXT_ASC.has(column) ? "asc" : "desc";
     }
     refresh();
   }
@@ -588,14 +478,11 @@ export function createRenderer(root) {
     "totalProfit",
     "openLegCount",
     "openDrawdownPct",
-    "legCount",
-    "volume",
-    "invested",
-    "entryPct",
-    "blendedAverage",
-    "currentPrice",
-    "unrealized",
-    "ageDays",
+    "entry",
+    "close",
+    "unrealizedPnl",
+    "amount",
+    "units",
   ]);
 
   function appendSortableHead(table, headers, tabId, refresh) {
@@ -632,15 +519,9 @@ export function createRenderer(root) {
     return wrap;
   }
 
-  function renderSummary(parsed, rankings, ladders, filterSet, categories, benchmark) {
+  function renderSummary(parsed, rankings, filterSet, categories, benchmark) {
     const m = parsed.metadata;
-    const scoped = computeScopedSummary(
-      parsed,
-      rankings,
-      ladders,
-      filterSet,
-      categories,
-    );
+    const scoped = computeScopedSummary(parsed, rankings, filterSet, categories);
     const equityLabel = scoped.subset ? "Equity (account)" : "Equity";
     const equityValue =
       scoped.equity != null
@@ -711,68 +592,34 @@ export function createRenderer(root) {
     return wrapTable(table);
   }
 
-  function renderWatchPanel(rows, refresh) {
+  function noticeEl(html) {
+    const holder = document.createElement("div");
+    holder.innerHTML = html;
+    return holder;
+  }
+
+  function sectionPanel() {
     const wrap = document.createElement("div");
     wrap.className = "section-panel";
-    const note = document.createElement("p");
-    note.className = "section-note callout-muted";
-    note.textContent =
-      "Green-rated instruments with closed trade history and no current open position — ladder candidates when capital is free.";
-    wrap.append(note);
-    if (!rows.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty-state";
-      empty.textContent = "No candidates right now.";
-      wrap.append(empty);
-      return wrap;
-    }
-    const table = document.createElement("table");
-    table.className = "data-table";
-    const headers = [
-      ["name", "Instrument"],
-      ["ticker", "Ticker"],
-      ["category", "Category"],
-      ["rating", "Stars"],
-      ["signal", "Signal"],
-      ["velocityMedian", "Velocity"],
-      ["winRate", "Win rate"],
-      ["tradeCount", "Trades"],
-      ["score", "Score"],
-    ];
-    appendSortableHead(table, headers, "watch", refresh);
-    const tbody = document.createElement("tbody");
-    for (const row of rows) {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${esc(row.name || "—")}</td>
-        <td><span class="ticker-code">${esc(row.ticker)}</span></td>
-        <td>${esc(row.category || "—")}</td>
-        <td class="num">${starsCell(row.rating, row.ratingReason)}</td>
-        <td>${signalCell(row.signal, row.signalReason)}</td>
-        <td class="num">${fmtVelocity(row.velocityMedian)}</td>
-        <td class="num">${fmtPct(row.winRate * 100)}</td>
-        <td class="num">${row.tradeCount}</td>
-        <td class="num">${row.score != null ? row.score.toFixed(3) : "n/a"}</td>`;
-      tbody.append(tr);
-    }
-    table.append(tbody);
-    wrap.append(wrapTable(table));
     return wrap;
   }
 
+  function emptyMessage(text) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = text;
+    return empty;
+  }
+
   function renderNoHistoryPanel(rows, refresh) {
-    const wrap = document.createElement("div");
-    wrap.className = "section-panel";
+    const wrap = sectionPanel();
     const note = document.createElement("p");
     note.className = "section-note callout-muted";
     note.textContent =
-      "Instruments with open positions but no closed trades in this report. Ranking statistics need at least one closed trade; take-profit projections for these names are on the Open ladders tab.";
+      "Instruments with open positions but no closed trades in this report. Ranking statistics need at least one closed trade; their lots are on the Open lots tab.";
     wrap.append(note);
     if (!rows.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty-state";
-      empty.textContent = "None.";
-      wrap.append(empty);
+      wrap.append(emptyMessage("None."));
       return wrap;
     }
     const table = document.createElement("table");
@@ -803,65 +650,62 @@ export function createRenderer(root) {
     return wrap;
   }
 
-  function strategyCell(lad) {
-    const label = ladderStrategyLabel(lad);
-    if (lad.unsupported) {
-      return `<span class="badge badge-muted">${esc(label)}</span>`;
-    }
-    return `<span class="badge badge-strategy">${esc(label)}</span>`;
-  }
-
-  function renderLaddersPanel(rows, refresh, equity) {
-    const wrap = document.createElement("div");
-    wrap.className = "section-panel";
-    if (!rows.length) {
-      const empty = document.createElement("p");
-      empty.className = "empty-state";
-      empty.textContent = "No open positions.";
-      wrap.append(empty);
-      return wrap;
-    }
+  function renderRowsTable(rows, headers, tabId, rowHtml, refresh, className) {
     const table = document.createElement("table");
-    table.className = "data-table ladder-table";
-    const headers = LADDER_COLUMNS;
-    appendSortableHead(table, headers, "ladders", refresh);
+    table.className = `data-table ${className}`;
+    appendSortableHead(table, headers, tabId, refresh);
     const tbody = document.createElement("tbody");
-    const colCount = headers.length;
-    for (const lad of rows) {
+    for (const row of rows) {
       const tr = document.createElement("tr");
-      const hasRungs = !lad.unsupported && lad.levels?.length > 0;
-      tr.className = hasRungs ? "ladder-row has-rungs" : "ladder-row";
-      const undeterminable = lad.flags?.includes?.("rung-sizing-undeterminable");
-      tr.innerHTML = undeterminable
-        ? renderSizingUndeterminableRow(lad, equity)
-        : ladderRowCells(lad, equity, strategyCell(lad));
+      tr.innerHTML = rowHtml(row);
       tbody.append(tr);
-
-      if (!lad.unsupported && lad.levels?.length) {
-        const active = lad.activeRung;
-        const levels = visibleTpLevels(lad.levels, active);
-        const cards = levels.map((lvl) => renderTpCardHtml(lvl, lad)).join("");
-        const callout = renderRecommendationCallout(lad);
-        const exitCallout = renderExitCallout(lad);
-        const detail = document.createElement("tr");
-        detail.className = "projections-row";
-        const td = document.createElement("td");
-        td.colSpan = colCount;
-        td.innerHTML = `<div class="tp-cards">${cards}</div>${callout}${exitCallout}`;
-        detail.append(td);
-        tbody.append(detail);
-      }
     }
     table.append(tbody);
-    wrap.append(wrapTable(table));
+    return wrapTable(table);
+  }
+
+  function renderLotsPanel(rows, errors, refresh) {
+    const wrap = sectionPanel();
+    const notice = settingsNoticeHtml(errors, LOT_OUTPUTS);
+    if (notice) wrap.append(noticeEl(notice));
+    if (!rows.length) {
+      wrap.append(emptyMessage("No open positions."));
+      return wrap;
+    }
+    const s = tabSort.lots;
+    const sorted = sortRows(rows, s.column, s.dir, { keyed: true });
+    wrap.append(renderRowsTable(sorted, LOT_COLUMNS, "lots", lotRowHtml, refresh, "lot-table"));
+    return wrap;
+  }
+
+  function renderBuyPanel(rows, state, refresh) {
+    const wrap = sectionPanel();
+    if (!state.view.dataChecked) {
+      wrap.append(emptyMessage("The strategy data has not been checked yet."));
+      return wrap;
+    }
+    const note = document.createElement("p");
+    note.className = "section-note callout-muted buy-basis";
+    note.textContent = buyBasisNote(state.view, state.settings, accountEquity(state.parsed.metadata));
+    wrap.append(note);
+    const notice = settingsNoticeHtml(state.view.errors, BUY_OUTPUTS);
+    if (notice) wrap.append(noticeEl(notice));
+    if (!rows.length) {
+      wrap.append(emptyMessage("No buy signals in the freshness window."));
+      return wrap;
+    }
+    const s = tabSort.buy;
+    const sorted = sortRows(rows, s.column, s.dir, { keyed: true });
+    wrap.append(renderRowsTable(sorted, BUY_COLUMNS, "buy", buyRowHtml, refresh, "buy-table"));
     return wrap;
   }
 
   function render(state) {
     lastState = state;
-    const { parsed, rankings, ladders, filterSet, categories } = state;
+    const { parsed, rankings, view, filterSet, categories } = state;
     const refresh = () => render(state);
 
+    // Strategy data fetched before any import must not produce a buy row.
     if (!parsed) {
       els.empty?.classList.remove("hidden");
       els.dashboard?.classList.add("hidden");
@@ -871,28 +715,21 @@ export function createRenderer(root) {
     els.dashboard?.classList.remove("hidden");
 
     renderCategoryFilters(categories, filterSet, state.onFilterChange);
-    renderSummary(parsed, rankings, ladders, filterSet, categories, state.benchmark);
+    renderSummary(parsed, rankings, filterSet, categories, state.benchmark);
 
-    const rankRows = rankings.ranking.filter((r) =>
-      categoryAllowed(r.category, filterSet),
-    );
-    const equity = accountEquity(parsed.metadata);
-    const ladderRows = ladders
-      .filter((l) =>
-        categoryAllowed(l.category || l.legs?.[0]?.category, filterSet),
-      )
-      .map((l) => ladderSortMeta(l, equity));
-    const watchRows = rankings.watchList.filter((r) =>
-      categoryAllowed(r.category, filterSet),
-    );
-    const noHist = rankings.noHistory.filter((r) =>
-      categoryAllowed(r.category, filterSet),
-    );
+    const allowed = (cat) => categoryAllowed(cat, filterSet, categories);
+    const rankRows = rankings.ranking.filter((r) => allowed(r.category));
+    const lotRows = [
+      ...view.lots.filter((l) => allowed(l.category)).map(lotRowModel),
+      ...view.shorts.filter((r) => allowed(r.category)).map(shortRowModel),
+    ];
+    const buyRows = view.buy.rows.filter((r) => allowed(r.category)).map(buyRowModel);
+    const noHist = rankings.noHistory.filter((r) => allowed(r.category));
 
     const counts = {
+      lots: lotRows.length,
       ranking: rankRows.length,
-      ladders: ladderRows.length,
-      watch: watchRows.length,
+      buy: buyRows.length,
       nohist: noHist.length,
     };
 
@@ -931,22 +768,14 @@ export function createRenderer(root) {
 
     if (activeTab === "ranking") {
       const s = tabSort.ranking;
-      const sorted = sortRows(rankRows, s.column, s.dir);
-      panel.append(renderRankingTable(sorted, refresh));
-    } else if (activeTab === "ladders") {
-      const s = tabSort.ladders;
-      const sorted = sortRows(ladderRows, s.column, s.dir, {
-        ladderSort: true,
-      });
-      panel.append(renderLaddersPanel(sorted, refresh, equity));
-    } else if (activeTab === "watch") {
-      const s = tabSort.watch;
-      const sorted = sortRows(watchRows, s.column, s.dir);
-      panel.append(renderWatchPanel(sorted, refresh));
+      panel.append(renderRankingTable(sortRows(rankRows, s.column, s.dir), refresh));
+    } else if (activeTab === "lots") {
+      panel.append(renderLotsPanel(lotRows, view.errors, refresh));
+    } else if (activeTab === "buy") {
+      panel.append(renderBuyPanel(buyRows, state, refresh));
     } else {
       const s = tabSort.nohist;
-      const sorted = sortRows(noHist, s.column, s.dir);
-      panel.append(renderNoHistoryPanel(sorted, refresh));
+      panel.append(renderNoHistoryPanel(sortRows(noHist, s.column, s.dir), refresh));
     }
     els.panels.append(panel);
   }
@@ -971,6 +800,12 @@ export function createRenderer(root) {
     if (lastState) render(lastState);
   });
 
+  function hideNotice(el) {
+    el.classList.add("hidden");
+    el.replaceChildren();
+    el.classList.remove("notice-with-actions");
+  }
+
   return {
     render,
     setFreshness,
@@ -984,11 +819,10 @@ export function createRenderer(root) {
       if (el) {
         el.textContent = msg;
         el.classList.remove("hidden");
-        el.classList.remove("notice-with-actions");
       }
     },
-    showScreenerFailure(message, { onRetry } = {}) {
-      const el = root.querySelector("#import-error");
+    showDataFailure(message, { onRetry } = {}) {
+      const el = els.dataNotice;
       if (!el) return;
       el.replaceChildren();
       el.classList.remove("hidden");
@@ -1008,27 +842,18 @@ export function createRenderer(root) {
       const dismiss = document.createElement("button");
       dismiss.type = "button";
       dismiss.textContent = "Dismiss";
-      dismiss.addEventListener("click", () => {
-        el.classList.add("hidden");
-        el.replaceChildren();
-        el.classList.remove("notice-with-actions");
-      });
+      dismiss.addEventListener("click", () => hideNotice(el));
       actions.append(dismiss);
       el.append(actions);
     },
-    clearScreenerFailure() {
-      const el = root.querySelector("#import-error");
-      if (!el?.classList.contains("notice-with-actions")) return;
-      el.classList.add("hidden");
-      el.replaceChildren();
-      el.classList.remove("notice-with-actions");
+    clearDataFailure() {
+      if (els.dataNotice) hideNotice(els.dataNotice);
     },
     clearError() {
       const el = root.querySelector("#import-error");
       if (!el) return;
       el.classList.add("hidden");
       el.replaceChildren();
-      el.classList.remove("notice-with-actions");
     },
   };
 }

@@ -202,15 +202,7 @@ export function computeRankings(parsed, settings = defaultSettings()) {
 
   noHistory.sort((a, b) => a.ticker.localeCompare(b.ticker));
 
-  const watchList = [];
-  for (const row of rows) {
-    if (watchList.length >= settings.watchListCap) break;
-    if (row.signal !== "green") continue;
-    if (row.hasOpen) continue;
-    watchList.push(row);
-  }
-
-  return { ranking: rows, noHistory, watchList };
+  return { ranking: rows, noHistory };
 }
 
 export function signalSeverity(signal) {

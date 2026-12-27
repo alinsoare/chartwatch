@@ -16,8 +16,11 @@ the catalog snapshot), ``scoring_model_version`` (``SCAN_CACHE_VERSION`` in
 changes are signaled by ``scoring_model_version``.
 
 ``data/ma-slope-signals.json`` carries each catalog symbol's most recent MA slope
-buy signal per D1/H1, computed by ``scripts/build-ma-slope-signals.mjs`` from the
-full stored series (not the capped scan payload).
+buy signal per D1/H1 as ``status`` and ``time``, computed by
+``scripts/build-ma-slope-signals.mjs`` from the full stored series (not the capped
+scan payload). Each ``d1`` object also carries ``bars``, the newest complete bar's
+``close`` and ``close_time``, the MA slope ``sell`` state and ``recent_buys``; the
+top level carries ``buy_min_bars``, ``sell_min_bars`` and ``recent_buy_bars``.
 
 Both the dev API and the exporter build their payloads here, so the two
 cannot drift apart.

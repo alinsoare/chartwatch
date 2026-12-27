@@ -132,7 +132,7 @@ if (closed?.[0]?.B !== "TEST.DE") fail("synthetic sheet cell B");
 const serialDate = excelSerialToDate(46248);
 if (!serialDate || serialDate.getFullYear() < 2025) fail("excel serial date");
 
-const reportPath = join(REPO, "tests/fixtures/xtb-report/synthetic.xlsx");
+const reportPath = join(REPO, "tests/fixtures/broker-report/synthetic.xlsx");
 {
   const reportBuf = readFileSync(reportPath);
   const reportAb = reportBuf.buffer.slice(reportBuf.byteOffset, reportBuf.byteOffset + reportBuf.byteLength);
@@ -245,8 +245,12 @@ if (miniFromZip.ok !== bareMini.ok || miniFromZip.error !== bareMini.error) {
   );
 }
 
+if (!bareMini.ok && !bareMini.error?.startsWith("Not a recognized broker report")) {
+  fail(`mini workbook rejection should name a broker report, got ${bareMini.error}`);
+}
+
 // Optional parity check against a local, never-committed broker export.
-const sampleXlsx = process.env.XTB_SAMPLE_REPORT;
+const sampleXlsx = process.env.BROKER_SAMPLE_REPORT;
 if (sampleXlsx && existsSync(sampleXlsx)) {
   const tmpDir = mkdtempSync(join(tmpdir(), "cw-zip-import-"));
   const zipPath = join(tmpDir, "sample.zip");

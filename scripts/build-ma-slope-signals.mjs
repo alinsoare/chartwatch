@@ -8,6 +8,9 @@
  * Usage:
  *   node scripts/build-ma-slope-signals.mjs <catalog.json> <closes.json> [--output <path>]
  *
+ * Each d1 object also carries the newest complete close, the sell state and
+ * recent buy signals for the reports page.
+ *
  * closes.json: {"symbols": {"<ticker>": {"d1": [{"t", "c"}], "h1": [{"t", "c"}]}}}
  * Without --output, writes JSON to stdout. Exits non-zero on unreadable input.
  */
@@ -15,10 +18,9 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { latestSignal } from "../web/indicators/ma-slope-signal.js";
+import { MA_SLOPE, d1Facts, latestSignal } from "../web/indicators/ma-slope-signal.js";
 
-const SIGNAL_MODEL_VERSION = 1;
-const TIMEFRAMES = ["d1", "h1"];
+const SIGNAL_MODEL_VERSION = 2;
 
 function usage() {
   console.error(
@@ -51,6 +53,8 @@ function readJson(path, label) {
   }
 }
 
+const NULL_FACTS = { bars: null, close: null, close_time: null, sell: null };
+
 function signalFor(series) {
   try {
     const { status, time } = latestSignal(series);
@@ -60,20 +64,34 @@ function signalFor(series) {
   }
 }
 
+function d1For(entry, series) {
+  if (!entry.enabled) {
+    return { status: "not-screened", time: null, ...NULL_FACTS, recent_buys: [] };
+  }
+  try {
+    const { status, time } = latestSignal(series);
+    const { bars, close, close_time, sell, recent_buys } = d1Facts(series);
+    return { status, time, bars, close, close_time, sell, recent_buys };
+  } catch {
+    return { status: "insufficient-history", time: null, ...NULL_FACTS, recent_buys: [] };
+  }
+}
+
 export function buildMaSlopeSignals(catalog, closes) {
   const symbols = {};
   for (const entry of catalog.symbols || []) {
-    const out = {};
-    for (const tf of TIMEFRAMES) {
-      out[tf] = entry.enabled
-        ? signalFor(closes?.symbols?.[entry.ticker]?.[tf])
-        : { status: "not-screened", time: null };
-    }
-    symbols[entry.ticker] = out;
+    const stored = closes?.symbols?.[entry.ticker];
+    symbols[entry.ticker] = {
+      d1: d1For(entry, stored?.d1),
+      h1: entry.enabled ? signalFor(stored?.h1) : { status: "not-screened", time: null },
+    };
   }
   return {
     generated_utc: catalog.generated_utc,
     signal_model_version: SIGNAL_MODEL_VERSION,
+    buy_min_bars: MA_SLOPE.minBars,
+    sell_min_bars: MA_SLOPE.sellMinBars,
+    recent_buy_bars: MA_SLOPE.recentBuyBars,
     symbols,
   };
 }

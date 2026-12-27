@@ -1,10 +1,14 @@
-/* Unit tests for the shared MA slope buy signal. Dev-time only:
+/* Unit tests for the shared MA slope buy signal, sell condition and D1 facts. Dev-time only:
  *   node tests/js/run_ma_slope_signal.mjs
  */
 
+import { readFileSync } from "node:fs";
 import {
   MA_SLOPE,
   conditionAt,
+  d1Facts,
+  fallsAt,
+  sellConditionAt,
   latestSignal,
   risesAt,
   signalIndices,
@@ -44,6 +48,11 @@ assertEqual(
   { fast: MA_SLOPE.fast, slow: MA_SLOPE.slow, rise: MA_SLOPE.rise, minBars: MA_SLOPE.minBars },
   { fast: 70, slow: 1500, rise: 3, minBars: 1505 },
   "fixed parameters",
+);
+assertEqual(
+  { fall: MA_SLOPE.fall, sellMinBars: MA_SLOPE.sellMinBars, recentBuyBars: MA_SLOPE.recentBuyBars },
+  { fall: 2, sellMinBars: 73, recentBuyBars: 20 },
+  "sell parameters",
 );
 
 // Signal on the third rising bar.
@@ -182,19 +191,6 @@ assertEqual(
   assertEqual(signalIndices(cs), [], "run under way at the warm-up does not fire");
 }
 
-// Failure: a falling fast SMA produces no sell output.
-{
-  const cs = thirdRisingBase([104, 105]);
-  while (cs.length < 1680) cs.push(90);
-  const series = asSeries(cs);
-  if (!(risesAt(cs, 1610, 70) === false && risesAt(cs, 1611, 70) === false)) fail("fast SMA should fall");
-  if (!(smaAt(cs, 1611, 70) < smaAt(cs, 1610, 70))) fail("fast SMA should be lower after the drop");
-  assertEqual(signalIndices(cs), [1600], "falling fast SMA adds no index");
-  const latest = latestSignal(series);
-  assertEqual(Object.keys(latest).sort(), ["status", "time"], "latest signal carries only status and time");
-  assertEqual(latest, { status: "buy", time: series[1600].t }, "latest signal stays the buy");
-}
-
 // A near tie is judged the same in a slice and in the full history.
 {
   const prefixLength = 3000;
@@ -237,6 +233,99 @@ assertEqual(
   if (!(Math.abs(smaAt(cs, 69, 70) - 34.5) <= 1e-12)) fail(`smaAt at 69: ${smaAt(cs, 69, 70)}`);
   assertEqual(risesAt(cs, 69, 70), null, "rising undefined before bar n");
   assertEqual(risesAt(cs, 70, 70), true, "rising defined at bar n");
+}
+
+
+// Sell condition.
+function sellBase(length, edits) {
+  const cs = closes(length, () => 100);
+  for (const [i, v] of edits) cs[i] = v;
+  return cs;
+}
+
+{
+  const cs = sellBase(100, [[97, 99], [98, 98]]);
+  assertEqual(sellConditionAt(cs, 98), true, "two falling bars hold at 98");
+  assertEqual(d1Facts(asSeries(cs)).sell, true, "newest complete bar holds");
+}
+
+{
+  const cs = sellBase(73, [[70, 99], [71, 98]]);
+  assertEqual(sellConditionAt(cs, 71), true, "73-bar boundary holds at 71");
+  assertEqual(d1Facts(asSeries(cs)).sell, true, "73 bars are judged");
+  assertEqual(sellConditionAt(cs, 70), null, "undefined before bar 71");
+  assertEqual(fallsAt(cs, 69, 70), null, "falls undefined before bar 70");
+  assertEqual(fallsAt(cs, 70, 70), true, "falls defined at bar 70");
+}
+
+{
+  const cs = sellBase(72, [[70, 99], [71, 98]]);
+  assertEqual(d1Facts(asSeries(cs)).sell, null, "72 bars are insufficient for sell");
+}
+
+{
+  const cs = sellBase(100, [[98, 99]]);
+  assertEqual(sellConditionAt(cs, 98), false, "one falling bar does not hold");
+  assertEqual(d1Facts(asSeries(cs)).sell, false, "one falling bar sell is false");
+}
+
+{
+  const cs = closes(10_000, () => 0.1);
+  assertEqual(fallsAt(cs, 5000, 70), false, "flat window never falls");
+  assertEqual(sellConditionAt(cs, 5000), false, "flat window does not hold");
+  assertEqual(d1Facts(asSeries(cs)).sell, false, "flat 0.1 series does not hold");
+}
+
+{
+  const cs = sellBase(100, [[98, 99], [99, 98]]);
+  assertEqual(d1Facts(asSeries(cs)).sell, false, "forming bar is not judged");
+}
+
+// d1Facts fields.
+{
+  assertEqual(d1Facts([]), { bars: 0, close: null, close_time: null, sell: null, recent_buys: [] }, "empty facts");
+  assertEqual(d1Facts(asSeries([5])), { bars: 1, close: null, close_time: null, sell: null, recent_buys: [] }, "one-bar facts");
+  const short = asSeries(closes(500, (i) => 100 - i * 0.01));
+  const f = d1Facts(short);
+  assertEqual(
+    [f.bars, f.close, f.close_time, f.sell, f.recent_buys],
+    [500, short[498].c, short[498].t, true, []],
+    "short series facts",
+  );
+}
+
+{
+  // Buys fire at 1600 and 1702; the newest complete bar is 1704.
+  const cs = thirdRisingBase([104, 105]);
+  while (cs.length < 1700) cs.push(100);
+  cs.push(110, 111, 112, 112, 112, 112);
+  const series = asSeries(cs);
+  const f = d1Facts(series);
+  assertEqual(f.recent_buys, [{ time: series[1702].t, bars_ago: 2 }], "recent buys within 20 bars");
+  assertEqual(f.close_time, series[1704].t, "close_time of newest complete bar");
+  assertEqual([f.bars, f.close], [1706, series[1704].c], "bars and close of newest complete bar");
+}
+
+{
+  // Buy at 1702; newest complete bar is 1702 + 19 / 20 / 21.
+  const build = (ago) => {
+    const cs = thirdRisingBase([104, 105]);
+    while (cs.length < 1700) cs.push(100);
+    cs.push(110, 111, 112);
+    while (cs.length < 1702 + ago + 2) cs.push(112);
+    return asSeries(cs);
+  };
+  assertEqual(d1Facts(build(19)).recent_buys.map((b) => b.bars_ago), [19], "bars_ago 19 is listed");
+  assertEqual(d1Facts(build(20)).recent_buys, [], "bars_ago 20 is not listed");
+  assertEqual(d1Facts(build(21)).recent_buys, [], "bars_ago 21 is not listed");
+}
+
+// The module stays import-free.
+{
+  const path = "web/indicators/ma-slope-signal.js";
+  const src = readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  const re = /^\s*import\s*(?:[^"';]*?\sfrom\s*)?["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']|\brequire\s*\(\s*["']([^"']+)["']|\bexport\b[^;]*?\bfrom\s*["']([^"']+)["']/gm;
+  for (const m of src.matchAll(re)) fail(`${path}: import "${m[1] ?? m[2] ?? m[3] ?? m[4]}"`);
 }
 
 if (failures) {

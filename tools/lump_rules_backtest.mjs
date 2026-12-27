@@ -15,7 +15,7 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-import { defaultSettings } from "../web/reports/settings.js";
+import { defaultSettings } from "./ladder/settings.js";
 import { dayKey, loadSeries, readCatalog } from "./ladder_portfolio_backtest.mjs";
 import { signalFn, gateOk, ENTRY_NAMES } from "./monthly_dca_lots_backtest.mjs";
 import { xirr } from "./weekly_dca_backtest.mjs";

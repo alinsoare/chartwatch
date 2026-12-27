@@ -1,18 +1,23 @@
 # report-ranking Specification
 
 ## Purpose
-Ranks every instrument found in an imported report by profit velocity and safety signals, computed client-side, producing star ratings, semaphore signals, a capped watch list, and a no-history list, for categories with a calibrated velocity reference held in the page's settings module.
+Ranks every instrument found in an imported report by profit velocity and safety signals, computed client-side, producing star ratings, semaphore signals and a no-history list, for categories with a calibrated velocity reference held in the page's settings module.
 
 ## Requirements
 
 ### Requirement: Hold ranking constants in the page's settings module
 
-Every ranking constant SHALL live in the page's single settings module, with no settings user interface in this version. Shipped values SHALL be: a velocity reference of 0.002 per day for `ETF`, `ETN`, `ETC`, and `STOCK` with `CFD` uncalibrated; velocity weight 0.55 and win-rate weight 0.45; full confidence at 5 trades; semaphore thresholds of −8 % open drawdown for amber, −15 % for red, and a 60 % minimum win rate for green; and a watch-list cap of 10.
+Every ranking constant SHALL live in the page's single settings module, with no settings user interface in this version. Shipped values SHALL be: a velocity reference of 0.002 per day for `ETF`, `ETN`, `ETC`, and `STOCK` with `CFD` uncalibrated; velocity weight 0.55 and win-rate weight 0.45; full confidence at 5 trades; and semaphore thresholds of −8 % open drawdown for amber, −15 % for red, and a 60 % minimum win rate for green. There SHALL be no watch-list cap.
 
 #### Scenario: Shipped values apply
 
 - **WHEN** the page is loaded as shipped
 - **THEN** rankings use the values above, and no control on the page lets a visitor alter them
+
+#### Scenario: Failure — the watch list is gone
+
+- **WHEN** rankings are computed for any report
+- **THEN** the result carries no watch list and the settings carry no watch-list cap
 
 ### Requirement: Compute profit velocity per ticker
 
@@ -72,22 +77,3 @@ The ranking SHALL contain every ticker with at least one closed trade, ordered r
 
 - **WHEN** a ticker has open legs and no closed trades
 - **THEN** it appears in the no-history list and not in the ranking
-
-### Requirement: Build a watch list scoped by rating alone, capped
-
-The system SHALL list, in ranking order and capped at the configured size, instruments that carry a green semaphore signal, have closed-trade history, and have no current open position. The list SHALL be scoped by rating alone, not by category: an instrument whose category has no calibrated reference carries no semaphore signal and therefore cannot qualify.
-
-#### Scenario: Uncalibrated ticker cannot qualify
-
-- **WHEN** a ticker's category has no calibrated velocity reference
-- **THEN** it does not appear on the watch list, however strong its statistics
-
-#### Scenario: Held tickers stay off the list
-
-- **WHEN** a ticker rates green but has open legs
-- **THEN** it does not appear on the watch list
-
-#### Scenario: Cap applies in ranking order
-
-- **WHEN** twelve tickers qualify under a cap of 10
-- **THEN** the ten highest-ranked appear and the other two do not

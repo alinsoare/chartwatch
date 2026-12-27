@@ -26,7 +26,7 @@ import { dayKey, loadSeries, parseArgs, parseSizing, psarSeries, readCatalog, re
 import { gateEntries, symbolTypes } from "./macd_psar_stock_etf_backtest.mjs";
 import { runMulti } from "./ladder_multi_backtest.mjs";
 import { yearEnd } from "./year_end_rule.mjs";
-import { defaultSettings } from "../web/reports/settings.js";
+import { defaultSettings } from "./ladder/settings.js";
 import { STATIC_SCHEDULE } from "./ladder_static_schedule.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");

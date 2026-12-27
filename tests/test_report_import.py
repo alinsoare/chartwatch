@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-SYNTHETIC_REPORT = REPO / "tests" / "fixtures" / "xtb-report" / "synthetic.xlsx"
+SYNTHETIC_REPORT = REPO / "tests" / "fixtures" / "broker-report" / "synthetic.xlsx"
 TOOLS = REPO / "tools"
 sys.path.insert(0, str(TOOLS))
 

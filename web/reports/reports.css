@@ -329,33 +329,9 @@ body.reports-page .badge-signal-neutral {
   text-transform: lowercase;
 }
 
-body.reports-page .badge-active {
-  background: color-mix(in srgb, var(--accent) 20%, var(--bg-raised));
-  color: var(--accent);
-}
-
-body.reports-page .badge-recommended {
-  background: color-mix(in srgb, var(--up) 22%, var(--bg-raised));
-  color: var(--up);
-}
-
 body.reports-page .badge-sell {
   background: color-mix(in srgb, var(--down) 22%, var(--bg-raised));
   color: var(--down);
-}
-
-body.reports-page .badge-holding {
-  background: color-mix(in srgb, var(--muted) 18%, var(--bg-raised));
-  color: var(--muted);
-}
-
-body.reports-page .badge-dir,
-body.reports-page .badge-strategy {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  font-weight: 500;
-  text-transform: none;
 }
 
 body.reports-page .badge-muted {
@@ -401,74 +377,47 @@ body.reports-page .chip-info {
   color: var(--muted);
 }
 
-body.reports-page .flags-cell {
-  min-width: 8rem;
-}
-
-.ladder-table td {
+.lot-table td,
+.buy-table td {
   vertical-align: top;
 }
 
-.ladder-table tr.ladder-row td {
-  border-top: 2px solid var(--border);
+body.reports-page .badge-keep {
+  background: color-mix(in srgb, var(--up) 18%, var(--bg-raised));
+  color: var(--up);
 }
 
-/* Rung rows belong to the ladder row above: no separator between them. */
-.ladder-table tr.ladder-row.has-rungs td {
-  border-bottom: none;
+body.reports-page .badge-hold {
+  background: color-mix(in srgb, var(--warn) 18%, var(--bg-raised));
+  color: var(--warn);
 }
 
-.projections-row td {
-  background: color-mix(in srgb, var(--bg-raised) 80%, var(--bg));
-  padding-top: 0;
-  padding-bottom: 10px;
-  /* Indent the rung block under the instrument name. */
-  padding-left: 32px;
+body.reports-page .badge-nodata {
+  background: var(--bg-raised);
+  border: 1px dashed var(--border);
+  color: var(--muted);
 }
 
-body.reports-page .tp-cards {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 0 8px;
-  padding-left: 14px;
-  /* Guide line tying every rung back to its instrument. */
-  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+body.reports-page .badge-stale,
+body.reports-page .badge-warn {
+  background: color-mix(in srgb, var(--warn) 18%, var(--bg-raised));
+  color: var(--warn);
+  text-transform: none;
 }
 
-
-body.reports-page .tp-card {
-  padding: 8px 10px 8px 12px;
-  border-radius: 6px;
+body.reports-page .badge-bought {
   background: var(--bg);
   border: 1px solid var(--border);
-  font-size: 12px;
-  border-left-width: 4px;
+  color: var(--muted);
+  text-transform: none;
 }
 
-body.reports-page .tp-card.tp-reached {
-  border-left-color: var(--up);
+body.reports-page .projected-net {
+  font-weight: 600;
 }
 
-body.reports-page .tp-card.tp-pending {
-  border-left-color: var(--down);
-}
-
-body.reports-page .tp-card.tp-below-floor {
-  border-left-color: var(--warn);
-}
-
-body.reports-page .tp-card.tp-plan {
-  border-left-color: var(--muted);
-}
-
-body.reports-page .ladder-callout {
-  margin: 6px 0 4px 16px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px dashed var(--border);
-  background: var(--bg-raised);
+body.reports-page .nodata-reason {
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -549,25 +498,26 @@ body.reports-page .filter-status button {
   font-size: 12px;
 }
 
-#import-error {
+#import-error,
+#data-notice {
   color: var(--down);
   margin: 8px 0;
 }
 
-#import-error.notice-with-actions {
+#data-notice.notice-with-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
 
-#import-error .notice-actions {
+#data-notice .notice-actions {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-#import-error .notice-actions button {
+#data-notice .notice-actions button {
   padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid var(--border);
@@ -599,15 +549,3 @@ body.reports-page .filter-status button {
   }
 }
 
-body.reports-page .pl-pct {
-  white-space: nowrap;
-  font-size: 12px;
-  opacity: 0.85;
-}
-
-body.reports-page .sizing-reason {
-  display: block;
-  margin-top: 0.25rem;
-  font-size: 0.85em;
-  color: var(--muted, inherit);
-}

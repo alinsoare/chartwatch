@@ -35,13 +35,13 @@ node tests/js/run_scroll_lock.mjs # chart-tool drag-pan suppression + undo (dev-
 node tests/js/run_viewport.mjs   # default chart framing (dev-time only)
 node tests/js/run_auto_scale.mjs # AUTO vertical-scale range math (dev-time only)
 node tests/js/run_screener.mjs    # accumulation screener rules (dev-time only)
-node tests/js/run_reports_settings.mjs  # XTB reports strategy constants (dev-time only)
-node tests/js/run_reports_xlsx.mjs      # XTB report unzip/parse (dev-time only)
-node tests/js/run_reports_ladder.mjs    # ladder projection and equity-relative rung sizing (dev-time only)
-node tests/js/run_reports_screener_check.mjs  # four-file fetch, partial failures, cache merge (dev-time only)
-node tests/js/run_reports_atr_exit.mjs  # ATR trailing exit status (dev-time only)
+node tests/js/run_reports_settings.mjs  # reports strategy constants (dev-time only)
+node tests/js/run_reports_xlsx.mjs      # broker report unzip/parse (dev-time only)
+node tests/js/run_reports_lots.mjs      # open lots, sizing, buy-signal rows (dev-time only)
+node tests/js/run_reports_data.mjs      # three-file data check, partial failures, cache merge (dev-time only)
 node tests/js/run_reports_benchmark.mjs # account and VWCE.DE benchmark XIRR (dev-time only)
 node tests/js/run_reports_render.mjs    # dashboard rendering (dev-time only)
+node tests/js/run_broker_naming.mjs     # generic broker naming over web/, README, backtest pages, openspec/config.yaml, paths
 node tests/js/run_ladder_portfolio_backtest.mjs  # shared-cash ladder backtest (dev-time only)
 node tests/js/run_instrument_scorecard.mjs  # instrument scorecard (dev-time only)
 node tests/js/run_candles.mjs  # candlestick reversal patterns
@@ -56,36 +56,35 @@ only, then backtests the pick after that date against the catalog, the
 watchlist and random sets of the same size, so the ranking is tested out of
 sample.
 
-## XTB report analysis (`web/reports/`)
+## Broker report analysis (`web/reports/`)
 
-A separate page (linked from the chart sidebar) for importing a personal XTB
-account `.xlsx` export. Parsing, ranking, and ladder projection run entirely in
-the browser; nothing is uploaded. Rankings and ladders are recomputed on every
-load from cached parsed trades stored in IndexedDB.
+A separate page (linked from the chart sidebar) for importing a personal broker
+account `.xlsx` export. Parsing and lot computation run entirely in the browser;
+nothing is uploaded. Lots are recomputed on every load from the cached parsed
+report stored in IndexedDB. Design rationale: `docs/adr/0012-ma-slope-lots-on-reports-page.md`.
+
+Tabs: **Open lots**, **Instrument ranking**, **Buy signals today** and
+**No closed trade history**.
 
 - **Import** — choose or drop one `.xlsx` with Closed Positions, Open Positions,
   and Cash Operations sheets. Re-import replaces the cached report after
-  confirmation; screener data is kept.
+  confirmation.
 - **Data on disk** — the page never reads broker files from the repo. The
-  automatic check fetches four same-origin files (under `dist/data/` on the
-  static site): `data/screener-scores.json`, `data/catalog.json`,
-  `data/scan-bars.json` and `data/candles/VWCE.DE/d1.json`, on every page load
-  and again after each import. Screener and catalog are required; if scan bars
-  or the benchmark candles fail, the page names them, keeps the last cached
-  copies and offers a retry. Cached data renders immediately while the refresh
-  runs.
-- **Rung sizing** — rungs are a percentage of Account equity from the report
-  (8 % / 13 % / 21 %), not fixed EUR amounts. Without a determinable equity a
-  ladder shows no levels.
-- **ATR trailing exit** — once the active rung's take-profit is reached, the
-  exit is a trailing level from the d1 scan bars (highest close since arming
-  minus 2.5 × ATR14, never below the rung's exit price).
+  automatic check fetches three same-origin files (under `dist/data/` on the
+  static site): `data/catalog.json`, `data/ma-slope-signals.json` and
+  `data/candles/VWCE.DE/d1.json`, on every page load and again after each
+  import. If one fails, the page names it, keeps the last cached copies and
+  offers a retry. Cached data renders immediately while the refresh runs.
+- **Open lots** — one row per opening order (legs sharing ticker, open time and
+  open price merge), with its rung and MA-slope sell status: SELL, HOLD (at
+  loss), KEEP or NO DATA.
+- **Buy signals today** — instruments with a buy signal inside the freshness
+  window, each sized as a percentage of Account equity times the rung
+  multiplier; flagged cash short when the amount exceeds available cash.
 - **Benchmark strip** — account XIRR against the same external deposits and
   withdrawals invested in `VWCE.DE`, and the EUR gap between them.
-- **Strategy constants** — ladder rungs, triggers, tax rate, ranking weights,
-  semaphore thresholds, and related knobs live in `web/reports/settings.js`.
-  Edit that module and reload; a cached report picks up the new values without
-  re-import.
+- **Settings** — strategy constants live in `web/reports/settings.js`. Edit that
+  module and reload; a cached report picks up the new values without re-import.
 
 ## Two modes, one frontend
 
@@ -331,8 +330,9 @@ Broker account statements go in `data/broker-reports/` (one or more
 `*.xlsx` files, plus optional plain-text shortlists such as `ETFs.txt` and
 `STCs.txt`). Statements are personal account data, so `*.xlsx` and `*.zip`
 there are gitignored and stay local; only the shortlists are committed. Tests
-use the fictional `tests/fixtures/xtb-report/synthetic.xlsx`
-(`uv run python tools/generate_xtb_report_fixture.py` rewrites it). To see
+use the fictional `tests/fixtures/broker-report/synthetic.xlsx`
+(`uv run python tools/generate_broker_report_fixture.py` rewrites it); set
+`BROKER_SAMPLE_REPORT` to a real export path to run `run_reports_xlsx.mjs` against it. To see
 which instruments the statements name that the catalog does not yet cover, run:
 
 ```bash

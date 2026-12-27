@@ -122,8 +122,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { computeLadders } from "../web/reports/ladder.js";
-import { defaultSettings, netProfitFromGross } from "../web/reports/settings.js";
+import { computeLadders } from "./ladder/ladder.js";
+import { defaultSettings, netProfitFromGross } from "./ladder/settings.js";
 import { STATIC_SCHEDULE } from "./ladder_static_schedule.mjs";
 import { macdArrays } from "../web/indicators/macd.js";
 import { scoreInstrument, SOURCE_CANDLE, SOURCE_FVG_D1, SOURCE_MACD, SOURCE_OB_D1 } from "../web/screener/score.js";

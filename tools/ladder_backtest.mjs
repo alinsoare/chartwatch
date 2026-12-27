@@ -2,10 +2,10 @@
 /**
  * Sequential ladder backtest harness.
  *
- * Reuses the real production modules (web/reports/ladder.js, rank.js, settings.js
- * and web/screener/score.js) so the backtest exercises the exact same code the
- * live app uses for rung inference, re-anchored triggers, escalation and the
- * accumulation-screener score — not a reimplementation.
+ * Runs the frozen ladder engine and settings in tools/ladder/ (kept for the
+ * backtests after the reports page stopped projecting ladders) together with the
+ * live web/reports/rank.js and web/screener/score.js, so rankings and the
+ * accumulation-screener score are the app's own code, not a reimplementation.
  *
  * Usage: node tools/ladder_backtest.mjs <ticker> <bars.json> [maxEntries] [signal] [closeAtEnd] [startDate] [exitMode]
  *
@@ -76,9 +76,9 @@
  * the data is reported "ongoing", not a failure. Stop opening new entries once
  * maxEntries (default 10) have been opened.
  */
-import { computeLadders } from "../web/reports/ladder.js";
+import { computeLadders } from "./ladder/ladder.js";
 import { computeRankings } from "../web/reports/rank.js";
-import { defaultSettings } from "../web/reports/settings.js";
+import { defaultSettings } from "./ladder/settings.js";
 import { scoreInstrument } from "../web/screener/score.js";
 import { STATIC_SCHEDULE } from "./ladder_static_schedule.mjs";
 
