@@ -763,7 +763,7 @@ function pollSync() {
       setSyncing(false);
       el.progress.classList.remove("hidden");
       await loadCatalog();
-      await loadSignals();
+      loadSignals();
       await loadCandles();
     }
   }, 1000);
@@ -906,7 +906,7 @@ async function boot() {
   // The catalog first, without selecting anything: a restored instrument has to
   // be checked against it before it can be trusted.
   await loadCatalog({ autoSelect: false });
-  await loadSignals();
+  loadSignals();
 
   const assetClasses = [...new Set(state.symbols.map((s) => s.asset_class))];
   const currencies = [...new Set(state.symbols.map((s) => s.quote_currency))];
