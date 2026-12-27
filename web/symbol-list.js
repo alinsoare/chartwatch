@@ -61,21 +61,42 @@ function compareHeadroom(a, b, screenerScores) {
   return 0;
 }
 
+function buySignalTime(symbol, signalContext) {
+  const tf = signalContext.signals?.[symbol.ticker]?.[signalContext.signalTimeframe];
+  return tf?.status === "buy" && Number.isInteger(tf.time) ? tf.time : null;
+}
+
+function compareBuySignal(a, b, signalContext) {
+  const timeA = buySignalTime(a, signalContext);
+  const timeB = buySignalTime(b, signalContext);
+  if (timeA != null && timeB == null) return -1;
+  if (timeA == null && timeB != null) return 1;
+  if (timeA != null && timeB != null) return timeB - timeA;
+  return 0;
+}
+
 const COMPARATORS = {
   score: (a, b, scores) => compareScore(a, b, scores),
   symbol: (a, b) => compareSymbol(a, b),
   name: (a, b) => compareName(a, b),
   headroom: (a, b, scores) => compareHeadroom(a, b, scores),
+  "buy-signal": (a, b, _scores, signalContext) => compareBuySignal(a, b, signalContext),
 };
 
-export function sortSymbols(symbols, sortOrder, screenerScores = {}) {
+export function sortSymbols(symbols, sortOrder, screenerScores = {}, signalContext = {}) {
   if (sortOrder === "default") return symbols;
   if (!VALID_SORT_ORDERS.has(sortOrder)) return symbols;
   const comparator = COMPARATORS[sortOrder];
   if (!comparator) return symbols;
-  return sortWithIndex(symbols, (a, b) => comparator(a, b, screenerScores));
+  return sortWithIndex(symbols, (a, b) => comparator(a, b, screenerScores, signalContext || {}));
 }
 
-export function visibleSymbolList(symbols, filters, sortOrder, screenerScores = {}) {
-  return sortSymbols(filterSymbols(symbols, filters), sortOrder, screenerScores);
+export function visibleSymbolList(
+  symbols,
+  filters,
+  sortOrder,
+  screenerScores = {},
+  signalContext = {},
+) {
+  return sortSymbols(filterSymbols(symbols, filters), sortOrder, screenerScores, signalContext);
 }

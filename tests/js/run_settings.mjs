@@ -120,6 +120,7 @@ const settings = {
   compatibleOnly: true,
   enabledOnly: true,
   sortOrder: "default",
+  signalTimeframe: "d1",
 };
 
 const storage = stubStorage();
@@ -337,6 +338,7 @@ checkDeep(
     compatibleOnly: true,
     enabledOnly: false,
     sortOrder: "score",
+    signalTimeframe: "d1",
   },
 );
 
