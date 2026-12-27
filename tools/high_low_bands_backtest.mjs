@@ -2,7 +2,7 @@
 // High-Low Bands buy/exit rules against the MA slope setup (docs/adr/0013), on the D1 grid of docs/adr/0011.
 // Closes, XEON and the lists come from docs/backtests/ma-slope-portfolio.html so the baseline matches that page;
 // open/high/low come from a Yahoo D1 file written by tools/fetch_d1_ohlc.py.
-// Usage: node tools/high_low_bands_backtest.mjs <ohlc.json> [--check]
+// Usage: node tools/high_low_bands_backtest.mjs <ohlc.json> [--check | --atr]
 import fs from "node:fs";
 
 const PAGE = new URL("../docs/backtests/ma-slope-portfolio.html", import.meta.url);
@@ -58,17 +58,29 @@ function maSlope(s) {
   return { warm: 1502, both, fall };
 }
 
-function hlBands(s, period = 10, shift = 5) {
-  const { O, H, L, C } = INST[s];
-  const up = tma(H, period).map(v => v * (1 + shift / 100)), mid = tma(C, period), lo = tma(L, period).map(v => v * (1 - shift / 100)), m70 = sma(C, 70);
-  const N = C.length, sig = new Uint8Array(N);
+// Strategy ids: "hlb" (fixed 5% shift, +20% take-profit), "-notp" drops the take-profit, "-atr:K" sets the shift per bar to K × ATR(20) as % of close.
+const parse = id => ({ tp: !id.includes("-notp"), k: id.includes("-atr:") ? +id.split("-atr:")[1] : null });
+const BANDS = new Map();
+function hlBands(s, k = null, period = 10, shift = 5) {
+  const key = s + "|" + k; if (BANDS.has(key)) return BANDS.get(key);
+  const { O, H, L, C } = INST[s], N = C.length;
+  let pct = new Float64Array(N).fill(shift);
+  if (k !== null) {
+    const tr = Array.from(C, (c, i) => i ? Math.max(H[i], C[i - 1]) - Math.min(L[i], C[i - 1]) : H[i] - L[i]), atr = sma(tr, 20);
+    pct = atr.map((a, i) => k * 100 * a / C[i]);
+  }
+  const tH = tma(H, period), mid = tma(C, period), tL = tma(L, period), m70 = sma(C, 70);
+  const up = tH.map((v, i) => v * (1 + pct[i] / 100)), lo = tL.map((v, i) => v * (1 - pct[i] / 100));
+  const sig = new Uint8Array(N);
   for (let i = 71; i < N; i++) sig[i] = C[i] > O[i] && L[i] < lo[i] && m70[i] > m70[i - 1];
-  return { warm: 71, sig, up, mid };
+  const out = { warm: 71, sig, up, mid, pct };
+  BANDS.set(key, out);
+  return out;
 }
 
 function run(strategy, syms, { start, end = "9999", cap, topup }) {
   syms = syms.filter(s => INST[s]);
-  const S = Object.fromEntries(syms.map(s => [s, strategy === "ma" ? maSlope(s) : hlBands(s)]));
+  const P = strategy === "ma" ? null : parse(strategy), S = Object.fromEntries(syms.map(s => [s, P ? hlBands(s, P.k) : maSlope(s)]));
   const first = syms.map(s => INST[s].D[S[s].warm]).filter(Boolean).sort()[0];
   if (first && start < first) start = first;
   const ev = [];
@@ -102,7 +114,7 @@ function run(strategy, syms, { start, end = "9999", cap, topup }) {
       if (pend[s]) { pend[s] = false; last[s] = I.O[i]; buy(s, i, I.O[i]); }
       for (let k = lots.length - 1; k >= 0; k--) {
         const t = lots[k]; if (t.s !== s || t.e === i) continue;
-        const tp = strategy === "hlb-notp" ? Infinity : t.px * 1.2, mid = st.mid[i];
+        const tp = P.tp ? t.px * 1.2 : Infinity, mid = st.mid[i];
         let px = null;
         // A gap through either level fills at the open; when both levels trade inside one bar, the one nearer the open is taken as hit first.
         if (I.O[i] >= tp) px = I.O[i];
@@ -153,6 +165,26 @@ function grid(strategy, syms, years) {
 }
 const cell = g => `${f1(g.irr)} · ${sg(g.gap)} · ${g.beats}/${g.n} · ${g.dd.toFixed(1)}% / ${Math.round(g.worst)}%`;
 
+if (flags.includes("--atr")) {
+  // k is chosen on runs that end before 2022 and judged on runs that start in 2022 or later, so the reported test figures are out of sample.
+  const KS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
+  const train = (id, syms) => { const R = [2017, 2018, 2019].flatMap(y => ACCOUNTS.map(a => run(id, syms, { start: `${y}-01-01`, end: "2021-12-31", ...a }))).filter(Boolean); return R; };
+  const summary = R => ({ irr: avg(R.map(r => r.irr)), gap: avg(R.map(r => r.irr - r.bhIrr)), beats: R.filter(r => r.irr > r.bhIrr).length, n: R.length, dd: avg(R.map(r => r.dd)), inv: avg(R.map(r => r.inv)), buys: avg(R.map(r => r.taken)) });
+  const fmt = g => `${f1(g.irr)} · ${sg(g.gap)} · ${g.beats}/${g.n} · ${g.dd.toFixed(1)}% · inv ${g.inv.toFixed(0)}% · ${g.buys.toFixed(0)} buys`;
+  for (const exit of ["", "-notp"]) {
+    console.log(`\nExit: ${exit ? "median only" : "+20% take-profit or median"}. Train: starts 2017–2019 to 2021-12-31. Test: starts 2022–2025 to 2026-12-18. Gap averaged over the three lists.`);
+    const ids = [["fixed 5%", "hlb" + exit], ...KS.map(k => [`k=${k}`, `hlb${exit}-atr:${k}`])];
+    for (const [name, id] of ids) {
+      const tr = Object.values(LISTS).map(sy => summary(train(id, sy))), te = Object.entries(LISTS).map(([, sy]) => grid(id, sy, [2022, 2023, 2024, 2025]));
+      console.log(`| ${name} | train ${sg(avg(tr.map(g => g.gap)))} | test ${sg(avg(te.map(g => g.gap)))} | ${te.map(g => fmt({ ...g, buys: g.taken })).join(" | ")} |`);
+    }
+  }
+  const ma = Object.values(LISTS).map(sy => grid("ma", sy, [2022, 2023, 2024, 2025]));
+  console.log(`\n| MA slope, test | ${sg(avg(ma.map(g => g.gap)))} | ${ma.map(g => fmt({ ...g, buys: g.taken })).join(" | ")} |`);
+  const typ = s => { const b = hlBands(s, 1), D = INST[s].D, xs = []; for (let i = 0; i < D.length; i++) if (D[i] >= "2025-06-18" && Number.isFinite(b.pct[i])) xs.push(b.pct[i]); return avg(xs); };
+  console.log("\nATR(20) % of close, last 18 months: " + ["SXR8.DE", "VWCE.DE", "MSF.DE", "AMD.DE", "NVD.DE", "S0LR.DE"].filter(s => INST[s]).map(s => `${s} ${typ(s).toFixed(2)}`).join(", "));
+  process.exit(0);
+}
 const STRATS = flags.includes("--check") ? [["MA slope", "ma"]] : [["MA slope (ADR 0007)", "ma"], ["High-Low Bands", "hlb"], ["High-Low Bands, no take-profit", "hlb-notp"]];
 console.log("D1, start years 2017/2020/2022/2025 × two accounts. XIRR · gap · beats B&H · drawdown / worst; then buys, sells, open lots at end, avg invested");
 for (const [name, k] of STRATS) {

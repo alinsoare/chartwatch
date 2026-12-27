@@ -101,7 +101,39 @@ The solid mix over 18 runs gives 8.6 · −10.2 · 0/18 · 9.8% / 13%. In the be
 - **Dropping the cap gains about 1.5 points a year on every list.** Winners run longer and more money stays invested, at a slightly deeper drawdown.
 - **It does not change the verdict.** The rare entry, not the exit, keeps the solid mix and the half mostly in XEON. The gap to MA slope stays about 10 points on the solid mix.
 
+### Volatility-scaled shift
+
+A fixed 5% fits a volatile stock like AMD.DE but is rarely reached by a calm index ETF. Here the shift is set on every bar to k × ATR(20) as a percentage of the close, for both bands. Over the last 18 months ATR(20) averaged 1.0% of the close on SXR8.DE and 3.0% on AMD.DE, so k ≈ 1.7 gives about 1.7% and 5%.
+
+To keep the result out of sample, k was chosen on runs that start in 2017–2019 and end on 2021-12-31, both accounts, on all three lists. It was then judged on runs that start in 2022–2025 and run to 2026-12-18, 8 per list. Each cell gives the gap over buy & hold, averaged over the three lists:
+
+| Shift | +20% take-profit: train | test | Median exit only: train | test |
+|---|---|---|---|---|
+| Fixed 5% | −14.2 | −6.5 | −12.9 | −5.0 |
+| k = 0.5 | −2.5 | −2.4 | −2.6 | −2.6 |
+| k = 0.75 | **−1.7** | −4.4 | −2.0 | −4.2 |
+| k = 1 | −3.0 | −4.5 | −2.9 | −4.5 |
+| k = 1.25 | −2.3 | −4.2 | **−1.6** | −4.6 |
+| k = 1.5 | −3.0 | −1.4 | −2.9 | −1.4 |
+| k = 2 | −6.9 | −4.7 | −6.1 | −5.5 |
+| k = 2.5 | −11.6 | −5.6 | −11.4 | −5.6 |
+| k = 3 | −16.9 | −8.1 | −14.5 | −6.8 |
+| MA slope (ADR 0007) | | +1.5 | | +1.5 |
+
+Test runs for the training picks, giving XIRR · gap · runs beating B&H · drawdown · invested:
+
+| Variant | Solid 20 | Half 32 | All 89 |
+|---|---|---|---|
+| k = 0.75, take-profit | 12.1 · −6.8 · 0/8 · 27.5% · 81% | 10.9 · −3.4 · 0/8 · 18.0% · 91% | 12.9 · −3.1 · 0/8 · 19.6% · 96% |
+| k = 1.25, median only | 12.9 · −6.0 · 0/8 · 25.5% · 69% | 13.1 · −1.2 · 3/8 · 15.4% · 83% | 9.3 · −6.6 · 0/8 · 22.3% · 94% |
+| MA slope | 22.1 · +3.1 · 8/8 · 12.5% · 72% | 13.4 · −0.4 · 3/8 · 13.0% · 82% | 15.8 · +1.7 · 5/8 · 14.7% · 93% |
+
+- **Scaling fixes the rare entry.** With k around 1, the solid mix and the half are 70–90% invested instead of about a fifth.
+- **It gains about 2 points out of sample but still trails buy & hold.** The training picks test at −4.4 and −4.6, against −6.5 and −5.0 for a fixed 5%. MA slope gives +1.5 on the same runs.
+- **There is no stable k.** Test gaps jump from −2.4 at k = 0.5 to −4.4 at 0.75 and back to −1.4 at 1.5. The best test value, k = 1.5, ranks in the middle in training, and its 8/8 on the half does not carry to the other lists.
+- **More entries mean deeper drawdowns.** At k ≤ 1.25 the solid mix draws down 25–28%, about twice MA slope's 12.5%, because the extra dips are bought and held.
+
 ## Consequences
 
 - ADR 0007's MA-slope signals stay, and the pages are unchanged.
-- To be reconsidered, the dip needs to fire more often on solid instruments, for example with a smaller shift. The median exit alone beats the +20% cap, but it would still have to hold up against MA slope's trend exit.
+- A volatility-scaled shift makes the dip fire on solid instruments, and the median exit alone beats the +20% cap. Even together they trail buy & hold out of sample, so buying dips and holding losers does not compete with MA slope's trend exit on these lists.
