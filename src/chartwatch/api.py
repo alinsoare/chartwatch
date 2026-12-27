@@ -8,6 +8,7 @@ the user posted to them. Every ``data/*`` endpoint reads local storage.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -68,16 +69,43 @@ def screener_scores_payload() -> dict:
         return screener_scores.build_screener_scores(catalog, scan_bars)
 
 
+_ma_slope_lock = threading.Lock()
+_ma_slope_cache: tuple[tuple, dict] | None = None
+
+
+def reset_ma_slope_cache() -> None:
+    global _ma_slope_cache
+    with _ma_slope_lock:
+        _ma_slope_cache = None
+
+
+def _sync_epoch() -> tuple:
+    # The runner exposes no completion counter; its progress resets at run start
+    # and stamps finished_utc at the end, so any run starting or finishing changes this.
+    snap = runner.snapshot()
+    return (snap["started_utc"], snap["finished_utc"], snap["running"])
+
+
 @app.get("/data/ma-slope-signals.json")
 def ma_slope_signals_payload() -> dict:
-    instruments = load_catalog()
-    with store.connect() as conn:
-        catalog = contract.build_catalog(conn, instruments)
-        closes = contract.build_ma_slope_closes(conn, instruments)
-    try:
-        return ma_slope_signals.build_ma_slope_signals(catalog, closes)
-    except RuntimeError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    global _ma_slope_cache
+    # Held across the build so concurrent requests share one 50 MB computation.
+    with _ma_slope_lock:
+        epoch = _sync_epoch()
+        if _ma_slope_cache is not None and _ma_slope_cache[0] == epoch:
+            return _ma_slope_cache[1]
+        instruments = load_catalog()
+        with store.connect() as conn:
+            catalog = contract.build_catalog(conn, instruments)
+            closes = contract.build_ma_slope_closes(conn, instruments)
+        try:
+            payload = ma_slope_signals.build_ma_slope_signals(catalog, closes)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        # A sync that started or finished mid-build makes this payload possibly stale.
+        if _sync_epoch() == epoch:
+            _ma_slope_cache = (epoch, payload)
+        return payload
 
 
 @app.get("/data/candles/{symbol}/{timeframe}.json")
