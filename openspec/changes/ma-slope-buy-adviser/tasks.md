@@ -18,7 +18,7 @@
 
 ## 3. Sidebar logic (seam `sidebar`)
 
-- [ ] 3.1 Create `web/buy-signal-row.js` (pure) returning the buy-signal line for an entry, a timeframe and `nowMs`: `▲ buy · N d ago` (UTC calendar days), `▲ buy · N h ago` (floor hours), clamped at 0, the four status texts, and `buy signal: unavailable` for a missing or malformed entry; verify with 3.4
+- [x] 3.1 Create `web/buy-signal-row.js` (pure) returning the buy-signal line for an entry, a timeframe and `nowMs`: `▲ buy · N d ago` (UTC calendar days), `▲ buy · N h ago` (floor hours), clamped at 0, the four status texts, and `buy signal: unavailable` for a missing or malformed entry; verify with 3.4
 - [ ] 3.2 Add the `buy-signal` comparator to `web/symbol-list.js` (newest `time` first for the chosen timeframe, non-`buy` last, stable catalog tiebreak) without changing the existing comparators; verify with 3.4
 - [ ] 3.3 Add `signalTimeframe` (default `d1`, valid `d1`/`h1`) and `buy-signal` to `web/settings.js`, keeping `SETTINGS_VERSION` at 1; verify with 3.4
 - [ ] 3.4 Extend `tests/js/run_symbol_list.mjs` and `tests/js/run_settings.mjs` and add `tests/js/run_buy_signal_row.mjs` for every scenario of "Sidebar buy-signal state" that is pure (2 d, 5 h, weekend 3 d, clock behind, status texts, malformed entries), "Sorting by most recent buy signal" (order, ties, last placement, timeframe switch, unloaded file, existing orders unchanged) and the new persistence scenarios (survives reload, predating settings, unusable values, unknown-sort fallback); verify each file exits 0 under `node`
