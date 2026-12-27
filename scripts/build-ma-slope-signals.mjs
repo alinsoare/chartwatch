@@ -12,7 +12,7 @@
  * Without --output, writes JSON to stdout. Exits non-zero on unreadable input.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { latestSignal } from "../web/indicators/ma-slope-signal.js";
@@ -90,6 +90,6 @@ function main() {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   main();
 }
