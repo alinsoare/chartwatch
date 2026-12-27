@@ -327,15 +327,34 @@ def test_two_completions_in_the_same_second_recompute(counted, client, monkeypat
     assert counted["closes"] == 3
 
 
-def test_runner_counts_completed_runs(monkeypatch):
+def test_runner_counts_completed_runs(db):
     from chartwatch.sync import SyncRunner
 
-    monkeypatch.setattr("chartwatch.sync.enabled_instruments", lambda c: [])
-    monkeypatch.setattr("chartwatch.sync.load_catalog", lambda p=None: [])
-    monkeypatch.setattr("chartwatch.sync.store.init_db", lambda p=None: None)
     r = SyncRunner()
+    seen = []
+    r._sync_symbol = lambda instrument, *, full, result: seen.append(r.completed_runs)
     assert r.completed_runs == 0
-    r.run()
-    r.run()
+    r.run(symbols=["ABEA.DE"])
+    assert seen == [0]
+    assert r.completed_runs == 1
+    r.run(symbols=["ABEA.DE"])
+    assert seen == [0, 1]
     assert r.completed_runs == 2
     assert "completed_runs" not in r.snapshot()
+
+
+def test_real_run_invalidates_only_when_it_finishes(counted, client, monkeypatch):
+    from chartwatch.sync import runner
+
+    mid_run = []
+
+    def sync_symbol(instrument, *, full, result):
+        mid_run.append(client.get("/data/ma-slope-signals.json").json()["n"])
+
+    monkeypatch.setattr(runner, "_sync_symbol", sync_symbol)
+    client.get("/data/ma-slope-signals.json")
+    runner.run(symbols=["ABEA.DE"])
+    assert mid_run == [1]
+    assert counted["build"] == 1
+    assert client.get("/data/ma-slope-signals.json").json()["n"] == 2
+    assert counted["build"] == 2
