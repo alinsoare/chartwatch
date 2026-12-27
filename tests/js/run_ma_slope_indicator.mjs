@@ -76,11 +76,22 @@ assertEqual(
     "t-bad-kind",
     "unknown kind",
   );
-  registerIndicator(overlay("t-pane", { paneSeries: [] }));
+  registerIndicator(overlay("t-pane", { lines: [], paneSeries: [] }));
   throwsNaming(
     () => allIndicators().find((i) => i.id === "t-pane").compute([], null),
     "t-pane",
     "overlay returning paneSeries",
+  );
+  try {
+    allIndicators().find((i) => i.id === "t-pane").compute([], null);
+  } catch (err) {
+    if (!String(err.message).includes("paneSeries")) fail(`error must name paneSeries: ${err.message}`);
+  }
+  registerIndicator(overlay("t-badlines", { lines: 5 }));
+  throwsNaming(
+    () => allIndicators().find((i) => i.id === "t-badlines").compute([], null),
+    "t-badlines",
+    "overlay lines not an array",
   );
   registerIndicator(overlay("t-nolines", { drawables: [] }));
   throwsNaming(

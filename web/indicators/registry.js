@@ -55,7 +55,7 @@ export function registerIndicator(spec) {
         if (result.paneSeries) {
           throw new Error(`indicator ${spec.id}: overlay indicator returned paneSeries`);
         }
-        if (!result.lines) {
+        if (!Array.isArray(result.lines)) {
           throw new Error(`indicator ${spec.id}: overlay indicator missing lines`);
         }
       } else if (render === "zones") {
