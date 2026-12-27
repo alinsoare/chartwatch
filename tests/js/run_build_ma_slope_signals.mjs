@@ -3,7 +3,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -161,37 +161,81 @@ const artifact = buildMaSlopeSignals(catalog, closesPayload);
 // CLI.
 {
   const dir = mkdtempSync(path.join(tmpdir(), "ma-slope-"));
-  const catPath = path.join(dir, "catalog.json");
-  const closesPath = path.join(dir, "closes.json");
-  const plain = {
-    symbols: {
-      "BUY.DE": closesPayload.symbols["BUY.DE"],
-      "FLAT.DE": closesPayload.symbols["FLAT.DE"],
-    },
-  };
-  const cat = { generated_utc: "2026-09-07T12:00:00+00:00", symbols: catalog.symbols.slice(0, 2) };
-  writeFileSync(catPath, JSON.stringify(cat));
-  writeFileSync(closesPath, JSON.stringify(plain));
-  const expected = buildMaSlopeSignals(cat, plain);
-  const out = execFileSync("node", [scriptPath, catPath, closesPath], { encoding: "utf8" });
-  assertEqual(JSON.parse(out), expected, "CLI stdout");
-  const outPath = path.join(dir, "out.json");
-  execFileSync("node", [scriptPath, catPath, closesPath, "--output", outPath], { encoding: "utf8" });
-  assertEqual(JSON.parse(readFileSync(outPath, "utf8")), expected, "CLI --output");
-  let status = 0;
   try {
-    execFileSync("node", [scriptPath, catPath, path.join(dir, "missing.json")], { stdio: "pipe" });
-  } catch (err) {
-    status = err.status;
+    const catPath = path.join(dir, "catalog.json");
+    const closesPath = path.join(dir, "closes.json");
+    const plain = {
+      symbols: {
+        "BUY.DE": closesPayload.symbols["BUY.DE"],
+        "FLAT.DE": closesPayload.symbols["FLAT.DE"],
+      },
+    };
+    const cat = { generated_utc: "2026-09-07T12:00:00+00:00", symbols: catalog.symbols.slice(0, 2) };
+    writeFileSync(catPath, JSON.stringify(cat));
+    writeFileSync(closesPath, JSON.stringify(plain));
+    const expected = buildMaSlopeSignals(cat, plain);
+    const out = execFileSync("node", [scriptPath, catPath, closesPath], { encoding: "utf8" });
+    assertEqual(JSON.parse(out), expected, "CLI stdout");
+    const outPath = path.join(dir, "out.json");
+    execFileSync("node", [scriptPath, catPath, closesPath, "--output", outPath], { encoding: "utf8" });
+    assertEqual(JSON.parse(readFileSync(outPath, "utf8")), expected, "CLI --output");
+    let status = 0;
+    try {
+      execFileSync("node", [scriptPath, catPath, path.join(dir, "missing.json")], { stdio: "pipe" });
+    } catch (err) {
+      status = err.status;
+    }
+    if (status === 0) fail("CLI must exit non-zero for an unreadable input");
+
+    // A symlinked path must still run main().
+    const real = path.join(dir, "real");
+    mkdirSync(path.join(real, "scripts"), { recursive: true });
+    mkdirSync(path.join(real, "web", "indicators"), { recursive: true });
+    writeFileSync(path.join(real, "scripts", "build-ma-slope-signals.mjs"), readFileSync(scriptPath));
+    writeFileSync(
+      path.join(real, "web", "indicators", "ma-slope-signal.js"),
+      readFileSync(path.join(repoRoot, "web", "indicators", "ma-slope-signal.js")),
+    );
+    symlinkSync(real, path.join(dir, "link"));
+    const linked = path.join(dir, "link", "scripts", "build-ma-slope-signals.mjs");
+    const viaLink = execFileSync("node", [linked, catPath, closesPath], { encoding: "utf8" });
+    assertEqual(viaLink.length > 0 ? JSON.parse(viaLink) : null, expected, "CLI through a symlink stdout");
+    const linkOut = path.join(dir, "link-out.json");
+    execFileSync("node", [linked, catPath, closesPath, "--output", linkOut], { encoding: "utf8" });
+    assertEqual(JSON.parse(readFileSync(linkOut, "utf8")), expected, "CLI through a symlink --output");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
-  if (status === 0) fail("CLI must exit non-zero for an unreadable input");
 }
 
 // Import gate.
 const ALLOWED_BUILTINS = new Set(["node:fs", "node:path", "node:url"]);
 
+/* Removes comments only; string and template contents are kept because they
+ * hold the specifiers. */
 function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1");
+  let out = "";
+  let i = 0;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === "/" && next === "/") {
+      while (i < source.length && source[i] !== "\n") i++;
+    } else if (ch === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      i = end === -1 ? source.length : end + 2;
+      out += " ";
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      let j = i + 1;
+      while (j < source.length && source[j] !== ch) j += source[j] === "\\" ? 2 : 1;
+      out += source.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
 }
 
 /* Returns { violations: [{file, specifier, reason}], relative: [absolute paths] }. */
@@ -227,8 +271,18 @@ function checkImportSource(file, source, root) {
   for (const m of code.matchAll(/\bimport\b(?!\s*[.(])\s*(?:[^"'`;]*?\bfrom\s*)?(["'])([^"'\n]*)\1/g)) {
     judge(m[2], m.index);
   }
-  for (const m of code.matchAll(/\bexport\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*(["'])([^"'\n]*)\1/g)) {
+  const judgedRanges = [];
+  for (const m of code.matchAll(/\bexport\s*(?:\*(?:\s*as\s+(?:"[^"]*"|'[^']*'|[^\s"'`;]+))?|\{[^}]*\})\s*from\s*(["'])([^"'\n]*)\1/g)) {
     judge(m[2], m.index);
+    judgedRanges.push([m.index, m.index + m[0].length]);
+  }
+  for (const m of code.matchAll(/\bimport\b(?!\s*[.(])\s*(?:[^"'`;]*?\bfrom\s*)?(["'])([^"'\n]*)\1/g)) {
+    judgedRanges.push([m.index, m.index + m[0].length]);
+  }
+  for (const m of code.matchAll(/\bfrom\s*["'`]/g)) {
+    if (!judgedRanges.some(([lo, hi]) => m.index >= lo && m.index < hi)) {
+      violations.push({ file, specifier: "(unreadable)", reason: "unreadable from clause" });
+    }
   }
   for (const m of code.matchAll(/\bimport\b(?!\s*[.(])/g)) {
     if (!handled.has(m.index)) {
@@ -290,6 +344,11 @@ function checkGraph(entry, root, read) {
   bad('export * from "node:net";', "star re-export of net", "node:net");
   bad("import x from `lodash`;", "template literal specifier");
   bad("import x from lodash;", "unreadable specifier");
+  bad('const g = "data/*.json";\nimport _ from "lodash";\n/** doc */\n', "import after a glob string", "lodash");
+  bad('const u = "a//b"; import _ from "lodash";', "import after a // string", "lodash");
+  bad('export * as "ns" from "lodash";', "string export namespace", "lodash");
+  bad('export * as ñ from "node:net";', "non-ASCII export namespace", "node:net");
+  bad("export { a } from `lodash`;", "template export specifier");
 }
 
 // Real build graph.
