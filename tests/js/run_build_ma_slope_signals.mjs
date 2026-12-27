@@ -274,6 +274,19 @@ function scanCode(file, code, root, fallback) {
   for (const m of code.matchAll(/\bexport\s*(?:\*(?:\s*as\s+(?:"[^"]*"|'[^']*'|[^\s"'`;]+))?|\{[^}]*\})\s*from\s*(["'])([^"'\n]*)\1/g)) {
     judge(m[2], m);
   }
+  if (!fallback) {
+    const staticStarts = new Set(judgedRanges.map(([lo]) => lo));
+    for (const m of code.matchAll(/\bimport\b(?![\w$-])/g)) {
+      const meta = /^\s*\.\s*meta\b/.test(code.slice(m.index + m[0].length));
+      const prose = /^\s+[A-Za-z_$]/.test(code.slice(m.index + m[0].length));
+      if (!meta && !prose && !staticStarts.has(m.index)) {
+        violations.push({ file, specifier: "import", reason: "import not judged as a static statement" });
+      }
+    }
+    for (const m of code.matchAll(/\brequire\b(?![\w$-])/g)) {
+      violations.push({ file, specifier: "require", reason: "require identifier" });
+    }
+  }
   if (fallback) {
     for (const m of code.matchAll(/\bfrom\s*["'`]/g)) {
       if (!judgedRanges.some(([lo, hi]) => m.index >= lo && m.index < hi)) {
@@ -290,10 +303,12 @@ function scanCode(file, code, root, fallback) {
 }
 
 /* The comment-stripped scan reads statements and fails on anything it cannot
- * read. The unstripped scan is a conservative backstop: whatever the stripper
- * misjudges (regex literals, nested templates), a statement-shaped match in
- * the raw text is still judged, so a commented-out forbidden import also
- * fails. The loader gate below is the authoritative check. */
+ * read. The unstripped scan is a conservative backstop: it judges static
+ * statements in the raw text, and every other word-boundary `import` (except
+ * `import.meta` and `import` followed by a word, which is prose or a static
+ * import the loader gate covers) or `require` fails, whatever the stripper
+ * misjudged, so commented-out mentions of calls fail closed too. The loader
+ * gate below is the authoritative check for static imports. */
 function checkImportSource(file, source, root) {
   const stripped = scanCode(file, stripComments(source), root, true);
   const raw = scanCode(file, source, root, false);
@@ -370,6 +385,11 @@ function checkGraph(entry, root, read) {
   bad('const STARS = /\\/*/g;\nimport net from "node:net";\n/** probe */', "import after a regex literal with /*", "node:net");
   bad('const T = `${`//`}`; import net from "node:net";', "import after a nested template //", "node:net");
   bad('const T = `${`/*`}`;\nimport net from "node:net";\nconst U = `*/`;', "import after a nested template /*", "node:net");
+  bad('const S = /\\//; function f(){ return import/**/("node:net"); }', "dynamic import with a comment after a regex literal");
+  bad('const T = `${`//`}`; function f(){ return import/**/("node:net"); }', "dynamic import with a comment after a nested template");
+  bad('const S = /\\//; function f(){ return import //x\n("node:net"); }', "dynamic import with a line comment");
+  bad('const S = /\\//; function f(){ return require/**/("node:net"); }', "require with a comment");
+  ok("const u = import.meta.url; const m = import . meta.main;", "import.meta");
   bad('// import x from "lodash"\nconst a = 1;', "commented-out forbidden import fails closed", "lodash");
 }
 
