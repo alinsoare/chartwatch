@@ -216,12 +216,11 @@ def counted(seeded, client, monkeypatch):
     return calls
 
 
-def _complete_sync(monkeypatch, stamp):
+def _complete_sync(monkeypatch, stamp="2026-01-01T00:00:00"):
     from chartwatch.sync import SyncProgress, runner
 
-    monkeypatch.setattr(
-        runner, "_progress", SyncProgress(started_utc=stamp, finished_utc=stamp + "1")
-    )
+    monkeypatch.setattr(runner, "_completed_runs", runner.completed_runs + 1)
+    monkeypatch.setattr(runner, "_progress", SyncProgress(started_utc=stamp, finished_utc=stamp))
 
 
 def test_dev_artifact_computed_once_without_sync(counted, client):
@@ -303,3 +302,40 @@ def test_new_bars_after_completed_sync_reach_the_second_build(seeded, client, mo
     assert len(seen) == 2
     assert "777.0" not in json.dumps(seen[0])
     assert "777.0" in json.dumps(seen[1])
+
+
+def test_run_completing_then_next_run_starting_still_recomputes(counted, client, monkeypatch):
+    from chartwatch.sync import SyncProgress, runner
+
+    client.get("/data/ma-slope-signals.json")
+    _complete_sync(monkeypatch, "2026-05-01T00:00:00")
+    client.get("/data/ma-slope-signals.json")
+    _complete_sync(monkeypatch, "2026-05-01T00:00:01")
+    monkeypatch.setattr(
+        runner, "_progress", SyncProgress(running=True, started_utc="2026-05-01T00:00:02")
+    )
+    client.get("/data/ma-slope-signals.json")
+    assert counted["closes"] == 3
+
+
+def test_two_completions_in_the_same_second_recompute(counted, client, monkeypatch):
+    client.get("/data/ma-slope-signals.json")
+    _complete_sync(monkeypatch, "2026-06-01T00:00:00")
+    client.get("/data/ma-slope-signals.json")
+    _complete_sync(monkeypatch, "2026-06-01T00:00:00")
+    client.get("/data/ma-slope-signals.json")
+    assert counted["closes"] == 3
+
+
+def test_runner_counts_completed_runs(monkeypatch):
+    from chartwatch.sync import SyncRunner
+
+    monkeypatch.setattr("chartwatch.sync.enabled_instruments", lambda c: [])
+    monkeypatch.setattr("chartwatch.sync.load_catalog", lambda p=None: [])
+    monkeypatch.setattr("chartwatch.sync.store.init_db", lambda p=None: None)
+    r = SyncRunner()
+    assert r.completed_runs == 0
+    r.run()
+    r.run()
+    assert r.completed_runs == 2
+    assert "completed_runs" not in r.snapshot()
